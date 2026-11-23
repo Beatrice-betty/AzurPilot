@@ -39,9 +39,9 @@ sync_refs() {
   git fetch "${shallow[@]}" --prune --no-tags origin \
     '+refs/heads/*:refs/azurpilot-mirror/heads/*' \
     '+refs/tags/*:refs/azurpilot-mirror/tags/*' &&
-    git push "$target" \
-      'refs/azurpilot-mirror/heads/*:refs/heads/*' \
-      'refs/azurpilot-mirror/tags/*:refs/tags/*'
+    git push --force --prune "$target" \
+      '+refs/azurpilot-mirror/heads/*:refs/heads/*' \
+      '+refs/azurpilot-mirror/tags/*:refs/tags/*'
 }
 
 for attempt in 1 2 3 4 5; do
@@ -57,5 +57,5 @@ for attempt in 1 2 3 4 5; do
     sleep "$((attempt * 2))"
   fi
 done
-echo '::error::镜像分支或标签仍与 GitHub 不一致，请检查网络和镜像侧独有提交'
+echo '::error::镜像分支或标签仍与 GitHub 不一致，请检查网络或镜像侧分支与标签保护设置'
 exit 1
