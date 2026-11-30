@@ -3356,6 +3356,10 @@
       "ServerUpdate": "00:00",
       "Sensitive": false
     },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
+    },
     "IslandBusiness": {
       "BatchEnabled": true,
       "Batch1Shops": [
@@ -3437,6 +3441,10 @@
       "ServerUpdate": "00:00",
       "Sensitive": false
     },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
+    },
     "IslandFarm": {
       "Positions": 3,
       "WorkerFilter": "WorkerJuu",
@@ -3478,6 +3486,10 @@
       "FailureInterval": 120,
       "ServerUpdate": "00:00",
       "Sensitive": false
+    },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
     },
     "IslandRancher": {
       "MinChicken": 300,
@@ -3527,6 +3539,10 @@
       "ServerUpdate": "00:00",
       "Sensitive": false
     },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
+    },
     "IslandMine": {
       "Positions": 1,
       "MineSilver": 1,
@@ -3545,7 +3561,8 @@
       "WorkerFilter": "WorkerJuu",
       "MinElegant": 50,
       "MinPractical": 50,
-      "MinSelected": 50
+      "MinSelected": 50,
+      "MinRaw": 0
     },
     "Storage": {
       "Storage": {}
@@ -3561,6 +3578,10 @@
       "FailureInterval": 120,
       "ServerUpdate": "00:00",
       "Sensitive": false
+    },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
     },
     "IslandRestaurant": {
       "PostNumber": 2,
@@ -3601,6 +3622,10 @@
       "ServerUpdate": "00:00",
       "Sensitive": false
     },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
+    },
     "IslandTeahouse": {
       "PostNumber": 2,
       "ChefFilter": "WorkerJuu",
@@ -3640,6 +3665,10 @@
       "ServerUpdate": "00:00",
       "Sensitive": false
     },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
+    },
     "IslandGrill": {
       "PostNumber": 1,
       "ChefFilter": "WorkerJuu",
@@ -3677,6 +3706,10 @@
       "FailureInterval": 120,
       "ServerUpdate": "00:00",
       "Sensitive": false
+    },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
     },
     "IslandJuuEatery": {
       "PostNumber": 1,
@@ -3716,6 +3749,10 @@
       "ServerUpdate": "00:00",
       "Sensitive": false
     },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
+    },
     "IslandJuuCoffee": {
       "PostNumber": 2,
       "ChefFilter": "WorkerJuu",
@@ -3754,6 +3791,10 @@
       "FailureInterval": 120,
       "ServerUpdate": "00:00",
       "Sensitive": false
+    },
+    "IslandDirectProduction": {
+      "Enable": false,
+      "Cursors": {}
     },
     "WoodProcessing": {
       "Positions": 2,
