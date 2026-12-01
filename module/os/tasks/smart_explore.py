@@ -184,8 +184,7 @@ class SmartExploreMixin:
     def _smart_explore_first_round_complete(self):
         state = self._get_smart_scheduling_state_value('SmartExplore')
         return (isinstance(state, dict) and is_os_reset_cycle(state.get('reset'), get_os_reset_cycle())
-                and state['next'][0] >= len(SMART_EXPLORE_ROUTES[0])
-                and not set(state.get('unsecured', ())).intersection(SMART_EXPLORE_ROUTES[0]))
+                and state['next'][0] >= len(SMART_EXPLORE_ROUTES[0]))
 
     def _try_scheduling_action_point_purchase(self):
         """本月仅执行一轮港口行动力购买；流程正常返回即标记完成，中断后可续购。

@@ -427,6 +427,17 @@ class SmartExploreTests(unittest.TestCase):
                                      {'reset': datetime(2026, 10, 1).isoformat()})
         self.assertFalse(self.runner._try_scheduling_action_point_purchase())
 
+    def test_purchase_after_first_round_with_unsecured_zone(self):
+        state = self.state(decided=False)
+        self.runner._save_smart_explore_state(dict(state, unsecured=[91]))
+        self.runner.config.cross_set(ACTION_POINT_PURCHASE_CONFIG, True)
+
+        self.assertTrue(self.decide(ap=1360))
+
+        self.runner.perform_port_shop_purchase.assert_called_once_with(action_point_only=True)
+        self.assertEqual(self.runner._get_smart_scheduling_state_value('ActionPointPurchase')['phase'], 'done')
+        self.assertEqual(self.runner._get_smart_explore_state()['unsecured'], [91])
+
     def test_purchase_once_per_month_and_restarts_do_not_repeat(self):
         self.state()
         self.runner.config.cross_set(ACTION_POINT_PURCHASE_CONFIG, True)
