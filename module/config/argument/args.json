@@ -17571,6 +17571,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandBusiness": {
       "BatchEnabled": {
         "type": "checkbox",
@@ -18593,6 +18604,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandFarm": {
       "Positions": {
         "type": "select",
@@ -18813,6 +18835,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandRancher": {
       "MinChicken": {
         "type": "input",
@@ -19022,6 +19055,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandMine": {
       "Positions": {
         "type": "select",
@@ -19108,7 +19152,8 @@
         "option": [
           "Practical",
           "Selected",
-          "Elegant"
+          "Elegant",
+          "Raw"
         ]
       },
       "WorkerFilter": {
@@ -19126,6 +19171,10 @@
       "MinSelected": {
         "type": "input",
         "value": 50
+      },
+      "MinRaw": {
+        "type": "input",
+        "value": 0
       }
     },
     "Storage": {
@@ -19187,6 +19236,17 @@
           true,
           false
         ]
+      }
+    },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
       }
     },
     "IslandRestaurant": {
@@ -19509,6 +19569,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandTeahouse": {
       "PostNumber": {
         "type": "select",
@@ -19793,6 +19864,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandGrill": {
       "PostNumber": {
         "type": "select",
@@ -20035,6 +20117,17 @@
           true,
           false
         ]
+      }
+    },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
       }
     },
     "IslandJuuEatery": {
@@ -20317,6 +20410,17 @@
         ]
       }
     },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
+      }
+    },
     "IslandJuuCoffee": {
       "PostNumber": {
         "type": "select",
@@ -20572,6 +20676,17 @@
           true,
           false
         ]
+      }
+    },
+    "IslandDirectProduction": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "Cursors": {
+        "type": "stored",
+        "value": {},
+        "display": "hide"
       }
     },
     "WoodProcessing": {
