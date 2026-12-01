@@ -12,25 +12,28 @@ Classes:
 from module.config.utils import DEFAULT_TIME, get_os_next_reset, get_os_reset_cycle, is_os_reset_cycle
 from module.exception import GameStuckError, ScriptError
 from module.logger import logger
+from module.os.explore_revisit import ExploreRevisits, route_progress
 from module.os.globe_operation import OSExploreError
 from module.os.map import OSMap
 
 
 class OpsiExplore(OSMap):
-    # 探索失败的区域 ID 列表
-    _os_explore_failed_zone = []
-
-    def _os_explore_end(self):
+    def _os_explore_end(self, skipped=(), progress='已完成百分之100.00'):
         """保存开荒完成状态，并唤起已启用的独立补扫任务。"""
         reset = get_os_reset_cycle()
         state = self.config.OpsiExplore_MeowfficerCleanupState
         if isinstance(state, dict) and not is_os_reset_cycle(state.get('reset'), reset):
             raise GameStuckError('开荒期间跨月，停止本轮收尾，下次重新开荒')
-        logger.info('每月开荒已完成，延迟到下次重置')
+        month = dict(reset=reset, phase='done')
+        if skipped:
+            month['skipped'] = list(skipped)
+            logger.warning(f'每月开荒路线已结束，本月跳过海域 {list(skipped)}')
+        else:
+            logger.info('每月开荒已完成，延迟到下次重置')
         with self.config.multi_set():
             self.config.OpsiExplore_LastZone = 0
-            self.config.OpsiExplore_MeowfficerCleanupState = {'reset': reset, 'phase': 'done'}
-            self.config.OpsiExplore_ExploreProgress = '已完成百分之100.00'
+            self.config.OpsiExplore_MeowfficerCleanupState = month
+            self.config.OpsiExplore_ExploreProgress = progress
             self.config.OpsiExplore_SpecialRadar = False
             self.config.task_delay(target=get_os_next_reset())
             self.config.task_call('OpsiExploreCleanup', force_call=False)
@@ -62,7 +65,7 @@ class OpsiExplore(OSMap):
         """月初探索所有危险海域区域。
 
         按配置顺序逐一前往各海域，已完成安全海域的区域会自动跳过。
-        失败的区域 ID 会记录到 `_os_explore_failed_zone`。
+        未压制的海域在本月主路线结束后回访一次。
 
         Pages:
             in: page_os, 大世界地图
@@ -79,67 +82,36 @@ class OpsiExplore(OSMap):
             logger.warning(f'[大世界-探索] 无效的 OpsiExplore_LastZone={self.config.OpsiExplore_LastZone}, 重新探索')
             last_zone = 0
 
-        # 从上次探索的区域继续
-        if last_zone in full_order:
-            index = full_order.index(last_zone)
-            completed_count = index + 1
-            order = full_order[index + 1:]
-            if total_zones > 0:
-                percentage = completed_count / total_zones * 100
-                self.config.OpsiExplore_ExploreProgress = f'已完成百分之{percentage:.2f}'
-            logger.info(f'上次区域: {self.name_to_zone(last_zone)}, 下一个区域: {order[:1]}')
-        elif last_zone == 0:
-            completed_count = 0
-            order = full_order
-            self.config.OpsiExplore_ExploreProgress = '已完成百分之0.00'
-            logger.info(f'首次运行，下一个区域: {order[:1]}')
-        else:
+        if last_zone and last_zone not in full_order:
             raise ScriptError(f'Invalid last_zone: {last_zone}')
-
-        if not len(order):
-            self._os_explore_end()
-
-        # 开始探索
-        self._os_explore_failed_zone = []
-        for zone in order:
-            # 检查区域是否已解锁为安全海域
-            if not self.globe_goto(zone, stop_if_safe=True):
-                completed_count += 1
-                if total_zones > 0:
-                    percentage = completed_count / total_zones * 100
-                    self.config.OpsiExplore_ExploreProgress = f'已完成百分之{percentage:.2f}'
+        reset = self.config.OpsiExplore_MeowfficerCleanupState['reset']
+        queue = ExploreRevisits(self.config, reset)
+        start = full_order.index(last_zone) + 1 if last_zone else 0
+        for index, zone in enumerate(full_order[start:], start + 1):
+            self.visit_explore_zone(zone, queue, self._clear_monthly_explore_zone)
+            if not is_os_reset_cycle(reset, get_os_reset_cycle()):
+                raise GameStuckError('开荒期间跨月，停止保存旧路线断点')
+            with self.config.multi_set():
                 self.config.OpsiExplore_LastZone = zone
-                continue
-
-            # 运行区域
-            logger.hr(f'大世界-每月开荒{zone}', level=1)
-            if not self.config.OpsiExplore_SpecialRadar:
-                # 特殊雷达提供 90 个调谐样本，没有特殊雷达时使用仓库中的调谐样本强化舰队
-                self.tuning_sample_use()
-            self.fleet_set(self.config.OpsiFleet_Fleet)
-            self.os_order_execute(
-                recon_scan=not self.config.OpsiExplore_SpecialRadar,
-                submarine_call=self.config.OpsiFleet_Submarine)
-            self._os_explore_task_delay()
-
-            finished_combat = self.run_auto_search(question = False, rescan = 'full')
-            self.config.OpsiExplore_LastZone = zone
-            completed_count += 1
-            if total_zones > 0:
-                percentage = completed_count / total_zones * 100
-                self.config.OpsiExplore_ExploreProgress = f'已完成百分之{percentage:.2f}'
-            if finished_combat == 0:
-                if 'is_exploration_container' in self._solved_map_event:
-                    logger.info('区域已由探索容器清除')
-                else:
-                    logger.warning('区域已清除但未完成任何战斗')
-                    self._os_explore_failed_zone.append(zone)
-            self.handle_after_auto_search()
+                self.config.OpsiExplore_ExploreProgress = route_progress(full_order[:index], total_zones, queue.zones)
             self.config.check_task_switch()
 
-            # 到达最后一个区域
-            if zone == order[-1]:
-                self._os_explore_end()
+        for zone in queue.pending:
+            logger.hr(f'每月开荒回访 {zone}', level=1)
+            self.visit_explore_zone(zone, queue, self._clear_monthly_explore_zone, revisit=True)
+            self.config.check_task_switch()
+        self._os_explore_end(queue.zones, route_progress(full_order, total_zones, queue.zones))
+
+    def _clear_monthly_explore_zone(self):
+        logger.hr(f'大世界-每月开荒 {self.zone.zone_id}', level=1)
+        if not self.config.OpsiExplore_SpecialRadar:
+            self.tuning_sample_use()
+        self.fleet_set(self.config.OpsiFleet_Fleet)
+        self.os_order_execute(recon_scan=not self.config.OpsiExplore_SpecialRadar,
+                              submarine_call=self.config.OpsiFleet_Submarine)
+        self._os_explore_task_delay()
+        self.run_explore_auto_search()
+        self.handle_after_auto_search()
 
     def os_explore(self):
         """执行大世界每月开荒任务主流程。
@@ -158,7 +130,7 @@ class OpsiExplore(OSMap):
                 self.config.OpsiExplore_ExploreProgress = '已完成百分之0.00'
                 self.config.OpsiExplore_MeowfficerCleanupState = None
             state = None
-        if state is None:
+        if not isinstance(state, dict):
             self.config.OpsiExplore_MeowfficerCleanupState = {'reset': reset, 'phase': 'explore'}
         for _ in range(2):
             try:
@@ -168,7 +140,4 @@ class OpsiExplore(OSMap):
                 self.config.OpsiExplore_LastZone = 0
                 self.globe_goto(0)
 
-        failed_zone = [self.name_to_zone(zone) for zone in self._os_explore_failed_zone]
-        logger.error(f'[大世界-每月开荒] 以下区域开荒失败，请检查游戏设置和区域内未完成事件: {failed_zone}')
-        logger.critical('[大世界-每月开荒] 无法解锁该区域')
-        raise GameStuckError
+        raise GameStuckError('每月开荒导航重试后仍未能进入目标区域')

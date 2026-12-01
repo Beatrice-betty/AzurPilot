@@ -22,6 +22,9 @@ class OpsiExploreCleanup(OSMap):
         """读取开荒进度；已有月度标记时防止沿用上月的 100%。"""
         progress = config.cross_get('OpsiExplore.OpsiExplore.ExploreProgress', default='')
         month = config.cross_get('OpsiExplore.OpsiExplore.MeowfficerCleanupState')
+        if isinstance(month, dict) and is_os_reset_cycle(month.get('reset'), get_os_reset_cycle()):
+            if month.get('phase') == 'done' and month.get('skipped'):
+                return True
         return progress == '已完成百分之100.00' and (
             not isinstance(month, dict) or is_os_reset_cycle(month.get('reset'), get_os_reset_cycle())
         )
@@ -72,27 +75,37 @@ class OpsiExploreCleanup(OSMap):
                 self.config.OpsiExploreCleanup_State = state
                 zone = state['order'][index]
                 logger.hr(f'每月开荒后事件补扫 {index + 1}/{len(state["order"])}: {zone}', level=1)
-                # 只选择原始普通海域，避免默认类型顺序选中安全海域。
-                self.globe_goto(zone, types='DANGEROUS', force_enter=True)
-                if self.zone.zone_id != zone:
-                    raise GameStuckError(f'补扫未进入目标海域 {zone}')
-                self._solved_map_event = set()
-                self._solved_fleet_mechanism = False
-                self.fleet_set(self.config.OpsiFleet_Fleet)
-                if self.fleet_selector.get() != self.config.OpsiFleet_Fleet:
-                    raise GameStuckError('补扫主舰队切换失败')
-                # 大世界重扫会遍历全部相机位置；普通战役 full_scan 依赖出生数据，不能用于此处。
-                if not self.map_rescan(rescan_mode='full'):
-                    raise GameStuckError(f'海域 {zone} 全图补扫未完成')
-                self.clear_question_any_fleet()
-                self.fleet_set(self.config.OpsiFleet_Fleet)
-                self.os_map_goto_globe()
+                month = self.config.cross_get('OpsiExplore.OpsiExplore.MeowfficerCleanupState')
+                skipped = set(month.get('skipped', ())) if isinstance(month, dict) and is_os_reset_cycle(
+                    month.get('reset'), reset) else set()
+                if zone in skipped:
+                    logger.info(f'海域 {zone} 本月回访后已跳过，继续补扫下一图')
+                else:
+                    # 只选择原始普通海域，避免默认类型顺序选中安全海域。
+                    self.globe_goto(zone, types='DANGEROUS', force_enter=True)
+                    if self.zone.zone_id != zone:
+                        raise GameStuckError(f'补扫未进入目标海域 {zone}')
+                    self._solved_map_event = set()
+                    self._solved_fleet_mechanism = False
+                    self.fleet_set(self.config.OpsiFleet_Fleet)
+                    if self.fleet_selector.get() != self.config.OpsiFleet_Fleet:
+                        raise GameStuckError('补扫主舰队切换失败')
+                    # 大世界重扫会遍历全部相机位置；普通战役 full_scan 依赖出生数据，不能用于此处。
+                    if not self.map_rescan(rescan_mode='full'):
+                        raise GameStuckError(f'海域 {zone} 全图补扫未完成')
+                    self.clear_question_any_fleet()
+                    self.fleet_set(self.config.OpsiFleet_Fleet)
+                    self.os_map_goto_globe()
                 if get_os_reset_cycle() != reset:
                     raise GameStuckError('补扫期间跨月，停止保存旧月份进度')
                 state = dict(state, next=index + 1, attempts=0)
+                skipped_count = len(skipped.intersection(state['order'][:index + 1]))
+                progress = f'已补扫 {index + 1 - skipped_count}/{len(state["order"])}'
+                if skipped_count:
+                    progress += f'，跳过 {skipped_count}'
                 with self.config.multi_set():
                     self.config.OpsiExploreCleanup_State = state
-                    self.config.OpsiExploreCleanup_Progress = f'已补扫 {index + 1}/{len(state["order"])}'
+                    self.config.OpsiExploreCleanup_Progress = progress
                 self.config.check_task_switch()
             if state['next'] >= len(state['order']):
                 self.config.OpsiExploreCleanup_State = dict(state, phase='done')

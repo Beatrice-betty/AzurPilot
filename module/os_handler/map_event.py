@@ -343,6 +343,9 @@ class MapEventHandler(EnemySearchingHandler):
         return cleared
 
     _os_auto_search_enable_timeout = 45
+    # None 表示当前搜索不属于普通海域开荒。
+    _explore_enable_clicks = None
+    _explore_enable_limit = 3
 
     def _os_auto_search_enable_click(self, button):
         """开启自律寻敌的带预算重试点击。
@@ -356,6 +359,13 @@ class MapEventHandler(EnemySearchingHandler):
         Args:
             button: AUTO_SEARCH_OS_MAP_OPTION_OFF 或 _OFF_DISABLED。
         """
+        if self._explore_enable_clicks is not None and self._explore_enable_clicks >= self._explore_enable_limit:
+            # 第 N 次点击后已重新截图，按钮仍可重试。走正常搜索收尾和全图扫描。
+            logger.warning(f'[开荒] 连续 {self._explore_enable_clicks} 次开启自律没有进展，转入全图扫描')
+            self._explore_enable_clicks = 0
+            self._explore_scan_requested = True
+            self._os_auto_search_enable_budget_clear()
+            raise CampaignEnd
         if '_os_auto_search_enable_timer' not in self.__dict__:
             self._os_auto_search_enable_timer = Timer(self._os_auto_search_enable_timeout)
         if not self._os_auto_search_enable_timer.started():
@@ -365,6 +375,8 @@ class MapEventHandler(EnemySearchingHandler):
             raise GameTooManyClickError(
                 f'[大世界-搜索] 自律寻敌连续点击 {self._os_auto_search_enable_timeout} 秒仍未生效')
         self.device.click(button)
+        if self._explore_enable_clicks is not None:
+            self._explore_enable_clicks += 1
         # 连续重试会累积共用点击记录，点击后清空；卡死检测由上方预算兜底
         self.device.click_record_clear()
 

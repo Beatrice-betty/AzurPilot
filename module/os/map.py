@@ -212,8 +212,8 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
         leveling_zone = self.config.cross_get(
             keys="OpsiHazard1Leveling.OpsiHazard1Leveling.TargetZone", default=0
         ) or 22
-        if self.config.task.command == "OpsiExploreCleanup":
-            logger.info("普通海域事件补扫任务，跳过初始化自律寻敌")
+        if self.config.task.command in ("OpsiExplore", "OpsiExploreCleanup"):
+            logger.info("由开荒或补扫断点选择目标海域，跳过初始化自律寻敌")
         elif (
             (
                 self.config.task.command == "OpsiScheduling"
@@ -1120,6 +1120,8 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
                 auto_search_time_limit_timer.reset()
                 continue
             if self.combat_appear():
+                if self._explore_enable_clicks is not None:
+                    self._explore_enable_clicks = 0
                 self.on_auto_search_battle_count_add()
                 stop_event = self.config.stop_event
                 if strategic and stop_event is not None and stop_event.is_set():
@@ -1150,7 +1152,10 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
                         auto_search_time_limit_timer.reset()
                         continue
                 auto_search_time_limit_timer.reset()
-            if self.handle_map_event(drop=drop):
+            event = self.handle_map_event(drop=drop)
+            if event:
+                if self._explore_enable_clicks is not None and event in ('map_get_items', 'map_archives'):
+                    self._explore_enable_clicks = 0
                 # 自动搜索无法处理塞壬搜索装置。
                 auto_search_time_limit_timer.reset()
                 continue
@@ -1594,6 +1599,62 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
             return bool(self._solved_map_event & ALREADY_SOLVED_MAP_EVENTS)
         logger.info("[大世界-搜索] 遍历所有舰队后仍未发现目标事件")
         return False
+
+    def visit_explore_zone(self, zone, queue, clear, *, revisit=False):
+        """开荒一张普通海域，核实压制结果后再保存待回访或最终跳过状态。
+
+        Pages:
+            in: IN_MAP 或 IN_GLOBE
+            out: IN_GLOBE；已记录的首轮节点保持原页面
+        """
+        from module.os.globe_operation import OSZoneLockedError
+
+        if not revisit and zone in queue.zones:
+            return
+        reason = None
+        try:
+            entered = self.globe_goto(zone, stop_if_safe=True, force_enter=True)
+        except OSZoneLockedError:
+            # 游戏已明确显示相邻海域未压制；保留那些仅仅导航超时的异常。
+            self.ensure_no_zone_pinned()
+            reason = '周边海域尚未压制，入口锁定'
+        else:
+            if entered:
+                if self.zone.zone_id != zone:
+                    raise GameStuckError(f'开荒未进入目标海域 {zone}')
+                clear()
+                self.os_map_goto_globe()
+                self.globe_update()
+                target = self.name_to_zone(zone)
+                self.globe_focus_to(target)
+                if not self.zone_has_safe():
+                    # 浮层动画期间不能凭一个未识别到 SAFE 的画面作失败结论。
+                    if not self.globe_wait_until_zone_pinned(target, skip_first_screenshot=False):
+                        raise GameStuckError(f'无法核实目标海域 {zone}')
+                    if not self.zone_has_safe():
+                        if self.get_zone_pinned_name() != 'DANGEROUS':
+                            raise GameStuckError(f'无法确认海域 {zone} 为普通危险海域')
+                        reason = '全图扫描后尚未解锁安全海域'
+                self.ensure_no_zone_pinned()
+        if reason or revisit:
+            queue.record(zone, reason, revisit)
+
+    def run_explore_auto_search(self):
+        """以实际事件进展决定是否在全图扫描后继续自律。"""
+        resolved = set()
+        self._explore_enable_clicks = 0
+        try:
+            while True:
+                self._explore_scan_requested = False
+                self.run_auto_search(question=False, rescan='full')
+                if not self._explore_scan_requested or not self._solved_map_event.difference(resolved):
+                    break
+                resolved.update(self._solved_map_event)
+                self._explore_enable_clicks = 0
+                logger.info('[开荒] 全图扫描已解决新事件，继续自律寻敌')
+        finally:
+            self._explore_enable_clicks = None
+            self._explore_scan_requested = False
 
     def run_auto_search(
         self, question=True, rescan=None, after_auto_search=True, interrupt=None, exit_map=False,

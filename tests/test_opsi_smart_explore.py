@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 from module.config.config import AzurLaneConfig, TaskEnd
 from module.config.deep import deep_get, deep_set
 from module.exception import GameStuckError, GameTooManyClickError
+from module.os.explore_revisit import ExploreRevisits
 from module.os.map_data import DIC_OS_MAP
 from module.os.operation_siren import OperationSiren
 from module.os.tasks.smart_explore import SMART_EXPLORE_CONFIG, SMART_EXPLORE_ROUTES, SMART_EXPLORE_ZONES
@@ -72,6 +73,9 @@ class SmartExploreTests(unittest.TestCase):
             self.enterContext(patch(f'module.os.tasks.{module}.get_os_reset_cycle', return_value=RESET_CYCLE))
         self.runner = OperationSiren.__new__(OperationSiren)
         self.runner.config = Config()
+        self.runner.config.config_name = 'test'
+        self.enterContext(patch.object(ExploreRevisits, 'directory', Path(self.enterContext(tempfile.TemporaryDirectory()))))
+        self.enterContext(patch('module.os.explore_revisit.get_os_reset_cycle', return_value=RESET_CYCLE))
         self.runner._execute_hazard1_leveling = Mock()
         self.runner._get_effective_cl1_ap_preserve = Mock(return_value=200)
         self.runner.handle_first_auto_search = Mock()
@@ -550,26 +554,38 @@ class SmartExploreTests(unittest.TestCase):
         self.assertIs(raised.exception.__cause__, error)
         self.assertEqual(self.runner._get_smart_explore_state()['next'], [1, 0, 0])
 
-    def test_node_confirms_safe_zone_before_advancing_and_retries_same_zone(self):
+    def test_uncleared_node_advances_then_revisits_only_after_all_three_routes(self):
         state = self.state(first=False)
         state['next'][0] = 1
-        self.runner.globe_goto = Mock(return_value=True)
-        self.runner.name_to_zone = lambda zone: zone
+        runner = self.runner
+        runner._run_smart_explore_node = OpsiScheduling._run_smart_explore_node.__get__(runner)
+        runner.zone = SimpleNamespace(zone_id=44)
+        runner.globe_goto = Mock(return_value=True)
+        runner.name_to_zone = lambda zone: zone
         for method in ('_clear_smart_explore_zone', 'os_map_goto_globe', 'globe_update',
                        'globe_focus_to', 'ensure_no_zone_pinned'):
-            setattr(self.runner, method, Mock())
-        self.runner.zone_has_safe = Mock(side_effect=[False, True])
-        with self.assertRaises(GameStuckError):
-            OpsiScheduling._run_smart_explore_node(self.runner, state, 0)
-        saved = self.runner._get_smart_explore_state()
-        self.assertEqual(saved['next'][0], 1)
-        self.assertEqual(saved['attempts'], 0)
-        OpsiScheduling._run_smart_explore_node(self.runner, saved, 0)
-        saved = self.runner._get_smart_explore_state()
+            setattr(runner, method, Mock())
+        runner.globe_wait_until_zone_pinned = Mock(return_value=True)
+        runner.get_zone_pinned_name = Mock(return_value='DANGEROUS')
+        runner.zone_has_safe = Mock(return_value=False)
+        runner._run_smart_explore_node(state, 0)
+        saved = runner._get_smart_explore_state()
         self.assertEqual(saved['next'][0], 2)
-        self.assertEqual(saved['attempts'], 0)
-        self.assertTrue(saved['return_to_port'])
-        self.runner.globe_goto.assert_called_with(44, stop_if_safe=True, force_enter=True)
+        self.assertEqual(saved['unsecured'], [44])
+        queue = ExploreRevisits(runner.config, RESET_CYCLE)
+        self.assertEqual(queue.pending, [44])
+        # 模拟文件已写、路线断点尚未写时进程退出。
+        state['next'][0] = 1
+        runner._run_smart_explore_node(state, 0)
+        self.assertEqual(runner._clear_smart_explore_zone.call_count, 1)
+        self.state(second=True, third=True)
+        self.assertTrue(self.decide())
+        self.assertEqual(runner._clear_smart_explore_zone.call_count, 2)
+        self.assertTrue(self.decide())
+        self.assertEqual(runner._get_smart_explore_state()['phase'], 'done')
+        self.assertEqual(ExploreRevisits(runner.config, RESET_CYCLE).zones[44]['status'], 'skipped')
+        self.assertEqual(runner.config.cross_get('OpsiExplore.OpsiExplore.MeowfficerCleanupState')['skipped'], [44])
+        self.assertNotEqual(runner.config.cross_get('OpsiExplore.OpsiExplore.ExploreProgress'), '已完成百分之100.00')
 
     def test_ap_exhaustion_keeps_zone_checkpoint_for_resume(self):
         state = self.state(first=False)

@@ -1,10 +1,12 @@
 """默认黄币调度中的三轮智能开荒与月度行动力购买。"""
 
 from datetime import timedelta
+from functools import partial
 
 from module.config.utils import get_os_next_reset, get_os_reset_cycle, get_server_next_update, is_os_reset_cycle
 from module.exception import GameStuckError
 from module.logger import logger
+from module.os.explore_revisit import ExploreRevisits, route_progress
 
 
 SMART_EXPLORE_ROUTES = (
@@ -70,9 +72,13 @@ def _smart_explore_pending(config, min_zones=SMART_EXPLORE_TASK_MIN_ZONES):
             or any(type(index) is not int or not 0 <= index <= len(route)
                    for route, index in zip(SMART_EXPLORE_ROUTES, indexes))):
         return True
-    completed = sum(sum(zone >= 11 for zone in route[:index])
-                    for route, index in zip(SMART_EXPLORE_ROUTES, indexes))
+    completed = _confirmed_zone_count(indexes, state.get('unsecured', ()))
     return completed < min_zones
+
+
+def _confirmed_zone_count(indexes, unsecured):
+    return sum(zone >= 11 and zone not in unsecured for route, index in zip(SMART_EXPLORE_ROUTES, indexes)
+               for zone in route[:index])
 
 
 def task_zone_locked_until(config, task):
@@ -159,22 +165,27 @@ class SmartExploreMixin:
         reset = get_os_reset_cycle()
         if not is_os_reset_cycle(state['reset'], reset):
             raise GameStuckError('智能开荒期间跨月，停止保存旧月份进度')
-        self._set_smart_scheduling_state_value('SmartExplore', dict(state, reset=reset))
-        completed = sum(sum(zone >= 11 for zone in route[:index])
-                        for route, index in zip(SMART_EXPLORE_ROUTES, state['next']))
+        state = dict(state, reset=reset)
+        if not state.get('unsecured'):
+            state.pop('unsecured', None)
+        self._set_smart_scheduling_state_value('SmartExplore', state)
+        completed = _confirmed_zone_count(state['next'], state.get('unsecured', ()))
         if (completed >= SMART_EXPLORE_TASK_MIN_ZONES
                 and not is_os_reset_cycle(
                     self.config.cross_get('OpsiScheduling.Storage.Storage.SuppressedZones.reset'), reset)):
             self.config.cross_set('OpsiScheduling.Storage.Storage.SuppressedZones',
                                   dict(reset=reset, count=completed))
         phase = {'explore': '开荒', 'cleanup': '事件补扫', 'done': '已完成'}[state['phase']]
-        self.config.cross_set(SMART_EXPLORE_CONFIG + 'Progress',
-                              f'已开荒 {completed}/{len(SMART_EXPLORE_ZONES)}，阶段：{phase}')
+        progress = f'已开荒 {completed}/{len(SMART_EXPLORE_ZONES)}，阶段：{phase}'
+        if state.get('unsecured'):
+            progress += f"，未压制海域：{state['unsecured']}"
+        self.config.cross_set(SMART_EXPLORE_CONFIG + 'Progress', progress)
 
     def _smart_explore_first_round_complete(self):
         state = self._get_smart_scheduling_state_value('SmartExplore')
         return (isinstance(state, dict) and is_os_reset_cycle(state.get('reset'), get_os_reset_cycle())
-                and state['next'][0] >= len(SMART_EXPLORE_ROUTES[0]))
+                and state['next'][0] >= len(SMART_EXPLORE_ROUTES[0])
+                and not set(state.get('unsecured', ())).intersection(SMART_EXPLORE_ROUTES[0]))
 
     def _try_scheduling_action_point_purchase(self):
         """本月仅执行一轮港口行动力购买；流程正常返回即标记完成，中断后可续购。
@@ -207,7 +218,7 @@ class SmartExploreMixin:
         self._set_smart_scheduling_state_value('ActionPointPurchase', dict(state, phase='done'))
         return True
 
-    def _run_smart_explore_node(self, state, round_index):
+    def _run_smart_explore_node(self, state, round_index=None, *, revisit_zone=None):
         """每次清理一个普通海域或访问一个解锁港口，成功确认后保存断点。
 
         Pages:
@@ -216,8 +227,9 @@ class SmartExploreMixin:
         """
         from module.os.globe_operation import OSExploreError
 
-        route = SMART_EXPLORE_ROUTES[round_index]
-        zone = route[state['next'][round_index]]
+        zone = revisit_zone
+        if zone is None:
+            zone = SMART_EXPLORE_ROUTES[round_index][state['next'][round_index]]
         # 旧版中断次数会跨重启锁住路线；续跑保留断点，异常仍交给原有恢复流程。
         state = dict(state, attempts=0)
         self._save_smart_explore_state(state)
@@ -230,19 +242,14 @@ class SmartExploreMixin:
                     self.port_enter()
                     self.port_quit()
                 else:
-                    # 强制确认全球地图类型，避免已在未清理目标海域时误当成完成。
-                    entered = self.globe_goto(zone, stop_if_safe=True, force_enter=True)
-                    if entered:
-                        self._run_with_opsi_task_context('OpsiExplore', self._clear_smart_explore_zone)
-                        self.os_map_goto_globe()
-                        self.globe_update()
-                        self.globe_focus_to(self.name_to_zone(zone))
-                        if not self.zone_has_safe():
-                            raise GameStuckError(f'智能开荒海域 {zone} 尚未解锁安全海域，保留当前断点')
-                        self.ensure_no_zone_pinned()
+                    queue = ExploreRevisits(self.config, state['reset'])
+                    clear = partial(self._run_with_opsi_task_context, 'OpsiExplore', self._clear_smart_explore_zone)
+                    self.visit_explore_zone(zone, queue, clear, revisit=revisit_zone is not None)
+                    state['unsecured'] = list(queue.zones)
         except OSExploreError as exc:
             raise GameStuckError(f'智能开荒海域 {zone} 未解锁，保留路线断点') from exc
-        state['next'][round_index] += 1
+        if revisit_zone is None:
+            state['next'][round_index] += 1
         self._save_smart_explore_state(dict(state, attempts=0, return_to_port=True))
 
     def _clear_smart_explore_zone(self):
@@ -255,7 +262,7 @@ class SmartExploreMixin:
         # 智能开荒独立读取自己的开关，不沿用已关闭的每月开荒任务设置。
         if not self.config.OpsiExplore_SpecialRadar and not self._config_enabled(SMART_EXPLORE_CONFIG + 'ForceRun'):
             self.config.task_delay(minute=27, task='OpsiScheduling')
-        self.run_auto_search(question=False, rescan='full')
+        self.run_explore_auto_search()
         self.handle_after_auto_search()
 
     def _run_smart_explore_cleanup(self):
@@ -325,15 +332,26 @@ class SmartExploreMixin:
                 self._run_smart_explore_node(state, 1)
                 return True
         if all(index >= len(route) for index, route in zip(state['next'], SMART_EXPLORE_ROUTES)):
-            if state['phase'] != 'cleanup':
-                state = dict(state, phase='cleanup')
+            queue = ExploreRevisits(self.config, state['reset'])
+            if queue.pending:
+                zone = queue.pending[0]
+                logger.hr(f'智能开荒回访 {zone}', level=1)
+                self._run_smart_explore_node(state, revisit_zone=zone)
+                return True
+            if state['phase'] != 'cleanup' or state.get('unsecured', []) != list(queue.zones):
+                state = dict(state, phase='cleanup', unsecured=list(queue.zones))
                 self._save_smart_explore_state(state)
-            if not monthly_explore_complete(self.config):
-                # 保存补扫阶段后中断也可继续补写 100%，不把第一轮当作全图完成。
+            progress = route_progress(SMART_EXPLORE_ZONES, len(SMART_EXPLORE_ZONES), queue.zones)
+            month = dict(reset=state['reset'], phase='done')
+            if queue.zones:
+                month['skipped'] = list(queue.zones)
+            if self.config.cross_get('OpsiExplore.OpsiExplore.MeowfficerCleanupState') != month or (
+                    self.config.cross_get('OpsiExplore.OpsiExplore.ExploreProgress') != progress):
+                # 中断后补写实际压制进度，保持两种开荒的月度结果一致。
                 with self.config.multi_set():
-                    self.config.cross_set('OpsiExplore.OpsiExplore.ExploreProgress', '已完成百分之100.00')
+                    self.config.cross_set('OpsiExplore.OpsiExplore.ExploreProgress', progress)
                     self.config.cross_set('OpsiExplore.OpsiExplore.MeowfficerCleanupState',
-                                          dict(reset=state['reset'], phase='done'))
+                                          month)
                     self.config.cross_set('OpsiExplore.OpsiExplore.LastZone', 0)
                     # 5000 油记录仪在下月失效，不能沿用本月的免扫描状态。
                     self.config.cross_set('OpsiExplore.OpsiExplore.SpecialRadar', False)
