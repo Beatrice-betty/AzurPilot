@@ -6,16 +6,17 @@ import { Checkbox, PasswordInput, Select, useDraftInput } from './FormControls'
 import type { Value } from '../api/types'
 import { lazy, Suspense } from 'react'
 import { AutoTextarea } from './AutoTextarea'
+import { TaskPriorityEditor } from './TaskPriorityEditor'
 import { useApp } from '../app/context'
 
 const YamlEditor = lazy(() => import('./YamlEditor').then(module => ({default: module.YamlEditor})))
 
 interface Props {
-  id: string; value: Value; onChange: (value: Value) => void; type?: string
+  id: string; value: Value; defaultValue?: Value; onChange: (value: Value) => void; type?: string
   options?: Value[]; disabled?: boolean; label: string; mode?: string; translateOption?: (value: Value) => string
   preserveText?: boolean; invalid?: boolean; resubmitOnEdit?: boolean
 }
-export function FieldInput({id, value, onChange, type, options, disabled, label, mode, translateOption, preserveText, invalid, resubmitOnEdit}: Props) {
+export function FieldInput({id, value, defaultValue, onChange, type, options, disabled, label, mode, translateOption, preserveText, invalid, resubmitOnEdit}: Props) {
   const {ui} = useApp()
   const accessibility = {'aria-label': label, 'aria-invalid': invalid || undefined, 'aria-describedby': invalid ? `${id}-status` : undefined}
   // 只读时间沿用旧界面的原始文本，保留秒、小数秒和历史格式。
@@ -36,7 +37,20 @@ export function FieldInput({id, value, onChange, type, options, disabled, label,
       {options.map(option => <option value={JSON.stringify(option)} key={JSON.stringify(option)}>{translateOption?.(option) ?? String(option)}</option>)}
     </Select>
   }
-  if (type === 'textarea' || type === 'task_priority') return <AutoTextarea id={id} value={String(value ?? '')} disabled={disabled} label={label} invalid={invalid} onChange={onChange}/>
+  if (type === 'task_priority') {
+    return (
+      <TaskPriorityEditor
+        id={id}
+        value={String(value ?? '')}
+        defaultValue={typeof defaultValue === 'string' ? defaultValue : undefined}
+        disabled={disabled}
+        label={label}
+        invalid={invalid}
+        onChange={onChange}
+      />
+    )
+  }
+  if (type === 'textarea') return <AutoTextarea id={id} value={String(value ?? '')} disabled={disabled} label={label} invalid={invalid} onChange={onChange}/>
   // mode=text 用于语义上允许数字或文本的字段；即使旧配置当前存的是数字也必须显示文本框。
   const isNumber = mode !== 'text' && (typeof value === 'number' || ['int', 'number', 'float'].includes(type ?? ''))
   const Input = type === 'password' ? PasswordInput : 'input'
