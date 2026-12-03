@@ -41,6 +41,20 @@ class TestIndependentPackage(unittest.TestCase):
                 self.assertIsNone(independent.check(self.root))
             self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
 
+    def test_switching_from_other_branch_to_default_branch_allows_update(self):
+        self.current['branch'] = 'feat/unified-event'
+        independent.write_json(self.root / independent.RECEIPT, self.current)
+        revision = '2' * 40
+        with (
+            patch.object(independent, '_remote_revisions', return_value=(revision, None)),
+            patch.object(independent, '_includes_installed', return_value=False) as includes_installed,
+        ):
+            offer = independent.check(self.root)
+        self.assertIsNotNone(offer)
+        self.assertEqual(offer.branch, independent.DEFAULT_BRANCH)
+        self.assertEqual(offer.release['revision'], revision)
+        includes_installed.assert_not_called()
+
     def test_cnb_download_failure_falls_back_to_the_same_commit(self):
         revision = '2' * 40
         with (
