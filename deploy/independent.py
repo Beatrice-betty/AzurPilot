@@ -309,7 +309,8 @@ def check(root=None, *, hot_reload=False):
             revision = candidate or base
             if revision == current['revision']:
                 return None
-            if expected is not None and branch == DEFAULT_BRANCH and current['revision']:
+            installed_branch = current.get('branch') or DEFAULT_BRANCH
+            if expected is not None and branch == DEFAULT_BRANCH and installed_branch == branch and current['revision']:
                 if not _includes_installed(root, mirror, current['revision'], revision):
                     logging.getLogger(__name__).info('更新源尚未包含当前提交，继续使用本地版本')
                     return None
