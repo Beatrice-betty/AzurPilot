@@ -292,21 +292,6 @@ ScreenRecord:
     value: 600.0
     validate: [60, 7200]
 UiWait:
-  IslandMapConfirmWait:
-    value: 3
-    validate: [1, 60]
-  IslandMapDestinationWait:
-    value: 45
-    validate: [10, 600]
-  IslandMapConfirmRetryWait:
-    value: 10
-    validate: [1, 60]
-  IslandCharacterConfirmRetryWait:
-    value: 3
-    validate: [1, 60]
-  IslandEntryRetryWait:
-    value: 3
-    validate: [1, 60]
   PqInteractButtonTimeout:
     value: 24
     validate: [5, 120]
@@ -365,109 +350,6 @@ Handover:
   ConflictRetryMinutes:
     value: 15
     validate: [5, 120]
-IslandWalk:
-  AirDrop:
-    type: textarea
-    value: "up 3000, right 800, up 2000, jump, up 1200, right 2000, up 6500, right 1000, up 2300, right 2000, up 4000, right 2600, up 500, jump, up 1300"
-    valuetype: str
-  AirDropEnable:
-    value: false
-  AirDropRetry:
-    type: textarea
-    value: "up 500, right 500, down 500"
-    valuetype: str
-  AirDropRetryEnable:
-    value: false
-  AirDropSelf:
-    type: textarea
-    value: "down 1000"
-    valuetype: str
-  AirDropSelfEnable:
-    value: false
-  DailyLakeniya:
-    type: textarea
-    value: "up 2000, right 1800, up 500"
-    valuetype: str
-  DailyLakeniyaEnable:
-    value: false
-  DailyLuxi:
-    type: textarea
-    value: "left 800, up 5500, left 1000, up 3700"
-    valuetype: str
-  DailyLuxiEnable:
-    value: false
-  DailyAobulaien:
-    type: textarea
-    value: "right 4600, up 5100, right 1100"
-    valuetype: str
-  DailyAobulaienEnable:
-    value: false
-  DailyQiaoan:
-    type: textarea
-    value: "right 6000, down 3000, right 2300"
-    valuetype: str
-  DailyQiaoanEnable:
-    value: false
-  DailyMorningdewFarm:
-    type: textarea
-    value: "left 500, down 200"
-    valuetype: str
-  DailyMorningdewFarmEnable:
-    value: false
-  DailyHemo:
-    type: textarea
-    value: "left 600, up 2000, left 800"
-    valuetype: str
-  DailyHemoEnable:
-    value: false
-  DailyMeili:
-    type: textarea
-    value: "right 1800, down 600"
-    valuetype: str
-  DailyMeiliEnable:
-    value: false
-  DailyAolipike:
-    type: textarea
-    value: "left 500, down 1500, left 1700, down 1900"
-    valuetype: str
-  DailyAolipikeEnable:
-    value: false
-  DailyAmoma:
-    type: textarea
-    value: "up 1500, left 400"
-    valuetype: str
-  DailyAmomaEnable:
-    value: false
-  DailyPateli:
-    type: textarea
-    value: "left 2200, jump, left 1200, up 500"
-    valuetype: str
-  DailyPateliEnable:
-    value: false
-  DailyBulaimei:
-    type: textarea
-    value: "up 2600, switch, left 600"
-    valuetype: str
-  DailyBulaimeiEnable:
-    value: false
-  DailyLisha:
-    type: textarea
-    value: "up 3000, left 2000, up 5500, right 300, up 2200, left 1100"
-    valuetype: str
-  DailyLishaEnable:
-    value: false
-  PearlAssembly:
-    type: textarea
-    value: "up 2500, right 1700, down 1700, right 500"
-    valuetype: str
-  PearlAssemblyEnable:
-    value: false
-  PearlPort:
-    type: textarea
-    value: "left 2500, jump, left 3000, down 1000"
-    valuetype: str
-  PearlPortEnable:
-    value: false
 DailySummary:
   Enable:
     type: checkbox
@@ -638,13 +520,14 @@ YukikazeTaskManager:
       > OpsiAshBeacon
       > OpsiDaily > OpsiShop > OpsiVoucher > EventShop
       > OpsiAbyssal > OpsiStronghold > OpsiObscure > OpsiArchive
+      > IslandFreebie > IslandCollect
+      > IslandBusiness > IslandSeasonTask
+      > IslandOrder > IslandTransport
       > Daily > LimitChallenge > Hard > OpsiAshBeacon > OpsiMonthBoss
       > Sos > EventSp > EventA > EventB > EventC > EventD
       > RaidDaily > CoalitionSp > WarArchives > MaritimeEscort
-      > IslandJuuEatery > IslandJuuCoffee > IslandGrill > IslandTeahouse > IslandRestaurant
-      > IslandFarm > IslandRancher > IslandMineForest > IslandDailyGather > IslandManufacture
-      > IslandAirDrop > IslandBusiness > IslandDailyOrder > IslandDailyInteract > IslandPearlSell > IslandCargoPreparation
       > Event > Event2 > Event3 > Raid > Hospital > HospitalEvent > Coalition > RaidScuttle > Main > Main2 > Main3
+      > IslandProduction
       > OpsiScheduling
       > OpsiMeowfficerFarming
       > GemsFarming
@@ -1845,735 +1728,108 @@ OpsiPreventActionPointOverflow:
   ActionPointUpperbound: 200
   ActionPointLowerbound: 10
 
-# ==================== Island ====================
-IslandPlan:
+# =================== Island ====================
+
+IslandGeneral:
   Season:
-    value: spring
-    option: [ spring, summer, autumn, winter ]
-IslandDirectProduction:
-  Enable: false
-  Cursors:
-    type: stored
-    value: {}
-    display: hide
-
-IslandFarm:
-  Positions:
-    value: 3
-    option: [ 1, 2, 3, 4 ]
-  WorkerFilter: |-
-    WorkerJuu
-  MinFarm: 660
-  CropTargets:
-    type: textarea
+    type: select
     value: ''
-  DefaultCrop:
-    value: wheat
-    option: [ wheat, corn, rice, chinese_cabbage, potato, soybean, pasture, coffee_bean ]
-  PlantPotatoes:
-    value: 4
-    option: [ 0, 1, 2, 3, 4 ]
-IslandOrchard:
-  Positions:
-    value: 4
-    option: [ 1, 2, 3, 4 ]
-  WorkerFilter: |-
-    WorkerJuu
-  MinOrchard: 300
-  CropTargets:
+    option: []
+IslandProduction:
+  HardFloorItems:
     type: textarea
-    value: ''
-  IgnoreAvocado: true
-  DefaultCrop:
-    value: rubber
-    option: [ apple, citrus, banana, mango, lemon, avocado, rubber, pear, persimmon, sugar_tangerine, green_jujube ]
-  PlantRubber:
-    value: 0
-    option: [ 0, 1, 2, 3, 4 ]
-  AmagiChanRubber: false
-IslandNursery:
-  Positions:
-    value: 2
-    option: [ 1, 2 ]
-  WorkerFilter: |-
-    WorkerJuu
-  MinNursery: 0
-  CropTargets:
+    value: |-
+      {}
+  DailyBufferItems:
     type: textarea
-    value: ''
-  IgnorePineapple: true
-  DefaultCrop:
-    value: lavender
-    option: [ carrot, onion, flax, strawberry, cotton, tea, lavender, pineapple, asparagus ]
-  PlantLavender:
-    value: 2
-    option: [ 0, 1, 2 ]
-IslandRancher:
-  MinChicken: 300
-  ChickenFilter: |-
-    WorkerJuu
-  MinPork: 300
-  PigFilter: |-
-    WorkerJuu
-  Milk: true
-  RancherFilter: |-
-    WorkerJuu
-  Wool: true
-  WoolWorkerFilter: |-
-    WorkerJuu
-IslandFishery:
-  Positions:
-    value: 3
-    option: [ 1, 2, 3 ]
-  MinShell: 50
-  MinCatfish: 0
-  MinKoiCarp: 0
-  MinCommonCarp: 0
-  MinShrimp: 50
-  MinCrayfish: 50
-  MinBass: 50
-  MinCrab: 50
-  MinSquid: 50
-  MinMackerel: 0
-  MinTuna: 0
-  MinSalmon: 0
-  MinRedSeaBream: 0
-  MinYellowfinTuna: 50
-  MinSeaCucumber: 50
-  MinFreshwaterFishMeat: 0
-  MinSaltwaterFishMeat: 0
-  PlantYellowfinTuna:
-    value: 3
-    option: [ 0, 1, 2, 3 ]
-  DefaultFish:
-    value: yellowfin_tuna
-    option: [ shell, catfish, koi_carp, common_carp, shrimp, crayfish, bass, crab, squid, mackerel, tuna, salmon, red_sea_bream, yellowfin_tuna, sea_cucumber ]
-  RancherFilter: |-
-    WorkerJuu
-IslandMine:
-  Positions:
-    value: 1
-    option: [ 1, 2, 3, 4 ]
-  MineSilver:
-    value: 1
-    option: [ 0, 1, 2, 3, 4 ]
-  DefaultOre:
-    value: Silver
-    option: [ Copper, Aluminium, Iron, Sulphur, Silver ]
-  WorkerFilter: |-
-    WorkerJuu
-  MinCopper:
-    value: 50
-  MinAluminium:
-    value: 50
-  MinIron:
-    value: 50
-  MinSulphur:
-    value: 50
-  MinSilver:
-    value: 50
-IslandForest:
-  Positions:
-    value: 1
-    option: [ 1, 2, 3, 4 ]
-  CutElegant:
-    value: 1
-    option: [ 0, 1, 2, 3, 4 ]
-  DefaultWood:
-    value: Elegant
-    option: [ Practical, Selected, Elegant, Raw ]
-  WorkerFilter: |-
-    WorkerJuu
-  MinElegant:
-    value: 50
-  MinPractical:
-    value: 50
-  MinSelected:
-    value: 50
-  MinRaw:
-    value: 0
-IslandDailyGather:
-  WorkerFilter:
-    value: ""
-    preserve_empty: true
+    value: |-
+      {}
+  ManualBufferItems:
+    type: textarea
+    value: |-
+      {}
+  IdleAccumulatingItems:
+    type: textarea
+    value: |-
+      {}
+  SkipBufferSurplus: true
+  UseWorkerjuuByDefault: true
+IslandOrder:
+  StuckSeasonOrderId: 0
+IslandFreebie:
+  Share: true
 IslandRestaurant:
-  PostNumber:
-    value: 2
-    option: [ 1, 2 ]
-  ChefFilter: |-
-    WorkerJuu
-  DoubleBambooShoots: false
-  Meal1:
-    value: tofu_meat
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber1:
-    value: 7
-  Meal2:
-    value: hearty_meal
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber2:
-    value: 7
-  Meal3:
-    value: omurice
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber3:
-    value: 7
-  Meal4:
-    value: None
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber4:
-    value: 0
-  Meal5:
-    value: None
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber5:
-    value: 0
-  Meal6:
-    value: None
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber6:
-    value: 0
-  Meal7:
-    value: None
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber7:
-    value: 0
-  Meal8:
-    value: None
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-  MealNumber8:
-    value: 0
-IslandRestaurantNextTask:
-  AwayCook:
-    value: None
-    option: [ None, tofu, omurice, cabbage_tofu, salad, tofu_meat, tofu_combo, hearty_meal , double_bamboo_shoots, asparagus_shrimp, fish_chip, fo_tiao, onion_fish, matsutake_chicken_soup, persimmon_cake, shiitake_chicken_soup, green_jujube_porridge]
-IslandTeahouse:
-  PostNumber:
-    value: 2
-    option: [ 1, 2 ]
-  ChefFilter: |-
-    WorkerJuu
-  Seasonal: false
-  Meal1:
-    value: floral_fruity
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber1:
-    value: 7
-  Meal2:
-    value: lavender_tea
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber2:
-    value: 7
-  Meal3:
-    value: strawberry_lemon
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber3:
-    value: 7
-  Meal4:
-    value: None
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber4:
-    value: 0
-  Meal5:
-    value: None
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber5:
-    value: 0
-  Meal6:
-    value: None
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber6:
-    value: 0
-  Meal7:
-    value: None
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber7:
-    value: 0
-  Meal8:
-    value: None
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-  MealNumber8:
-    value: 0
-IslandTeahouseNextTask:
-  AwayCook:
-    value: None
-    option: [ None, apple_juice, banana_mango, honey_lemon, strawberry_lemon, strawberry_honey, floral_fruity, fruit_paradise, lavender_tea, sunny_honey, spring_flower_tea, chrysanthemum_tea, carrot_pear_juice]
-IslandGrill:
-  PostNumber:
-    value: 1
-    option: [ 1, 2 ]
-  ChefFilter: |-
-    WorkerJuu
-  Meal1:
-    value: double_energy
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber1:
-    value: 7
-  Meal2:
-    value: steak_bowl
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber2:
-    value: 7
-  Meal3:
-    value: stir_fried_chicken
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber3:
-    value: 7
-  Meal4:
-    value: None
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber4:
-    value: 0
-  Meal5:
-    value: None
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber5:
-    value: 0
-  Meal6:
-    value: None
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber6:
-    value: 0
-  Meal7:
-    value: None
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber7:
-    value: 0
-  Meal8:
-    value: None
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-  MealNumber8:
-    value: 0
-IslandGrillNextTask:
-  AwayCook:
-    value: None
-    option: [ None, roasted_skewer, chicken_potato, carrot_omelette, stir_fried_chicken, steak_bowl, crayfish_stir_fry, carnival, double_energy ]
-IslandJuuEatery:
-  PostNumber:
-    value: 1
-    option: [ 1, 2 ]
-  ChefFilter: |-
-    WorkerJuu
-  Meal1:
-    value: berry_orange
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber1:
-    value: 7
-  Meal2:
-    value: succulently_sweet
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber2:
-    value: 7
-  Meal3:
-    value: rice_mango
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber3:
-    value: 7
-  Meal4:
-    value: None
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber4:
-    value: 0
-  Meal5:
-    value: None
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber5:
-    value: 0
-  Meal6:
-    value: None
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber6:
-    value: 0
-  Meal7:
-    value: None
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber7:
-    value: 0
-  Meal8:
-    value: None
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-  MealNumber8:
-    value: 0
-IslandJuuEateryNextTask:
-  AwayCook:
-    value: None
-    option: [ None, apple_pie, corn_cup, orange_pie, banana_crepe, orchard_duo, rice_mango, succulently_sweet, berry_orange, strawberry_charlotte, seafood_rice, water_chestnut_cake, sugar_tangerine_daifuku ]
-IslandJuuCoffee:
-  PostNumber:
-    value: 2
-    option: [ 1, 2 ]
-  ChefFilter: |-
-    WorkerJuu
-  Friedrich: false
-  Meal1:
-    value: wake_up_call
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber1:
-    value: 7
-  Meal2:
-    value: cheese
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber2:
-    value: 7
-  Meal3:
-    value: fruity_fruitier
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber3:
-    value: 7
-  Meal4:
-    value: None
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber4:
-    value: 0
-  Meal5:
-    value: None
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber5:
-    value: 0
-  Meal6:
-    value: None
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber6:
-    value: 0
-  Meal7:
-    value: None
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber7:
-    value: 0
-  Meal8:
-    value: None
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-  MealNumber8:
-    value: 0
-IslandJuuCoffeeNextTask:
-  AwayCook:
-    value: None
-    option: [ None, iced_coffee, omelette, cheese, latte, citrus_coffee, strawberry_milkshake, morning_light, wake_up_call, fruity_fruitier ]
-WoodProcessing:
-  Positions:
-    value: 2
-    option: [ 0, 1, 2 ]
-  Products:
-    value: ""
-    preserve_empty: true
-ElectronicProcessing:
-  Positions:
-    value: 2
-    option: [ 0, 1, 2 ]
-  Products:
-    value: ""
-    preserve_empty: true
-Industrial:
-  Positions:
-    value: 2
-    option: [ 0, 1, 2 ]
-  Products:
-    value: ""
-    preserve_empty: true
-Handmade:
-  Positions:
-    value: 2
-    option: [ 0, 1, 2 ]
-  Products:
-    value: ""
-    preserve_empty: true
-IslandAirDrop:
-  LastSteal: 2020-01-01 00:00:00
-  VisitOtherIsland: true
-
-IslandDailyOrder:
-  RejectCount:
-    value: 0
-  RejectFilter:
-    value: "Cheese > Tofu"
-  UrgentDetectRefreshTime:
-    value: "2020-01-01 00:00:00"
-
-IslandDailyInteract:
-  WeeklyPhoto:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-
-IslandPearlSell:
-  BuyPrice:
-    value: 200
-  SellPrice:
-    value: 1000
-  BuyNextRun:
-    value: 2020-01-01 00:00:00
-  DailyPriceRefresh:
-    value: false
-  NextPearlTradeTime:
-    value: 2020-01-01 00:00:00
-
-IslandCargoPreparation:
-  Blacklist:
-    value: "Milk"
-
-IslandBusiness:
-  BatchEnabled:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  Batch1Shops:
-    type: multiselect
-    value: [3, 1, 5]
-    option: [1, 2, 3, 4, 5]
-  Batch2Shops:
-    type: multiselect
-    value: [2, 4]
-    option: [1, 2, 3, 4, 5]
-  SeasonalReplaceEnabled:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  SeasonalThreshold:
-    type: input
-    value: 7
-
-# ---------- Island Business Shops ----------
-_IslandBusinessChar: &IslandBusinessChar
-  type: select
-  value: None
-  option:
-    - None
-    - WorkerJuu
-    - Cheshire
-    - YingSwei
-    - Saratoga
-    - Akashi
-    - NewJersey
-    - Tashkent
-    - LeMalin
-    - Shimakaze
-    - Amagi_chan
-    - Unicorn
-    - ChaoHo
-    - ChenHai
-    - WilliamDPorter
-    - Helena
-    - Friedrich
-    - Atago
-    - Yixian
-    - August
-    - Eugen
-    - Hood
-    - Javelin
-    - Laffey
-    - Explorer
-    - Navigator
-    - OceanCrosser
-    - FeiYun
-    - Takao
-    - Anchorage
-    - Belfast
-    - ChangFeng
-    - Mogador
-    - RoyalFortune
-    - DaVinci
-    - Taihou
-    - Nagato
-    - Agir
-    - HwahJah
-    - Argus
-    - Ognevoy
-
-_IslandBusinessProduct1: &IslandBusinessProduct1
-  type: select
-  value: None
-  option:
-    - None
-    - double_bamboo_shoots
-    - tofu_meat
-    - tofu_combo
-    - hearty_meal
-    - fo_tiao
-    - amaranth_rice_ball
-    - matsutake_chicken_soup
-    - persimmon_cake
-    - shiitake_chicken_soup
-    - green_jujube_porridge
-
-_IslandBusinessProduct2: &IslandBusinessProduct2
-  type: select
-  value: None
-  option:
-    - None
-    - spring_flower_tea
-    - banana_mango
-    - strawberry_lemon
-    - strawberry_honey
-    - floral_fruity
-    - fruit_paradise
-    - lavender_tea
-    - sunny_honey
-    - watermelon_juice
-    - chrysanthemum_tea
-    - carrot_pear_juice
-
-_IslandBusinessProduct3: &IslandBusinessProduct3
-  type: select
-  value: None
-  option:
-    - None
-    - orchard_duo
-    - succulently_sweet
-    - berry_orange
-    - strawberry_charlotte
-    - seafood_rice
-    - water_chestnut_cake
-    - sugar_tangerine_daifuku
-
-_IslandBusinessProduct4: &IslandBusinessProduct4
-  type: select
-  value: None
-  option:
-    - None
-    - roasted_skewer
-    - stir_fried_chicken
-    - steak_bowl
-    - crayfish_stir_fry
-    - carnival
-    - double_energy
-
-_IslandBusinessProduct5: &IslandBusinessProduct5
-  type: select
-  value: None
-  option:
-    - None
-    - cheese
-    - citrus_coffee
-    - strawberry_milkshake
-    - morning_light
-    - wake_up_call
-    - fruity_fruitier
-
-IslandBusinessShop1:
-  Char1:
-    <<: *IslandBusinessChar
-  Char2:
-    <<: *IslandBusinessChar
-  Product1:
-    <<: *IslandBusinessProduct1
-  Product2:
-    <<: *IslandBusinessProduct1
-  Product3:
-    <<: *IslandBusinessProduct1
-  Product4:
-    <<: *IslandBusinessProduct1
-  Product5:
-    <<: *IslandBusinessProduct1
-  SeasonalFallback:
-    type: select
-    value: hearty_meal
-    option:
-      - None
-      - double_bamboo_shoots
-      - tofu_meat
-      - tofu_combo
-      - hearty_meal
-      - fo_tiao
-      - amaranth_rice_ball
-      - matsutake_chicken_soup
-      - persimmon_cake
-      - shiitake_chicken_soup
-      - green_jujube_porridge
-  BoostReplaceFilter:
+  KoiGrade:
+    value: bronze
+    option: [ bronze, silver, gold, diamond ]
+  KoiWaitress1: &KoiWaitressSlot
+    value: business_grade
+    option: &KoiWaitressOptions [ none, business_grade, Chao_Ho, Chang_Feng ]
+  KoiWaitress2:
+    <<: *KoiWaitressSlot
+    value: none
+  KoiMenu:
+    type: textarea
     value: |-
-      30 > 20 > 10
-
-IslandBusinessShop2:
-  Char1:
-    <<: *IslandBusinessChar
-  Char2:
-    <<: *IslandBusinessChar
-  Product1:
-    <<: *IslandBusinessProduct2
-  Product2:
-    <<: *IslandBusinessProduct2
-  Product3:
-    <<: *IslandBusinessProduct2
-  Product4:
-    <<: *IslandBusinessProduct2
-  Product5:
-    <<: *IslandBusinessProduct2
-  SeasonalFallback:
-    type: select
-    value: sunny_honey
-    option:
-      - None
-      - spring_flower_tea
-      - banana_mango
-      - strawberry_lemon
-      - strawberry_honey
-      - floral_fruity
-      - fruit_paradise
-      - lavender_tea
-      - sunny_honey
-      - watermelon_juice
-      - chrysanthemum_tea
-      - carrot_pear_juice
-  BoostReplaceFilter:
+      {}
+  BearGrade:
+    value: bronze
+    option: [ bronze, silver, gold, diamond ]
+  BearWaitress1: &BearWaitressSlot
+    value: business_grade
+    option: &BearWaitressOptions [ none, business_grade, Cheshire, Chang_Feng ]
+  BearWaitress2:
+    <<: *BearWaitressSlot
+    value: none
+  BearMenu:
+    type: textarea
     value: |-
-      30 > 20 > strawberry_honey > fruit_paradise > 10
-
-IslandBusinessShop3:
-  Char1:
-    <<: *IslandBusinessChar
-  Char2:
-    <<: *IslandBusinessChar
-  Product1:
-    <<: *IslandBusinessProduct3
-  Product2:
-    <<: *IslandBusinessProduct3
-  Product3:
-    <<: *IslandBusinessProduct3
-  Product4:
-    <<: *IslandBusinessProduct3
-  Product5:
-    <<: *IslandBusinessProduct3
-  BoostReplaceFilter:
+      {}
+  EateryGrade:  
+    value: bronze
+    option: [ bronze, silver, gold, diamond ]
+  EateryWaitress1: &EateryWaitressSlot
+    value: business_grade
+    option: &EateryWaitressOptions [ none, business_grade, Helena, Prinz_Eugen, Chang_Feng ]
+  EateryWaitress2:
+    <<: *EateryWaitressSlot
+    value: none
+  EateryMenu:
+    type: textarea
     value: |-
-      30 > 20 > succulently_sweet > 10
-
-IslandBusinessShop4:
-  Char1:
-    <<: *IslandBusinessChar
-  Char2:
-    <<: *IslandBusinessChar
-  Product1:
-    <<: *IslandBusinessProduct4
-  Product2:
-    <<: *IslandBusinessProduct4
-  Product3:
-    <<: *IslandBusinessProduct4
-  Product4:
-    <<: *IslandBusinessProduct4
-  Product5:
-    <<: *IslandBusinessProduct4
-  BoostReplaceFilter:
+      {}
+  GrillGrade:
+    value: bronze
+    option: [ bronze, silver, gold, diamond ]
+  GrillWaitress1: &GrillWaitressSlot
+    value: business_grade
+    option: &GrillWaitressOptions [ none, business_grade, August_von_Parseval, Prinz_Eugen, Chang_Feng ]
+  GrillWaitress2:
+    <<: *GrillWaitressSlot
+    value: none
+  GrillMenu:
+    type: textarea
     value: |-
-      30 > 20 > 10
-
-IslandBusinessShop5:
-  Char1:
-    <<: *IslandBusinessChar
-  Char2:
-    <<: *IslandBusinessChar
-  Product1:
-    <<: *IslandBusinessProduct5
-  Product2:
-    <<: *IslandBusinessProduct5
-  Product3:
-    <<: *IslandBusinessProduct5
-  Product4:
-    <<: *IslandBusinessProduct5
-  Product5:
-    <<: *IslandBusinessProduct5
-  BoostReplaceFilter:
+      {}
+  CafeGrade:
+    value: bronze
+    option: [ bronze, silver, gold, diamond ]
+  CafeWaitress1: &CafeWaitressSlot
+    value: business_grade
+    option: &CafeWaitressOptions [ none, business_grade, Cheshire, Belfast, Chang_Feng ]
+  CafeWaitress2:
+    <<: *CafeWaitressSlot
+    value: none
+  CafeMenu:
+    type: textarea
     value: |-
-      30 > 20 > cheese > 10
+      {}
+IslandSeasonTask:
+  TaskTarget:
+    type: textarea
+    value: |-
+      {}
+
 
 # ==================== Fleet Management ====================
 
@@ -2670,72 +1926,18 @@ BoxDisassemble:
   UseWhiteBox: true
   WhiteBoxLimit: 2000
 IslandProductionPlanner:
-  ApplySettings:
-    type: checkbox
-    value: false
-    option: [ true, false ]
-  Season:
-    value: auto
-    option: [ auto, season_1, season_2, season_3, season_4, season_5 ]
-  Priority:
-    value: pt
-    option: [ pt, coins ]
-  FillSparePosts:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  AutoPositions:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  UnlockedFish:
-    type: multiselect
-    value: [ shell, catfish, koi_carp, common_carp, shrimp, crayfish, bass, crab, squid, mackerel, tuna, salmon, red_sea_bream, yellowfin_tuna, sea_cucumber ]
-    option: [ shell, catfish, koi_carp, common_carp, shrimp, crayfish, bass, crab, squid, mackerel, tuna, salmon, red_sea_bream, yellowfin_tuna, sea_cucumber ]
-  RescanTechnology:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  ScanSeasonTasks:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  SeasonTaskTargets:
-    type: textarea
-    value: ''
-  ScanCargoOrders:
-    type: checkbox
-    value: true
-    option: [ true, false ]
-  CargoTargets:
-    type: textarea
-    value: ''
-  CargoTargetDays: 1
-  ExtraTargets:
-    type: textarea
-    value: ''
+  RescanIslandTechnology: false
   DailyProfitLowerLimit: 50000
   DailyBufferSafetyMargin: 0
   FieldsEfficiency:
     value: 0
-    option: [ 0, 4, 12 ]
+    option: [ 0, 0.04, 0.12 ]
   OrchardEfficiency:
     value: 0
-    option: [ 0, 4, 12 ]
+    option: [ 0, 0.04, 0.12 ]
   NurseryEfficiency:
     value: 0
-    option: [ 0, 4, 12 ]
-  RestaurantGrade: &IslandPlannerGrade
-    value: bronze
-    option: [ bronze, silver, gold, diamond ]
-  TeahouseGrade:
-    <<: *IslandPlannerGrade
-  JuuEateryGrade:
-    <<: *IslandPlannerGrade
-  GrillGrade:
-    <<: *IslandPlannerGrade
-  JuuCoffeeGrade:
-    <<: *IslandPlannerGrade
+    option: [ 0, 0.04, 0.12 ]
 AutoEquip:
   ShipLimit:
     value: 0

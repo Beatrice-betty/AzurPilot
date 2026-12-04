@@ -121,6 +121,9 @@ class Page:
     def __str__(self):
         return self.name
 
+    def is_island(self):
+        return self.name == 'page_island' or self.name.startswith('page_island_')
+
     def link(self, button, destination):
         """建立从当前页面到目标页面的单向导航链接。
 
@@ -445,42 +448,43 @@ page_hospital = Page(HOSIPITAL_CHECK)
 page_hospital.link(button=GOTO_MAIN_WHITE, destination=page_main)
 page_campaign_menu.link(button=CAMPAIGN_MENU_GOTO_EVENT, destination=page_hospital)
 
-# 寻宝活动/海岛活动（ISLAND）
+# 岛屿（Island）
 page_island = Page(ISLAND_CHECK)
-page_island_message = Page(DORMMENU_GOTO_ISLAND_MESSAGE)
-page_island_management = Page(ISLAND_MANAGEMENT_CHECK)
-page_island_postmanage = Page(ISLAND_POSTMANAGE_CHECK)
-page_island_warehouse = Page(ISLAND_WAREHOUSE_CHECK)
-page_island_warehouse_filter = Page(ISLAND_WAREHOUSE_FILTER_CHECK)
-page_island_map = Page(ISLAND_MAP_CHECK)
-page_island_visit = Page(ISLAND_VISIT_CHECK)
-page_island_mill = Page(ISLAND_MILL_CHECK)
-page_island_season = Page(ISLAND_SEASON_CHECK)
-page_island_phone = Page(ISLAND_PHONE_CHECK)
-# 岛屿科技页（岛屿生产规划器扫描科技树），跳转与返回沿用 ALAS
-page_island_technology = Page(ISLAND_TECHNOLOGY_CHECK)
-
 page_dormmenu.link(button=DORMMENU_GOTO_ISLAND, destination=page_island)
-page_island_message.link(button=DORMMENU_GOTO_ISLAND_MESSAGE, destination=page_island)
-page_island.link(button=ISLAND_GOTO_ISLAND_PHONE, destination=page_island_phone)
-page_island.link(button=ISLAND_GOTO_MANAGEMENT, destination=page_island_management)
-page_island_management.link(button=ISLAND_MANAGEMENT_GOTO_ISLAND, destination=page_island)
-page_island_management.link(button=ISLAND_MANAGEMENT_GOTO_POSTMANAGE, destination=page_island_postmanage)
-page_island_management.link(button=ISLAND_MANAGEMENT_GOTO_WAREHOUSE, destination=page_island_warehouse)
-page_island_management.link(button=ISLAND_MANAGEMENT_GOTO_MAIN,destination=page_main)
-page_island_postmanage.link(button=ISLAND_POSTMANAGE_GOTO_MANAGEMENT, destination=page_island_management)
-page_island_warehouse.link(button=ISLAND_WAREHOUSE_GOTO_WAREHOUSE_FILTER, destination=page_island_warehouse_filter)
-page_island_warehouse.link(button=ISLAND_WAREHOUSE_GOTO_MANAGEMENT, destination=page_island_management)
-page_island_warehouse_filter.link(button=ISLAND_WAREHOUSE_FILTER_GOTO_WAREHOUSE, destination=page_island_warehouse)
-page_island.link(button=ISLAND_GOTO_MAP, destination=page_island_map)
-page_island_map.link(button=ISLAND_MAP_GOTO_ISLAND, destination=page_island)
-page_island_management.link(button=ISLAND_MANAGEMENT_GOTO_VISIT, destination=page_island_visit)
-page_island_visit.link(button=ISLAND_VISIT_GOTO_MANAGEMENT, destination=page_island_management)
-page_island_mill.link(button=ISLAND_MILL_GOTO_ISLAND, destination=page_island)
-page_island_season.link(button=ISLAND_SEASON_GOTO_ISLAND, destination=page_island)
-page_island.link(button=ISLAND_GOTO_ISLAND_TECHNOLOGY, destination=page_island_technology)
+
+page_island_shop = Page(ISLAND_SHOP_CHECK)  # use coin icon as check
+page_island.link(button=ISLAND_GOTO_ISLAND_SHOP, destination=page_island_shop)
+page_island_shop.link(button=BACK_ARROW_WHITE, destination=page_island)
+
+page_island_map = Page(ISLAND_MAP_CHECK)
+page_island.link(button=ISLAND_GOTO_ISLAND_MAP, destination=page_island_map)
+page_island_map.link(button=BACK_ARROW_WHITE, destination=page_island)
+
+page_island_season = Page(ISLAND_SEASON_CHECK)
 page_island.link(button=ISLAND_GOTO_ISLAND_SEASON, destination=page_island_season)
+page_island_season.link(button=BACK_ARROW_WHITE, destination=page_island)
+
+page_island_technology = Page(ISLAND_TECHNOLOGY_CHECK)
+page_island.link(button=ISLAND_GOTO_ISLAND_TECHNOLOGY, destination=page_island_technology)
 page_island_technology.link(button=BACK_ARROW_WHITE, destination=page_island)
-page_island_phone.link(button=ISLAND_PHONE_GOTO_MAIN, destination=page_main)
+
+page_island_phone = Page(ISLAND_PHONE_CHECK)
+page_island.link(button=ISLAND_GOTO_ISLAND_PHONE, destination=page_island_phone)
 page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND, destination=page_island)
-page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND_MANAGE, destination=page_island_management)
+page_island_phone.link(button=ISLAND_PHONE_GOTO_MAIN, destination=page_main)
+
+page_island_order = Page(ISLAND_ORDER_CHECK)
+page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND_ORDER, destination=page_island_order)
+page_island_order.link(button=BACK_ARROW_WHITE, destination=page_island_phone)
+
+page_island_transport = Page(ISLAND_TRANSPORT_CHECK)
+page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND_TRANSPORT, destination=page_island_transport)
+page_island_transport.link(button=BACK_ARROW_WHITE, destination=page_island_phone)
+
+page_island_storage = Page(ISLAND_STORAGE_CHECK)
+page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND_STORAGE, destination=page_island_storage)
+page_island_storage.link(button=ISLAND_STORAGE_EXIT, destination=page_island_phone)
+
+page_island_manage = Page(ISLAND_MANAGE_CHECK)
+page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND_MANAGE, destination=page_island_manage)
+page_island_manage.link(button=BACK_ARROW_WHITE, destination=page_island_phone)

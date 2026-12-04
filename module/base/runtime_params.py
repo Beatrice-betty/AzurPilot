@@ -97,20 +97,6 @@ ADB_TIMEOUT = 20
 
 # ==================== 配置兜底：界面等待（RunParams.UiWait） ====================
 
-# 岛屿地图跳转目的地的确认等待（秒）
-ISLAND_MAP_CONFIRM_WAIT = 3
-# 低端设备从岛屿地图跳转目的地时，场景加载可能明显超过 20 秒，
-# 放宽进入目的地前的等待上限，避免加载稍慢即被误判为失败。
-ISLAND_MAP_DESTINATION_WAIT = 45
-# 目的地确认按钮只允许在点击后前 10 秒内补点重试，
-# 防止地图一直停留在确认弹窗时反复点击同一按钮触发 GameTooManyClickError。
-ISLAND_MAP_CONFIRM_RETRY_WAIT = 10
-# 角色确认（选人页确认按钮）补点的最小间隔。必须大于云手机上「选人页→选餐页」的
-# 转场时间，否则上一次点击已经生效、页面正在切换时仍会补点一次确认按钮，
-# 而选餐页的确认按钮与角色页确认按钮坐标重叠，会把默认餐品直接下单。
-ISLAND_CHARACTER_CONFIRM_RETRY_WAIT = 3
-# 岛屿入口重试等待（秒）
-ISLAND_ENTRY_RETRY_WAIT = 3
 # 私人小屋交互各阶段的超时与点击间隔（秒）
 PQ_INTERACT_BUTTON_TIMEOUT = 24
 PQ_INTERACT_CLICK_WAIT = 8
