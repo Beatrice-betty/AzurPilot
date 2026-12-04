@@ -36,6 +36,7 @@ def make_order(monkeypatch, panels, selected_from=0):
         image=panels[0],
         screenshot=screenshot,
         click=lambda button: state.clicks.append((state.frame, button)),
+        sleep=lambda seconds: None,
         stuck_record_add=lambda button: None,
     )
     main.is_order_selected = lambda button: state.frame >= selected_from

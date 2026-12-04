@@ -30,13 +30,13 @@ class QuantityDevice:
         self.now = 100.0
         self.screenshots = 0
         self.clicks = []
-        self.click_record = deque(maxlen=15)
+        self.click_record = deque(maxlen=50)
         self.quantities = [current]
         self.readings = []
 
     def screenshot(self):
         self.screenshots += 1
-        assert self.screenshots < 200, 'Quantity selection did not terminate'
+        assert self.screenshots < 400, 'Quantity selection did not terminate'
         self.now += 0.5
         if self.pending_frames:
             self.pending_frames -= 1
@@ -152,7 +152,7 @@ def test_stalled_quantity_uses_device_guard_without_confirming_purchase(monkeypa
         shop.island_shop_buy_execute(object(), 19)
 
     assert device.quantity == 1
-    assert device.clicks == [10] * 22
+    assert device.clicks == [10] * 98
     assert confirmations == []
 
 

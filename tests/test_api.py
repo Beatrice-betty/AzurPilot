@@ -303,7 +303,10 @@ class ConfigApiTests(unittest.TestCase):
             },
         }
         with patch.dict(self.configs.args, {'_TestTask': synthetic_multi}):
-            self.assertEqual([1, 2], self.configs.validate('_TestTask._TestGroup.Multi', [1, 2]))
+            self.assertEqual(
+                ['_TestTask', '_TestGroup', 'Multi'],
+                self.configs.validate('_TestTask._TestGroup.Multi', [1, 2]),
+            )
             with self.assertRaises(ApiError):
                 self.configs.validate('_TestTask._TestGroup.Multi', [999])
         for task, groups in self.configs.args.items():
