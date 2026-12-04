@@ -29,7 +29,7 @@
       "help": ""
     },
     "Island": {
-      "name": "赤石计划",
+      "name": "岛屿计划",
       "help": ""
     },
     "FleetManagement": {
@@ -318,73 +318,37 @@
       "name": "大世界模拟器 Alpha",
       "help": "使用蒙特卡洛算法估算在当前状态下持续进行侵蚀循环一段时间后的结果，该功能不会影响AzurPilot正常运行\n模型所用参数均取自AzurPilot配置和统计，请确保正确配置了智能调度等大世界设置\n目前为测试版本，结果不具备太多参考价值\n关于奸商售卖行动力的模型无足够充分的证据支撑。具体来讲，这里认为奸商卖6种行动力箱子满足超几何分布X~H(6,6,28)\n关于坠机：这里坠机是指整个模拟流程中行动力低于智能调度中设置的行动力保留阈值至少一次。若低于该阈值，模拟器将停止侵蚀循环等待行动力自然回复"
     },
-    "IslandPlan": {
-      "name": "全局配置",
-      "help": "岛屿的全局配置：季节设定与各条走位规则都在这里。启用并运行本任务时，会把「岛屿走位规则」里勾选了校验的路线在岛屿上各走一遍，用来核对角色能否走到目标位置；跑完（或没有勾选任何路线）任务自动推迟到第二天。"
+    "IslandGeneral": {
+      "name": "岛屿通用设置",
+      "help": ""
+    },
+    "IslandProduction": {
+      "name": "岛屿生产",
+      "help": "需要先配置店铺经营的店面属性、店员，然后配置工具-岛屿生产规划器，最后运行岛屿生产规划器，规划器运行得到结果后方可运行岛屿生产。\n详细教程：https://github.com/LmeSzinc/AzurLaneAutoScript/wiki/Island-Planner-Auto-Farming-&-Configure"
+    },
+    "IslandOrder": {
+      "name": "岛屿订单",
+      "help": ""
+    },
+    "IslandTransport": {
+      "name": "货运委托",
+      "help": "领取已完成的货运奖励，然后按生产规划提交收益最高的委托，必要时替换为委托列表中更好的委托。\n委托按生产规划估值，需要先运行工具-岛屿生产规划器。"
+    },
+    "IslandFreebie": {
+      "name": "日常补给",
+      "help": ""
+    },
+    "IslandCollect": {
+      "name": "资源采集",
+      "help": "使用集成管理中的采集功能采集季节特产、煤炭和自然之木。\n选择体力符合要求的空闲角色进行采集。"
+    },
+    "IslandSeasonTask": {
+      "name": "开发计划",
+      "help": ""
     },
     "IslandBusiness": {
-      "name": "经营模块",
-      "help": "自动经营岛屿计划中的5个商店（有鱼餐馆、白熊饮品、乌鱼烤肉、啾啾简餐、啾咖啡）\n包括：选择角色、选择餐品、开始经营等自动化操作"
-    },
-    "IslandFarm": {
-      "name": "农田",
+      "name": "店铺经营",
       "help": ""
-    },
-    "IslandRancher": {
-      "name": "牧场",
-      "help": ""
-    },
-    "IslandMineForest": {
-      "name": "矿山林场",
-      "help": ""
-    },
-    "IslandRestaurant": {
-      "name": "有鱼餐馆",
-      "help": ""
-    },
-    "IslandTeahouse": {
-      "name": "白熊饮品",
-      "help": ""
-    },
-    "IslandGrill": {
-      "name": "乌鱼烤肉",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "IslandJuuEatery": {
-      "name": "啾啾简餐",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "IslandJuuCoffee": {
-      "name": "啾咖啡",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "IslandManufacture": {
-      "name": "制造业",
-      "help": ""
-    },
-    "IslandDailyGather": {
-      "name": "每日采集",
-      "help": "通过管理界面采集页签，UI模拟点击完成每日采集。执行时间：凌晨3:10、下午6:00。流程：选择采集目标→切换开关→分配角色→出发"
-    },
-    "IslandAirDrop": {
-      "name": "每日补给",
-      "help": "移动仅支持 minitouch / MaaTouch / uiautomator2 / azurpilot_android 控制方式。每日收取本岛空中补给，并可拜访其他玩家岛屿拿补给。"
-    },
-    "IslandCargoPreparation": {
-      "name": "货物筹备",
-      "help": "自动处理岛屿货运委托：领取完成的货运奖励，避开牛奶等黑名单货物，进入更换页面确认默认选中的第一个委托，并装载可提交货物。"
-    },
-    "IslandDailyOrder": {
-      "name": "每日订单",
-      "help": "从岛屿手机页面进入每日订单界面，自动检测订单类型（紧急/挑战/轻松），根据物品条件交付或驳回。不支持\"标准\"类型订单。"
-    },
-    "IslandDailyInteract": {
-      "name": "每日/周任务",
-      "help": "移动仅支持 minitouch / MaaTouch / uiautomator2 / azurpilot_android 控制方式。处理岛屿摸猫、JUU速运、商区外送服务与每周照相任务。相关按钮资源生成后可启用。"
-    },
-    "IslandPearlSell": {
-      "name": "每周珍珠采购与售卖",
-      "help": "移动仅支持 minitouch / MaaTouch / uiautomator2 / azurpilot_android 控制方式。每周二 01:00 自动处理珍珠：先采购本周珍珠，再售卖已有珍珠。金币一定要够购买200x220个，这是最低要求，能一次买光本周珍珠，否则可能会报错。"
     },
     "FleetInfo": {
       "name": "舰队信息",
@@ -448,7 +412,7 @@
     },
     "IslandProductionPlanner": {
       "name": "岛屿生产规划器",
-      "help": "移植自 ALAS 的岛屿生产规划器：扫描岛屿科技，用线性规划算出每日生产与出售方案（在岛币净收入不低于下限的前提下季节 PT 最多），并写入各店铺后厨、经营商品、挂机生产与农田作物目标。实际生产仍由各岛屿任务执行。"
+      "help": "将根据用户设置的参数使用线性规划优化岛屿的生产计划，并生成岛屿生产模块的配置"
     }
   },
   "Scheduler": {
@@ -955,26 +919,6 @@
       "name": "界面等待",
       "help": "各功能界面交互的等待与重试节奏。慢设备/云手机可适当放宽。"
     },
-    "IslandMapConfirmWait": {
-      "name": "岛屿地图确认等待（秒）",
-      "help": "岛屿地图弹窗内确认按钮出现前的等待预算。\n默认 3 秒。"
-    },
-    "IslandMapDestinationWait": {
-      "name": "岛屿目的地加载上限（秒）",
-      "help": "从岛屿地图跳转目的地时等待场景加载的上限，慢设备可放宽。\n默认 45 秒。"
-    },
-    "IslandMapConfirmRetryWait": {
-      "name": "目的地确认补点间隔（秒）",
-      "help": "目的地确认弹窗内补点重试的最小间隔，防止反复点击同一按钮触发点击保护。\n默认 10 秒。"
-    },
-    "IslandCharacterConfirmRetryWait": {
-      "name": "角色确认补点间隔（秒）",
-      "help": "选人页确认按钮补点的最小间隔，须大于云手机页面转场时间，否则会误点选餐页的同位按钮。\n默认 3 秒。"
-    },
-    "IslandEntryRetryWait": {
-      "name": "岛屿入口点击间隔（秒）",
-      "help": "进入岛屿管理页的入口按钮两次点击的最小间隔，等待场景转场。\n默认 3 秒。"
-    },
     "PqInteractButtonTimeout": {
       "name": "互动按钮等待（秒）",
       "help": "宿舍计划等待互动按钮出现的超时；今日精力耗尽时按钮不会出现。\n默认 24 秒。"
@@ -1056,148 +1000,6 @@
     "ConflictRetryMinutes": {
       "name": "功能冲突重试间隔（分）",
       "help": "读不到作战委托结束时间时，功能冲突推迟多少分钟重试。\n默认 15 分钟。"
-    }
-  },
-  "IslandWalk": {
-    "_info": {
-      "name": "岛屿走位规则",
-      "help": "每条路线是一串走位规则：`up 3000` 表示按住上方 3000 毫秒（整数按毫秒，写 3.0 或 1.5s 按秒）；`jump` 只点一次跳跃按钮，`switch` 是切换到啾咖啡餐厅（布莱梅路线中间那一步），用逗号分隔。所有控制方式都按这里的规则走位；留空或方向、时长写错时回退代码默认值。勾选下面的「校验」项后，运行「全局配置」任务会把这条路线走一遍，用来核对角色能否走到目标位置；跑完（或没有勾选任何路线）任务会推迟到第二天。"
-    },
-    "AirDrop": {
-      "name": "每日补给路线（好友岛）",
-      "help": "好友岛补给跑位，中间两次 jump 是点跳跃按钮。"
-    },
-    "AirDropEnable": {
-      "name": "每日补给路线（好友岛）：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "AirDropRetry": {
-      "name": "每日补给补滑",
-      "help": "（只改时长）拿不到补给时的补滑，方向固定为 上 → 右 → 下，需要 3 个时长；写多写少会回退默认值。"
-    },
-    "AirDropRetryEnable": {
-      "name": "每日补给补滑：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "AirDropSelf": {
-      "name": "本岛补给下移",
-      "help": "本岛领取补给后下移一步。"
-    },
-    "AirDropSelfEnable": {
-      "name": "本岛补给下移：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyLakeniya": {
-      "name": "拉科尼娅路线",
-      "help": "繁荫农圃拉科尼娅。"
-    },
-    "DailyLakeniyaEnable": {
-      "name": "拉科尼娅路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyLuxi": {
-      "name": "露西路线",
-      "help": "繁荫农圃露西。"
-    },
-    "DailyLuxiEnable": {
-      "name": "露西路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyAobulaien": {
-      "name": "奥布莱恩路线",
-      "help": "栖风原野奥布莱恩。"
-    },
-    "DailyAobulaienEnable": {
-      "name": "奥布莱恩路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyQiaoan": {
-      "name": "乔安路线",
-      "help": "栖风原野乔安。"
-    },
-    "DailyQiaoanEnable": {
-      "name": "乔安路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyMorningdewFarm": {
-      "name": "晨露农场摸猫路线",
-      "help": "晨露农场摸猫。"
-    },
-    "DailyMorningdewFarmEnable": {
-      "name": "晨露农场摸猫路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyHemo": {
-      "name": "赫莫路线",
-      "help": "晨露农场赫莫。"
-    },
-    "DailyHemoEnable": {
-      "name": "赫莫路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyMeili": {
-      "name": "梅莉路线",
-      "help": "晨露农场梅莉。"
-    },
-    "DailyMeiliEnable": {
-      "name": "梅莉路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyAolipike": {
-      "name": "奥利匹克路线",
-      "help": "晨露农场奥利匹克。"
-    },
-    "DailyAolipikeEnable": {
-      "name": "奥利匹克路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyAmoma": {
-      "name": "阿莫玛路线",
-      "help": "港口商区阿莫玛。"
-    },
-    "DailyAmomaEnable": {
-      "name": "阿莫玛路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyPateli": {
-      "name": "帕特莉路线",
-      "help": "港口帕特莉（中间 jump）。"
-    },
-    "DailyPateliEnable": {
-      "name": "帕特莉路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyBulaimei": {
-      "name": "布莱梅路线",
-      "help": "布莱梅路线中间那一步 `switch` 会点击按钮切到啾咖啡餐厅并等待就位，方向和顺序都能在规则里改。"
-    },
-    "DailyBulaimeiEnable": {
-      "name": "布莱梅路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "DailyLisha": {
-      "name": "莉莎路线",
-      "help": "集会岛莉莎。"
-    },
-    "DailyLishaEnable": {
-      "name": "莉莎路线：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "PearlAssembly": {
-      "name": "集会岛珍珠 NPC",
-      "help": "集会岛珍珠采购/售卖 NPC。"
-    },
-    "PearlAssemblyEnable": {
-      "name": "集会岛珍珠 NPC：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
-    },
-    "PearlPort": {
-      "name": "港口珍珠 NPC",
-      "help": "港口珍珠 NPC（中间 jump）。"
-    },
-    "PearlPortEnable": {
-      "name": "港口珍珠 NPC：校验",
-      "help": "勾选后，运行「全局配置」任务时会把这条路线走一遍，用来核对角色能否走到目标位置。"
     }
   },
   "DailySummary": {
@@ -4601,2516 +4403,231 @@
       "help": "防止行动力溢出任务会持续运行，直到当前行动力低于此值"
     }
   },
-  "IslandPlan": {
+  "IslandGeneral": {
     "_info": {
-      "name": "岛屿计划全局",
-      "help": "岛屿计划的全局配置：季节设定决定各玩法启用哪些季节限定物品；「岛屿走位规则」可按路线自定义走位（所有控制方式都生效），逐条勾选校验后由「全局配置」任务跑一遍验证落点。"
+      "name": "岛屿通用设置",
+      "help": ""
     },
     "Season": {
-      "name": "当前季节",
-      "help": "设定岛屿计划当前所处的季节，不同季节会启用对应的季节限定物品。\n春季限定：凉拌双笋、芦笋炒虾仁、迎春花茶、鲜榨菠萝汁、芦笋、凤梨、荠菜干、春季花束\n夏季限定：苋菜饭团、番茄炒蛋、西瓜汁、黄瓜汁、番茄、黄瓜、茉莉精油、夏季花束\n秋季限定：柿子饼、松茸鸡汤、胡萝卜秋梨汁、菊花茶、秋月梨、柿子、花生油、秋季花束\n冬季限定：冬菇炖鸡、青枣粥、马蹄糕、砂糖橘大福、砂糖橘、青枣、梅花香包、冬季花束",
-      "spring": "春季",
-      "summer": "夏季",
-      "autumn": "秋季",
-      "winter": "冬季"
+      "name": "开发季",
+      "help": "自动使用当前服务器最新的开发季，所有岛屿任务和生产规划共用此设置。",
+      "season_20261105_cn": "岛屿开发季V——冬日漫行",
+      "season_20251106_cn": "岛屿开发季I——启动时刻！",
+      "season_20260205_cn": "岛屿开发季II——春日闲趣",
+      "season_20260507_cn": "岛屿开发季III——夏日悠游",
+      "season_20260806_cn": "岛屿开发季IV——秋日絮语"
     }
   },
-  "IslandDirectProduction": {
+  "IslandProduction": {
     "_info": {
-      "name": "排产模式",
-      "help": "默认按库存缺口排产。"
+      "name": "岛屿生产",
+      "help": ""
     },
-    "Enable": {
-      "name": "开启直接排产",
-      "help": "开启后跳过成品库存扫描，仍检查种苗、饲料和可用原料。正数库存目标用于启用品种，餐品数量作为本轮生产上限。经营改按销售页是否有货选择季节备选商品。直接排产可能造成库存积压。"
+    "HardFloorItems": {
+      "name": "硬性保底物品",
+      "help": "用户为手动使用设置的不可动用库存\n不会被生产配方、餐厅和普通订单消耗\n不作为 LP 的生产约束\n格式示例：\n(物品在当前服务器的名称): (数量)"
     },
-    "Cursors": {
-      "name": "轮换记录",
-      "help": "保存上次尝试的生产项目。"
+    "DailyBufferItems": {
+      "name": "每日缓冲物品",
+      "help": "生产规划器生成的预期库存区间宽度\n配方生产目标为硬性保底、餐厅菜单预留（由已保存菜单派生，上限为货架容量）和每日缓冲之和\n可以通过工具中的岛屿生产规划器自动生成"
+    },
+    "ManualBufferItems": {
+      "name": "手动缓冲物品",
+      "help": "对每日缓冲物品的手动补充，不会被生产规划器覆写\n用于给LP规划后没有缓冲的物品在保底之上保留一段可消耗库存，例如供普通订单提交\n与每日缓冲物品按物品取较大值合并\n格式示例：\n(物品在当前服务器的名称): (数量)"
+    },
+    "IdleAccumulatingItems": {
+      "name": "闲置累积物品",
+      "help": "生产闲置且原料充足时可以继续累积的物品\n数值为预期每日累积速度，用于闲置配方优先级\n可以通过工具中的岛屿生产规划器自动生成"
+    },
+    "SkipBufferSurplus": {
+      "name": "跳过余量生产",
+      "help": "跳过余量生产条件判断，直接进入闲置累积生产。关闭后会先尝试余量生产；尝试失败时仍会进入闲置累积生产。"
+    },
+    "UseWorkerjuuByDefault": {
+      "name": "默认使用工作啾",
+      "help": "启用时使用工作啾。\n关闭后，依次选择当前场所专属技能角色、技能限定多个场所且适用于此处的角色、没有场所限定生产技能的角色。场所限定技能角色仅派往对应的生产场所。各组均按工作速度从高到低选择当前体力至少为 100 的空闲角色；没有合适角色时使用工作啾。\n始终保留指定的餐厅店员。另外，胡德、独角兽、岛风、标枪、逸仙、飞云、大凤、百眼巨人在体力上限达到 150 时为餐厅保留，低于 150 时仍可参与生产。"
     }
   },
-  "IslandFarm": {
+  "IslandOrder": {
     "_info": {
-      "name": "农田",
-      "help": ""
+      "name": "岛屿订单",
+      "help": "普通订单通常保留用户设置的硬性保底和餐厅菜单预留。\n加急订单和季节订单可以消耗全部库存。每日服务器重置前两小时，普通订单也可以消耗这些预留库存。"
     },
-    "Positions": {
-      "name": "农田岗位",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "WorkerFilter": {
-      "name": "农田使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "MinFarm": {
-      "name": "农田作物底线",
-      "help": "建议660及以上"
-    },
-    "CropTargets": {
-      "name": "按作物设置补种目标",
-      "help": "每行一条「作物: 目标库存」，如\ncorn: 200\nwheat: 80\n列出的作物库存低于自己的目标时补种，未列出的作物沿用「农田作物底线」；目标填 0 表示不补种该作物。留空则全部使用「农田作物底线」。缺口比例最大的作物优先补种。\n可用作物：wheat, corn, rice, chinese_cabbage, potato, soybean, pasture, coffee_bean\n岛屿生产规划器运行后会自动改写本项。"
-    },
-    "DefaultCrop": {
-      "name": "默认作物",
-      "help": "所有作物都达到目标后，空余岗位种植的作物（岗位数见下一项）。岛屿生产规划器会按闲时产量（为季节 PT）改写。",
-      "wheat": "小麦",
-      "corn": "玉米",
-      "rice": "大米",
-      "chinese_cabbage": "白菜",
-      "potato": "土豆",
-      "soybean": "大豆",
-      "pasture": "牧草",
-      "coffee_bean": "咖啡豆"
-    },
-    "PlantPotatoes": {
-      "name": "种小麦",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
+    "StuckSeasonOrderId": {
+      "name": "卡住的赛季订单ID",
+      "help": "0表示没有卡住的订单\n一般不用手动修改"
     }
   },
-  "IslandOrchard": {
+  "IslandFreebie": {
     "_info": {
-      "name": "果园",
-      "help": "仓库只识别两排，注意清理"
-    },
-    "Positions": {
-      "name": "果园岗位",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "WorkerFilter": {
-      "name": "果园使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "MinOrchard": {
-      "name": "水果底线",
+      "name": "日常补给",
       "help": ""
     },
-    "CropTargets": {
-      "name": "按作物设置补种目标",
-      "help": "每行一条「作物: 目标库存」，如\napple: 150\nrubber: 0\n列出的作物库存低于自己的目标时补种，未列出的作物沿用「水果底线」；目标填 0 表示不补种该作物。留空则全部使用「水果底线」。缺口比例最大的作物优先补种。\n可用作物：apple, citrus, banana, mango, lemon, avocado, rubber, pear, persimmon, sugar_tangerine, green_jujube\n秋月梨、柿子为 4x1 种植，每次派遣消耗 4 颗种子；砂糖橘、青枣为普通 4x4 种植，每次至少消耗 16 颗种子。\n岛屿生产规划器运行后会自动改写本项。"
-    },
-    "IgnoreAvocado": {
-      "name": "忽视牛油果",
+    "Share": {
+      "name": "将补给分享给好友",
       "help": ""
-    },
-    "DefaultCrop": {
-      "name": "默认作物",
-      "help": "所有作物都达到目标后，空余岗位种植的作物（岗位数见下一项）。岛屿生产规划器会按闲时产量（为季节 PT）改写。",
-      "apple": "苹果",
-      "citrus": "柑橘",
-      "banana": "香蕉",
-      "mango": "芒果",
-      "lemon": "柠檬",
-      "avocado": "牛油果",
-      "rubber": "橡胶",
-      "pear": "秋月梨",
-      "persimmon": "柿子",
-      "sugar_tangerine": "砂糖橘",
-      "green_jujube": "青枣"
-    },
-    "PlantRubber": {
-      "name": "种橡胶",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "AmagiChanRubber": {
-      "name": "小天城种橡胶",
-      "help": ""
-    }
-  },
-  "IslandNursery": {
-    "_info": {
-      "name": "苗圃",
-      "help": ""
-    },
-    "Positions": {
-      "name": "苗圃岗位",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "WorkerFilter": {
-      "name": "苗圃使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "MinNursery": {
-      "name": "苗圃作物底线",
-      "help": ""
-    },
-    "CropTargets": {
-      "name": "按作物设置补种目标",
-      "help": "每行一条「作物: 目标库存」，如\nstrawberry: 120\ntea: 60\n列出的作物库存低于自己的目标时补种，未列出的作物沿用「苗圃作物底线」；目标填 0 表示不补种该作物。留空则全部使用「苗圃作物底线」。缺口比例最大的作物优先补种。\n可用作物：carrot, onion, flax, strawberry, cotton, tea, lavender, pineapple, asparagus\n岛屿生产规划器运行后会自动改写本项。"
-    },
-    "IgnorePineapple": {
-      "name": "忽视菠萝",
-      "help": ""
-    },
-    "DefaultCrop": {
-      "name": "默认作物",
-      "help": "所有作物都达到目标后，空余岗位种植的作物（岗位数见下一项）。岛屿生产规划器会按闲时产量（为季节 PT）改写。",
-      "carrot": "胡萝卜",
-      "onion": "洋葱",
-      "flax": "亚麻",
-      "strawberry": "草莓",
-      "cotton": "棉花",
-      "tea": "茶叶",
-      "lavender": "薰衣草",
-      "pineapple": "凤梨",
-      "asparagus": "芦笋"
-    },
-    "PlantLavender": {
-      "name": "种薰衣草",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    }
-  },
-  "IslandRancher": {
-    "_info": {
-      "name": "牧场",
-      "help": ""
-    },
-    "MinChicken": {
-      "name": "鸡肉底线",
-      "help": ""
-    },
-    "ChickenFilter": {
-      "name": "养鸡使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "MinPork": {
-      "name": "猪肉底线",
-      "help": ""
-    },
-    "PigFilter": {
-      "name": "养猪使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "Milk": {
-      "name": "养牛",
-      "help": ""
-    },
-    "RancherFilter": {
-      "name": "使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "Wool": {
-      "name": "养羊",
-      "help": ""
-    },
-    "WoolWorkerFilter": {
-      "name": "养羊使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    }
-  },
-  "IslandFishery": {
-    "_info": {
-      "name": "渔场",
-      "help": "支持7种水产品：鲈鱼、黄鳍金枪鱼、贝壳、小河虾、螃蟹、鱿鱼、海参\n默认养殖黄鳍金枪鱼"
-    },
-    "Positions": {
-      "name": "渔场岗位",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3"
-    },
-    "MinShell": {
-      "name": "贝壳底线",
-      "help": ""
-    },
-    "MinCatfish": {
-      "name": "鲶鱼底线",
-      "help": ""
-    },
-    "MinKoiCarp": {
-      "name": "鲤鱼底线",
-      "help": ""
-    },
-    "MinCommonCarp": {
-      "name": "鲫鱼底线",
-      "help": ""
-    },
-    "MinShrimp": {
-      "name": "小河虾底线",
-      "help": ""
-    },
-    "MinCrayfish": {
-      "name": "小龙虾底线",
-      "help": ""
-    },
-    "MinBass": {
-      "name": "鲈鱼底线",
-      "help": ""
-    },
-    "MinCrab": {
-      "name": "螃蟹底线",
-      "help": ""
-    },
-    "MinSquid": {
-      "name": "鱿鱼底线",
-      "help": ""
-    },
-    "MinMackerel": {
-      "name": "马鲛鱼底线",
-      "help": ""
-    },
-    "MinTuna": {
-      "name": "金枪鱼底线",
-      "help": ""
-    },
-    "MinSalmon": {
-      "name": "三文鱼底线",
-      "help": ""
-    },
-    "MinRedSeaBream": {
-      "name": "红鲷鱼底线",
-      "help": ""
-    },
-    "MinYellowfinTuna": {
-      "name": "黄鳍金枪鱼底线",
-      "help": ""
-    },
-    "MinSeaCucumber": {
-      "name": "海参底线",
-      "help": ""
-    },
-    "MinFreshwaterFishMeat": {
-      "name": "淡水鱼肉底线",
-      "help": "渔场任务养殖完成后，若淡水鱼肉少于此值，在岛屿商店「鱼肉加工」把鱼兑换到此数量（优先用产量高的鱼）。0 为不兑换。岛屿生产规划器会按货运缺口与菜品用量改写。"
-    },
-    "MinSaltwaterFishMeat": {
-      "name": "海水鱼肉底线",
-      "help": "同上，针对海水鱼肉（如黄鳍金枪鱼每条 18 个）。0 为不兑换。"
-    },
-    "PlantYellowfinTuna": {
-      "name": "默认产品岗位数",
-      "help": "所有底线达标后，几个空余渔场岗位养殖默认产品。",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3"
-    },
-    "DefaultFish": {
-      "name": "默认养殖产品",
-      "help": "所有产品达到底线后，空余渔场岗位养殖的产品（岗位数见上一项）。岛屿生产规划器会选已解锁的产品。",
-      "shell": "贝类",
-      "catfish": "鲶鱼",
-      "koi_carp": "鲤鱼",
-      "common_carp": "鲫鱼",
-      "shrimp": "小河虾",
-      "crayfish": "小龙虾",
-      "bass": "鲈鱼",
-      "crab": "螃蟹",
-      "squid": "鱿鱼",
-      "mackerel": "马鲛鱼",
-      "tuna": "金枪鱼",
-      "salmon": "三文鱼",
-      "red_sea_bream": "红鲷鱼",
-      "yellowfin_tuna": "黄鳍金枪鱼",
-      "sea_cucumber": "海参"
-    },
-    "RancherFilter": {
-      "name": "使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    }
-  },
-  "IslandMine": {
-    "_info": {
-      "name": "矿山",
-      "help": ""
-    },
-    "Positions": {
-      "name": "安排 X 个矿工岗位",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "MineSilver": {
-      "name": "默认矿石岗位数",
-      "help": "几个空闲矿山岗位用于生产默认矿石，其余空着不动",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "DefaultOre": {
-      "name": "默认矿石",
-      "help": "所有矿石达到底线后，空余矿山岗位生产的矿石（岗位数见上一项）。",
-      "Copper": "铜矿",
-      "Aluminium": "铝矿",
-      "Iron": "铁矿",
-      "Sulphur": "硫矿",
-      "Silver": "银矿"
-    },
-    "WorkerFilter": {
-      "name": "矿山使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "MinCopper": {
-      "name": "铜矿最低库存",
-      "help": "仓库中铜矿数量低于此值时，矿山岗位才会生产"
-    },
-    "MinAluminium": {
-      "name": "铝矿最低库存",
-      "help": "仓库中铝矿数量低于此值时，矿山岗位才会生产"
-    },
-    "MinIron": {
-      "name": "铁矿最低库存",
-      "help": "仓库中铁矿数量低于此值时，矿山岗位才会生产"
-    },
-    "MinSulphur": {
-      "name": "硫磺最低库存",
-      "help": "仓库中硫磺数量低于此值时，矿山岗位才会生产"
-    },
-    "MinSilver": {
-      "name": "银矿最低库存",
-      "help": "仓库中银矿数量低于此值时，矿山岗位才会生产"
-    }
-  },
-  "IslandForest": {
-    "_info": {
-      "name": "林场",
-      "help": ""
-    },
-    "Positions": {
-      "name": "安排 X 个伐木工岗位",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "CutElegant": {
-      "name": "默认木材岗位数",
-      "help": "几个空闲林场岗位用于生产默认木材，其余空着不动",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "DefaultWood": {
-      "name": "默认木材",
-      "help": "所有木材达到底线后，空余林场岗位生产的木材（岗位数见上一项）。",
-      "Practical": "实用之木",
-      "Selected": "精选之木",
-      "Elegant": "典雅之木",
-      "Raw": "自然之木"
-    },
-    "WorkerFilter": {
-      "name": "林场使用角色",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "MinElegant": {
-      "name": "优雅木材最低库存",
-      "help": "仓库中优雅木材数量低于此值时，林场岗位才会生产"
-    },
-    "MinPractical": {
-      "name": "实用木材最低库存",
-      "help": "仓库中实用木材数量低于此值时，林场岗位才会生产"
-    },
-    "MinSelected": {
-      "name": "精选木材最低库存",
-      "help": "仓库中精选木材数量低于此值时，林场岗位才会生产"
-    },
-    "MinRaw": {
-      "name": "自然之木最低库存",
-      "help": "低于此值时补采自然之木。直产模式中，正数启用轮采。"
-    }
-  },
-  "IslandDailyGather": {
-    "_info": {
-      "name": "每日采集",
-      "help": "通过管理界面采集页签，UI模拟点击完成每日采集。执行时间：凌晨3:10、下午6:00。流程：选择采集目标→切换开关→分配角色→出发"
-    },
-    "WorkerFilter": {
-      "name": "采集角色",
-      "help": "以>连接，最多填写3个角色，分别对应第1~3个采集槽位。\n以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n每日采集不能选择 WorkerJuu，填写后会自动忽略。\n仅识别默认排序前两排；指定角色不可用时该槽位回退现有采集逻辑。"
     }
   },
   "IslandRestaurant": {
     "_info": {
-      "name": "有鱼餐馆",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成\n餐品1-8中的季节餐会按槽位自动切换：春季为凉拌双笋、芦笋炒虾仁；夏季为苋菜饭团、番茄炒蛋；秋季为柿子饼、松茸鸡汤；冬季为冬菇炖鸡、青枣粥。"
-    },
-    "PostNumber": {
-      "name": "安排 X 个厨师岗位",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "厨师",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "DoubleBambooShoots": {
-      "name": "季节餐优先制作",
-      "help": "开启后按当前季节选择餐馆高优先级季节餐，并使用固定槽位点击：春季凉拌双笋、夏季苋菜饭团、冬季冬菇炖鸡位于槽位1；秋季松茸鸡汤位于槽位2。"
-    },
-    "Meal1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber1": {
-      "name": "生产餐品1至 X 份",
+      "name": "店铺经营",
       "help": ""
     },
-    "Meal2": {
-      "name": "餐品2",
+    "KoiGrade": {
+      "name": "有鱼餐馆等级",
       "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
+      "bronze": "青铜",
+      "silver": "白银",
+      "gold": "黄金",
+      "diamond": "钻石"
     },
-    "MealNumber2": {
-      "name": "生产餐品2至 X 份",
-      "help": ""
+    "KoiWaitress1": {
+      "name": "有鱼餐馆服务员1",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "Chao_Ho": "肇和",
+      "Chang_Feng": "长风"
     },
-    "Meal3": {
-      "name": "餐品3",
+    "KoiWaitress2": {
+      "name": "有鱼餐馆服务员2",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "Chao_Ho": "肇和",
+      "Chang_Feng": "长风"
+    },
+    "KoiMenu": {
+      "name": "有鱼餐馆菜单",
+      "help": "只销售菜单里指定的菜品。\n通过工具中的岛屿生产规划器自动生成"
+    },
+    "BearGrade": {
+      "name": "白熊饮品等级",
       "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber3": {
-      "name": "生产餐品3至 X 份",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber4": {
-      "name": "生产餐品4至 X 份",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber5": {
-      "name": "生产餐品5至 X 份",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "餐品6",
-      "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber6": {
-      "name": "生产餐品6至 X 份",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "餐品7",
-      "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber7": {
-      "name": "生产餐品7至 X 份",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "餐品8",
-      "help": "",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "MealNumber8": {
-      "name": "生产餐品8至 X 份",
-      "help": ""
-    }
-  },
-  "IslandRestaurantNextTask": {
-    "_info": {
-      "name": "候补任务",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "常驻餐品",
-      "help": "以上全做完则做常驻餐品",
-      "None": "无",
-      "tofu": "豆腐",
-      "omurice": "蛋包饭",
-      "cabbage_tofu": "白菜豆腐汤",
-      "salad": "蔬菜沙拉",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "double_bamboo_shoots": "凉拌双笋",
-      "asparagus_shrimp": "芦笋炒虾仁",
-      "fish_chip": "炸鱼薯条",
-      "fo_tiao": "佛跳墙",
-      "onion_fish": "洋葱蒸鱼",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    }
-  },
-  "IslandTeahouse": {
-    "_info": {
-      "name": "白熊饮品",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成\n蜂蜜制品支持自动生产，需保证蜂蜜库存充足\n餐品中的迎春花茶和鲜榨菠萝汁会根据当前季节自动切换为对应季节餐品"
-    },
-    "PostNumber": {
-      "name": "安排 X 个调饮师岗位",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "厨师",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "Seasonal": {
-      "name": "季节饮品优先制作",
-      "help": "开启后按当前季节选择白熊饮品的季节饮品，并在基础饮品之前优先制作。春季为迎春花茶，夏季为西瓜汁，秋季为菊花茶；冬季无白熊饮品季节饮品时不额外制作。"
-    },
-    "Meal1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber1": {
-      "name": "生产餐品1至 X 份",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber2": {
-      "name": "生产餐品2至 X 份",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber3": {
-      "name": "生产餐品3至 X 份",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber4": {
-      "name": "生产餐品4至 X 份",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber5": {
-      "name": "生产餐品5至 X 份",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "餐品6",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber6": {
-      "name": "生产餐品6至 X 份",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "餐品7",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber7": {
-      "name": "生产餐品7至 X 份",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "餐品8",
-      "help": "",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "MealNumber8": {
-      "name": "生产餐品8至 X 份",
-      "help": ""
-    }
-  },
-  "IslandTeahouseNextTask": {
-    "_info": {
-      "name": "候补任务",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "常驻餐品",
-      "help": "以上全做完则做常驻餐品",
-      "None": "无",
-      "apple_juice": "苹果汁",
-      "banana_mango": "香蕉芒果汁",
-      "honey_lemon": "蜂蜜柠檬水",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "spring_flower_tea": "迎春花茶",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    }
-  },
-  "IslandGrill": {
-    "_info": {
-      "name": "乌鱼烤肉",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "PostNumber": {
-      "name": "安排 X 个烧烤师岗位",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "厨师",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "Meal1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber1": {
-      "name": "生产餐品1至 X 份",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber2": {
-      "name": "生产餐品2至 X 份",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber3": {
-      "name": "生产餐品3至 X 份",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber4": {
-      "name": "生产餐品4至 X 份",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber5": {
-      "name": "生产餐品5至 X 份",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "餐品6",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber6": {
-      "name": "生产餐品6至 X 份",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "餐品7",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber7": {
-      "name": "生产餐品7至 X 份",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "餐品8",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "MealNumber8": {
-      "name": "生产餐品8至 X 份",
-      "help": ""
-    }
-  },
-  "IslandGrillNextTask": {
-    "_info": {
-      "name": "候补任务",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "常驻餐品",
-      "help": "以上全做完则做常驻餐品",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "chicken_potato": "禽肉土豆拼盘",
-      "carrot_omelette": "胡萝卜厚蛋烧",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    }
-  },
-  "IslandJuuEatery": {
-    "_info": {
-      "name": "啾啾简餐",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成。冬季会启用槽位1马蹄糕和槽位2砂糖橘大福。"
-    },
-    "PostNumber": {
-      "name": "安排 X 个简餐师岗位",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "厨师",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "Meal1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber1": {
-      "name": "生产餐品1至 X 份",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber2": {
-      "name": "生产餐品2至 X 份",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber3": {
-      "name": "生产餐品3至 X 份",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber4": {
-      "name": "生产餐品4至 X 份",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber5": {
-      "name": "生产餐品5至 X 份",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "餐品6",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber6": {
-      "name": "生产餐品6至 X 份",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "餐品7",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber7": {
-      "name": "生产餐品7至 X 份",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "餐品8",
-      "help": "",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "MealNumber8": {
-      "name": "生产餐品8至 X 份",
-      "help": ""
-    }
-  },
-  "IslandJuuEateryNextTask": {
-    "_info": {
-      "name": "候补任务",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "常驻餐品",
-      "help": "以上全做完则做常驻餐品",
-      "None": "无",
-      "apple_pie": "苹果派",
-      "corn_cup": "玉米杯",
-      "orange_pie": "香橙派",
-      "banana_crepe": "香蕉可丽饼",
-      "orchard_duo": "果园二重奏",
-      "rice_mango": "芒果糯米饭",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    }
-  },
-  "IslandJuuCoffee": {
-    "_info": {
-      "name": "啾咖啡",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "PostNumber": {
-      "name": "安排 X 个咖啡师岗位",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "厨师",
-      "help": "以>连接，例如肇和 新泽西 小天城：ChaoHo > NewJersey > Amagi_chan\n小加加：Saratoga > 明石：Akashi > 塔什干：Tashkent > 应瑞：YingSwei\n恶毒：LeMalin > 独角兽：Unicorn > 岛风：Shimakaze > 柴郡：Cheshire\n镇海：ChenHai > 威廉D波特：WilliamDPorter\n海伦娜：Helena > 大帝：Friedrich > 愛宕：Atago\n逸仙：Yixian > 奥古斯特：August > 欧根亲王：Eugen > 胡德：Hood > 标枪：Javelin > 拉菲：Laffey > 探索者：Explorer > 领航员：Navigator > 领洋者：OceanCrosser > 飞云：FeiYun > 高雄：Takao > 安克雷奇：Anchorage > 贝尔法斯特：Belfast > 长风：ChangFeng > 莫加多尔：Mogador > 皇家财富号：RoyalFortune > 达芬奇：DaVinci > 大凤：Taihou > 长门：Nagato > 埃吉尔：Agir > 华甲：HwahJah > 百眼巨人：Argus > 火力：Ognevoy\n仅识别默认排序前两排；指定舰娘不可用时回退 WorkerJuu。"
-    },
-    "Friedrich": {
-      "name": "大帝",
-      "help": "芝士只识别两排角色，无则黄鸡，但醒神套餐会指定大帝制作，如果前两排没有大帝则不会制作"
-    },
-    "Meal1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber1": {
-      "name": "生产餐品1至 X 份",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber2": {
-      "name": "生产餐品2至 X 份",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber3": {
-      "name": "生产餐品3至 X 份",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber4": {
-      "name": "生产餐品4至 X 份",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber5": {
-      "name": "生产餐品5至 X 份",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "餐品6",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber6": {
-      "name": "生产餐品6至 X 份",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "餐品7",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber7": {
-      "name": "生产餐品7至 X 份",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "餐品8",
-      "help": "",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "MealNumber8": {
-      "name": "生产餐品8至 X 份",
-      "help": ""
-    }
-  },
-  "IslandJuuCoffeeNextTask": {
-    "_info": {
-      "name": "候补任务",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "常驻餐品",
-      "help": "以上全做完则做常驻餐品",
-      "None": "无",
-      "iced_coffee": "冰咖啡",
-      "omelette": "欧姆蛋",
-      "cheese": "芝士",
-      "latte": "拿铁",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    }
-  },
-  "WoodProcessing": {
-    "_info": {
-      "name": "木料加工",
-      "help": "仅制作文件柜"
-    },
-    "Positions": {
-      "name": "岗位数",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "生产顺序",
-      "help": "按顺序生产的产品，用「>」分隔（如「paper > notebook」），材料不足时尝试下一个。留空使用内置规则。岛屿生产规划器会写入。可选产品：file_cabinet, paper, notebook, chair_desk"
-    }
-  },
-  "ElectronicProcessing": {
-    "_info": {
-      "name": "电子加工",
-      "help": "仅制作滤芯"
-    },
-    "Positions": {
-      "name": "岗位数",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "生产顺序",
-      "help": "按顺序生产的产品，用「>」分隔（如「paper > notebook」），材料不足时尝试下一个。留空使用内置规则。岛屿生产规划器会写入。可选产品：filter_element, ink_cartridge, battery"
-    }
-  },
-  "Industrial": {
-    "_info": {
-      "name": "工业加工",
-      "help": "钉子超过20个开始做餐具，未解锁则需手动"
-    },
-    "Positions": {
-      "name": "岗位数",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "生产顺序",
-      "help": "按顺序生产的产品，用「>」分隔（如「paper > notebook」），材料不足时尝试下一个。留空使用内置规则。岛屿生产规划器会写入。可选产品：iron_nail, cutlery, charcoal_brush, cable, chemicals, gunpowder"
-    }
-  },
-  "Handmade": {
-    "_info": {
-      "name": "手工制作",
-      "help": "皮革超过10个开始做鞋靴，未解锁则需手动"
-    },
-    "Positions": {
-      "name": "岗位数",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "生产顺序",
-      "help": "按顺序生产的产品，用「>」分隔（如「paper > notebook」），材料不足时尝试下一个。留空使用内置规则。岛屿生产规划器会写入。可选产品：leather, boot, peanut_oil, cloth, rope, shepherd_purse, summer_bouquet, plum_blossom_sachet, winter_bouquet"
-    }
-  },
-  "IslandAirDrop": {
-    "_info": {
-      "name": "每日补给",
-      "help": "移动仅支持 minitouch / MaaTouch / uiautomator2 / azurpilot_android 控制方式。每日收取本岛空中补给，并可拜访其他玩家岛屿拿补给。"
-    },
-    "LastSteal": {
-      "name": "上次运行时间",
-      "help": ""
-    },
-    "VisitOtherIsland": {
-      "name": "拜访其他玩家岛屿",
-      "help": "关闭后只收取自己岛屿的空中补给，不再前往其他玩家岛屿。"
-    }
-  },
-  "IslandDailyOrder": {
-    "_info": {
-      "name": "每日订单",
-      "help": "从岛屿手机页面进入每日订单界面，自动检测订单类型（紧急/挑战/轻松，目前不支持普通订单,以后估计也不考虑支持），根据物品条件交付或驳回。\n\n每日订单功能仍在测试中。如果遇到每日订单或紧急委托无法交付的情况，请截图反馈（请确保截图为 1280x720 的游戏内截图）。"
-    },
-    "RejectCount": {
-      "name": "当前驳回次数",
-      "help": "当前累计的订单驳回次数。每日 0:00 自动重置为 0。可手动修改。"
-    },
-    "RejectFilter": {
-      "name": "驳回物品过滤",
-      "help": "设置需要驳回的物品，支持 Cheese（芝士）和 Tofu（豆腐），用 > 分隔。如 \"Cheese > Tofu\" 表示检测到芝士或豆腐时驳回。"
-    },
-    "UrgentDetectRefreshTime": {
-      "name": "紧急委托检测刷新时间",
-      "help": "紧急委托检测的冷却时间。在此时间之前跳过紧急委托检测。格式: YYYY-MM-DD HH:mm:ss"
-    }
-  },
-  "IslandDailyInteract": {
-    "_info": {
-      "name": "每日/周任务",
-      "help": "移动仅支持 minitouch / MaaTouch / uiautomator2 / azurpilot_android 控制方式。控制岛屿每日与每周互动任务，包含晨露农场摸猫、开发计划中的 JUU 速运、商区外送服务和每周照相任务。"
-    },
-    "WeeklyPhoto": {
-      "name": "每周照相任务",
-      "help": "从开发计划页面启动每周照相任务，循环完成三轮照相与空闲选择，直到任务图标消失。",
-      "True": "开启",
-      "False": "关闭"
-    }
-  },
-  "IslandPearlSell": {
-    "_info": {
-      "name": "每周珍珠采购与售卖",
-      "help": "移动仅支持 minitouch / MaaTouch / uiautomator2 / azurpilot_android 控制方式。每周二 01:00 自动处理珍珠：先按最高采购价采购本周珍珠，再按最低售卖价售卖已有珍珠。其他未完成流程会延迟到次日 01:00 重试。金币一定要够购买200x220个，这是最低要求，能一次买光本周珍珠，否则可能会报错。"
-    },
-    "BuyPrice": {
-      "name": "最高采购价格",
-      "help": "珍珠采购阶段允许的最高折算价格，范围 200~1000。"
-    },
-    "SellPrice": {
-      "name": "最低售卖价格",
-      "help": "珍珠售卖阶段要求的最低价格，范围 200~1000。"
-    },
-    "BuyNextRun": {
-      "name": "采购下次运行时间",
-      "help": ""
-    },
-    "DailyPriceRefresh": {
-      "name": "每日03:00刷新价格",
-      "help": "开启后每天03:00进入珍珠商店刷新价格显示，不执行采购或售卖操作。勾选后整体任务调度逻辑会变化。"
-    },
-    "NextPearlTradeTime": {
-      "name": "下次采购售卖时间",
-      "help": "记录下次执行采购售卖的时间。到达此时间前仅做价格刷新（如启用）。"
-    }
-  },
-  "IslandCargoPreparation": {
-    "_info": {
-      "name": "货物筹备",
-      "help": "自动管理岛屿货运委托的领取、更换和装载流程。"
-    },
-    "Blacklist": {
-      "name": "货物黑名单",
-      "help": "命中黑名单货物时更换委托。目前仅支持 Milk（牛奶）。"
-    }
-  },
-  "IslandBusiness": {
-    "_info": {
-      "name": "经营模块",
-      "help": "管理岛屿商店的经营运作，支持分批经营、季节限定替换和加成商品替换"
-    },
-    "BatchEnabled": {
-      "name": "启用分批经营",
-      "help": "将5个商店分成两批执行，避免共用经营人员的商店同批派出",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "Batch1Shops": {
-      "name": "第一批经营商店",
-      "help": "选择第一批要经营的商店，默认配置为啾啾简餐、有鱼餐馆、啾咖啡",
-      "1": "有鱼餐馆",
-      "2": "白熊饮品",
-      "3": "啾啾简餐",
-      "4": "乌鱼烤肉",
-      "5": "啾咖啡"
-    },
-    "Batch2Shops": {
-      "name": "第二批经营商店",
-      "help": "选择第二批要经营的商店，默认配置为白熊饮品、乌鱼烤肉",
-      "1": "有鱼餐馆",
-      "2": "白熊饮品",
-      "3": "啾啾简餐",
-      "4": "乌鱼烤肉",
-      "5": "啾咖啡"
-    },
-    "SeasonalReplaceEnabled": {
-      "name": "启用季节限定替换",
-      "help": "季节限定商品库存不足时自动替换为备用商品",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "SeasonalThreshold": {
-      "name": "季节限定商品数量低于 X 时替换",
-      "help": "季节限定商品库存低于此数量时触发替换"
-    }
-  },
-  "IslandBusinessShop1": {
-    "_info": {
-      "name": "有鱼餐馆",
-      "help": ""
-    },
-    "Char1": {
-      "name": "角色1",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
+      "bronze": "青铜",
+      "silver": "白银",
+      "gold": "黄金",
+      "diamond": "钻石"
+    },
+    "BearWaitress1": {
+      "name": "白熊饮品服务员1",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
       "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
+      "Chang_Feng": "长风"
     },
-    "Char2": {
-      "name": "角色2",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
+    "BearWaitress2": {
+      "name": "白熊饮品服务员2",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
       "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
+      "Chang_Feng": "长风"
+    },
+    "BearMenu": {
+      "name": "白熊饮品菜单",
+      "help": "只销售菜单里指定的菜品。\n通过工具中的岛屿生产规划器自动生成"
+    },
+    "EateryGrade": {
+      "name": "啾啾简餐等级",
+      "help": "",
+      "bronze": "青铜",
+      "silver": "白银",
+      "gold": "黄金",
+      "diamond": "钻石"
+    },
+    "EateryWaitress1": {
+      "name": "啾啾简餐服务员1",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
       "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
+      "Prinz_Eugen": "欧根亲王（萨沃伊亲王）",
+      "Chang_Feng": "长风"
+    },
+    "EateryWaitress2": {
+      "name": "啾啾简餐服务员2",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "Helena": "海伦娜",
+      "Prinz_Eugen": "欧根亲王（萨沃伊亲王）",
+      "Chang_Feng": "长风"
+    },
+    "EateryMenu": {
+      "name": "啾啾简餐菜单",
+      "help": "只销售菜单里指定的菜品。\n通过工具中的岛屿生产规划器自动生成"
+    },
+    "GrillGrade": {
+      "name": "乌鱼烤肉等级",
+      "help": "",
+      "bronze": "青铜",
+      "silver": "白银",
+      "gold": "黄金",
+      "diamond": "钻石"
+    },
+    "GrillWaitress1": {
+      "name": "乌鱼烤肉服务员1",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "August_von_Parseval": "奥古斯特·冯·帕塞瓦尔（奥斯特雷德·冯·帕赫贝尔）",
+      "Prinz_Eugen": "欧根亲王（萨沃伊亲王）",
+      "Chang_Feng": "长风"
+    },
+    "GrillWaitress2": {
+      "name": "乌鱼烤肉服务员2",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "August_von_Parseval": "奥古斯特·冯·帕塞瓦尔（奥斯特雷德·冯·帕赫贝尔）",
+      "Prinz_Eugen": "欧根亲王（萨沃伊亲王）",
+      "Chang_Feng": "长风"
+    },
+    "GrillMenu": {
+      "name": "乌鱼烤肉菜单",
+      "help": "只销售菜单里指定的菜品。\n通过工具中的岛屿生产规划器自动生成"
+    },
+    "CafeGrade": {
+      "name": "啾咖啡等级",
+      "help": "",
+      "bronze": "青铜",
+      "silver": "白银",
+      "gold": "黄金",
+      "diamond": "钻石"
+    },
+    "CafeWaitress1": {
+      "name": "啾咖啡服务员1",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "Cheshire": "柴郡",
       "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
+      "Chang_Feng": "长风"
     },
-    "Product1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "double_bamboo_shoots": "凉拌双笋",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "fo_tiao": "佛跳墙",
-      "amaranth_rice_ball": "苋菜饭团",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
+    "CafeWaitress2": {
+      "name": "啾咖啡服务员2",
+      "help": "两个服务员槽位无顺序。无表示空槽位，两个槽位都为无时停用餐厅。经营等级优先会跨页寻找经营等级 A 的空闲角色，不足时选择已识别的较低等级中等级最高的空闲角色。指定角色必须到位才能开店。",
+      "none": "无",
+      "business_grade": "经营等级优先",
+      "Cheshire": "柴郡",
+      "Belfast": "贝尔法斯特",
+      "Chang_Feng": "长风"
     },
-    "Product2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "double_bamboo_shoots": "凉拌双笋",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "fo_tiao": "佛跳墙",
-      "amaranth_rice_ball": "苋菜饭团",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "Product3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "double_bamboo_shoots": "凉拌双笋",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "fo_tiao": "佛跳墙",
-      "amaranth_rice_ball": "苋菜饭团",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "Product4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "double_bamboo_shoots": "凉拌双笋",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "fo_tiao": "佛跳墙",
-      "amaranth_rice_ball": "苋菜饭团",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "Product5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "double_bamboo_shoots": "凉拌双笋",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "fo_tiao": "佛跳墙",
-      "amaranth_rice_ball": "苋菜饭团",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "SeasonalFallback": {
-      "name": "季节餐品备用餐品",
-      "help": "有鱼餐馆当前季节餐品库存不足时替换成该餐品",
-      "None": "无",
-      "double_bamboo_shoots": "凉拌双笋",
-      "tofu_meat": "肉末烧豆腐",
-      "tofu_combo": "经典豆腐套餐",
-      "hearty_meal": "绵玉定食",
-      "fo_tiao": "佛跳墙",
-      "amaranth_rice_ball": "苋菜饭团",
-      "matsutake_chicken_soup": "松茸鸡汤",
-      "persimmon_cake": "柿子饼",
-      "shiitake_chicken_soup": "冬菇炖鸡",
-      "green_jujube_porridge": "青枣粥"
-    },
-    "BoostReplaceFilter": {
-      "name": "有鱼餐馆加成替换过滤",
-      "help": "多个加成餐品时按过滤顺序优先替换第一个；替换槽位从餐品5→1倒查替换最后一个非空餐品\n可用餐品key对照：double_bamboo_shoots:凉拌双笋, tofu_meat:肉末烧豆腐, tofu_combo:经典豆腐套餐, hearty_meal:绵玉定食, fo_tiao:佛跳墙, amaranth_rice_ball:苋菜饭团, persimmon_cake:柿子饼, matsutake_chicken_soup:松茸鸡汤, shiitake_chicken_soup:冬菇炖鸡, green_jujube_porridge:青枣粥\n示例：fo_tiao > hearty_meal > 30 > tofu_combo > tofu_meat > 20 > double_bamboo_shoots > 10"
+    "CafeMenu": {
+      "name": "啾咖啡菜单",
+      "help": "只销售菜单里指定的菜品。\n通过工具中的岛屿生产规划器自动生成"
     }
   },
-  "IslandBusinessShop2": {
+  "IslandSeasonTask": {
     "_info": {
-      "name": "白熊饮品",
+      "name": "开发计划",
       "help": ""
     },
-    "Char1": {
-      "name": "角色1",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Char2": {
-      "name": "角色2",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Product1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "spring_flower_tea": "迎春花茶",
-      "banana_mango": "香蕉芒果汁",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "watermelon_juice": "西瓜汁",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "Product2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "spring_flower_tea": "迎春花茶",
-      "banana_mango": "香蕉芒果汁",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "watermelon_juice": "西瓜汁",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "Product3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "spring_flower_tea": "迎春花茶",
-      "banana_mango": "香蕉芒果汁",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "watermelon_juice": "西瓜汁",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "Product4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "spring_flower_tea": "迎春花茶",
-      "banana_mango": "香蕉芒果汁",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "watermelon_juice": "西瓜汁",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "Product5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "spring_flower_tea": "迎春花茶",
-      "banana_mango": "香蕉芒果汁",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "watermelon_juice": "西瓜汁",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "SeasonalFallback": {
-      "name": "季节饮品备用饮品",
-      "help": "白熊饮品当前季节饮品库存不足时替换成该饮品",
-      "None": "无",
-      "spring_flower_tea": "迎春花茶",
-      "banana_mango": "香蕉芒果汁",
-      "strawberry_lemon": "草莓蜜沁",
-      "strawberry_honey": "草莓蜂蜜冰沙",
-      "floral_fruity": "花香果韵",
-      "fruit_paradise": "缤纷果乐园",
-      "lavender_tea": "薰衣草茶",
-      "sunny_honey": "阳光蜜水",
-      "watermelon_juice": "西瓜汁",
-      "chrysanthemum_tea": "菊花茶",
-      "carrot_pear_juice": "胡萝卜秋梨汁"
-    },
-    "BoostReplaceFilter": {
-      "name": "白熊饮品加成替换过滤",
-      "help": "多个加成餐品时按过滤顺序优先替换第一个；替换槽位从餐品5→1倒查替换最后一个非空餐品\n可用餐品key对照：spring_flower_tea:迎春花茶, strawberry_lemon:草莓蜜沁, strawberry_honey:草莓蜂蜜冰沙, floral_fruity:花香果韵, fruit_paradise:缤纷果乐园, lavender_tea:薰衣草茶, sunny_honey:阳光蜜水, watermelon_juice:西瓜汁, chrysanthemum_tea:菊花茶, carrot_pear_juice:胡萝卜秋梨汁\n示例：fruit_paradise > floral_fruity > 30 > lavender_tea > sunny_honey > 20 > spring_flower_tea > 10"
-    }
-  },
-  "IslandBusinessShop3": {
-    "_info": {
-      "name": "啾啾简餐",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "Char1": {
-      "name": "角色1",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Char2": {
-      "name": "角色2",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Product1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "orchard_duo": "果园二重奏",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "Product2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "orchard_duo": "果园二重奏",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "Product3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "orchard_duo": "果园二重奏",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "Product4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "orchard_duo": "果园二重奏",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "Product5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "orchard_duo": "果园二重奏",
-      "succulently_sweet": "香甜组合",
-      "berry_orange": "莓果香橙甜点组",
-      "strawberry_charlotte": "草莓夏洛特",
-      "seafood_rice": "海鲜饭",
-      "water_chestnut_cake": "马蹄糕",
-      "sugar_tangerine_daifuku": "砂糖橘大福"
-    },
-    "BoostReplaceFilter": {
-      "name": "啾啾简餐加成替换过滤",
-      "help": "多个加成餐品时按过滤顺序优先替换第一个；替换槽位从餐品5→1倒查替换最后一个非空餐品\n可用餐品key对照：orchard_duo:果园二重奏, succulently_sweet:香甜组合, berry_orange:莓果香橙甜点组, strawberry_charlotte:草莓夏洛特, seafood_rice:海鲜饭, water_chestnut_cake:马蹄糕, sugar_tangerine_daifuku:砂糖橘大福\n示例：seafood_rice > strawberry_charlotte > 30 > berry_orange > succulently_sweet > 20 > orchard_duo > 10"
-    }
-  },
-  "IslandBusinessShop4": {
-    "_info": {
-      "name": "乌鱼烤肉",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "Char1": {
-      "name": "角色1",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Char2": {
-      "name": "角色2",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Product1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "Product2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "Product3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "Product4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "Product5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "roasted_skewer": "碳烤肉串",
-      "stir_fried_chicken": "爆炒禽肉",
-      "steak_bowl": "汉堡肉饭",
-      "crayfish_stir_fry": "爆炒小龙虾",
-      "carnival": "烤肉狂欢",
-      "double_energy": "能量双拼套餐"
-    },
-    "BoostReplaceFilter": {
-      "name": "乌鱼烤肉加成替换过滤",
-      "help": "多个加成餐品时按过滤顺序优先替换第一个；替换槽位从餐品5→1倒查替换最后一个非空餐品\n可用餐品key对照：roasted_skewer:碳烤肉串, stir_fried_chicken:爆炒禽肉, steak_bowl:汉堡肉饭, crayfish_stir_fry:爆炒小龙虾, carnival:烤肉狂欢, double_energy:能量双拼套餐\n示例：double_energy > carnival > 30 > crayfish_stir_fry > steak_bowl > stir_fried_chicken > 20 > roasted_skewer > 10"
-    }
-  },
-  "IslandBusinessShop5": {
-    "_info": {
-      "name": "啾咖啡",
-      "help": "餐品会按从1~8的顺序依次生产，生产目标为餐品X数量选项，完全满足前一项后才会执行下一项，后一项在运行时不会影响之前几项任务的达成"
-    },
-    "Char1": {
-      "name": "角色1",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Char2": {
-      "name": "角色2",
-      "help": "",
-      "None": "无",
-      "WorkerJuu": "工作啾",
-      "Cheshire": "柴郡",
-      "YingSwei": "应瑞",
-      "Saratoga": "萨拉托加",
-      "Akashi": "明石",
-      "NewJersey": "新泽西",
-      "Tashkent": "塔什干",
-      "LeMalin": "恶毒",
-      "Shimakaze": "岛风",
-      "Amagi_chan": "天城酱",
-      "Unicorn": "独角兽",
-      "ChaoHo": "肇和",
-      "ChenHai": "镇海",
-      "WilliamDPorter": "威廉·D·波特",
-      "Helena": "海伦娜",
-      "Friedrich": "腓特烈",
-      "Atago": "爱宕",
-      "Yixian": "逸仙",
-      "August": "奥古斯特",
-      "Eugen": "欧根亲王",
-      "Hood": "胡德",
-      "Javelin": "标枪",
-      "Laffey": "拉菲",
-      "Explorer": "探索者",
-      "Navigator": "领航者",
-      "OceanCrosser": "领洋者",
-      "FeiYun": "飞云",
-      "Takao": "高雄",
-      "Anchorage": "安克雷奇",
-      "Belfast": "贝尔法斯特",
-      "ChangFeng": "长风",
-      "Mogador": "莫加多尔",
-      "RoyalFortune": "皇家财富号",
-      "DaVinci": "达芬奇",
-      "Taihou": "大凤",
-      "Nagato": "长门",
-      "Agir": "埃吉尔",
-      "HwahJah": "华甲",
-      "Argus": "百眼巨人",
-      "Ognevoy": "火力"
-    },
-    "Product1": {
-      "name": "餐品1",
-      "help": "",
-      "None": "无",
-      "cheese": "芝士",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "Product2": {
-      "name": "餐品2",
-      "help": "",
-      "None": "无",
-      "cheese": "芝士",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "Product3": {
-      "name": "餐品3",
-      "help": "",
-      "None": "无",
-      "cheese": "芝士",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "Product4": {
-      "name": "餐品4",
-      "help": "",
-      "None": "无",
-      "cheese": "芝士",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "Product5": {
-      "name": "餐品5",
-      "help": "",
-      "None": "无",
-      "cheese": "芝士",
-      "citrus_coffee": "柑橘咖啡",
-      "strawberry_milkshake": "草莓奶绿",
-      "morning_light": "晨光活力组合",
-      "wake_up_call": "醒神套餐",
-      "fruity_fruitier": "果香双杯乐"
-    },
-    "BoostReplaceFilter": {
-      "name": "啾咖啡加成替换过滤",
-      "help": "多个加成餐品时按过滤顺序优先替换第一个；替换槽位从餐品5→1倒查替换最后一个非空餐品\n可用餐品key对照：cheese:芝士, strawberry_milkshake:草莓奶绿, morning_light:晨光活力组合, wake_up_call:醒神套餐, fruity_fruitier:果香双杯乐\n示例：fruity_fruitier > wake_up_call > 30 > morning_light > strawberry_milkshake > 20 > cheese > 10"
+    "TaskTarget": {
+      "name": "需求物品",
+      "help": ""
     }
   },
   "Dock": {
@@ -7324,163 +4841,40 @@
   "IslandProductionPlanner": {
     "_info": {
       "name": "岛屿生产规划器",
-      "help": "首次使用：填好下方各店铺等级，商区角色在「经营模块」中设置；先不勾选「写入配置」运行一次，在日志中查看方案，再勾选写入。解锁新科技/岗位、改店铺等级或角色、换季后重新运行。"
+      "help": "将使用线性规划根据用户设置的参数优化岛屿生产计划，并为岛屿生产模块生成配置。\n需要先配置店铺经营的店面属性、店员和岛屿生产的库存需求。\n岛屿科技变化后，请勾选“本次重新扫描岛屿科技”再运行规划器。"
     },
-    "ApplySettings": {
-      "name": "写入配置",
-      "help": "关闭时只在日志中预览方案；开启后覆盖各店铺 Meal/MealNumber、AwayCook、经营商品，农田「按作物设置补种目标」，矿山/林场/渔场最低库存，牧场鸡肉/猪肉底线与牛奶/羊毛开关，、制造业各产线岗位数，以及空余岗位的默认作物/产品与岗位数。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "Season": {
-      "name": "季节",
-      "help": "按哪个岛屿季节规划。自动：本服务器当前进行中的季节。选具体季节时按该季的采集与配方规划，不在进行中的季节以整季天数作为目标期限。游戏数据只为岗位列出最新一季的配方，选更早的季节时只规划采集与任务，不规划该季的限定菜品与作物。",
-      "auto": "自动（当前季节）",
-      "season_1": "第 1 季",
-      "season_2": "第 2 季",
-      "season_3": "第 3 季",
-      "season_4": "第 4 季",
-      "season_5": "第 5 季（冬季）"
-    },
-    "Priority": {
-      "name": "优先级",
-      "help": "满足目标与每日岛币下限之后。季节 PT：先最大化季节 PT，再最大化岛币。岛币：先最大化每日岛币，再最大化季节 PT。",
-      "pt": "季节 PT",
-      "coins": "岛币"
-    },
-    "FillSparePosts": {
-      "name": "填满空余岗位",
-      "help": "开启：底线都达标后，农田、果园、苗圃、矿山、林场、渔场所有已解锁岗位都生产默认产品；默认产品取计划的闲时产品，没有时取价值最高的已解锁产品。关闭：只写计划闲时产出需要的岗位数。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "AutoPositions": {
-      "name": "自动岗位数",
-      "help": "开启：按岛屿科技已解锁的岗位写入各区域岗位数（农田、果园、苗圃、矿山、林场、渔场与各店铺后厨），并按全部岗位规划。关闭：在已配置的岗位数内规划。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "UnlockedFish": {
-      "name": "已解锁的鱼",
-      "help": "渔场可以养殖的产品。游戏数据无法判断哪些鱼已解锁，请取消勾选尚未解锁的鱼；规划器不会为它们排产，也不会用于空余岗位。",
-      "shell": "贝类",
-      "catfish": "鲶鱼",
-      "koi_carp": "鲤鱼",
-      "common_carp": "鲫鱼",
-      "shrimp": "小河虾",
-      "crayfish": "小龙虾",
-      "bass": "鲈鱼",
-      "crab": "螃蟹",
-      "squid": "鱿鱼",
-      "mackerel": "马鲛鱼",
-      "tuna": "金枪鱼",
-      "salmon": "三文鱼",
-      "red_sea_bream": "红鲷鱼",
-      "yellowfin_tuna": "黄鳍金枪鱼",
-      "sea_cucumber": "海参"
-    },
-    "RescanTechnology": {
-      "name": "重新扫描科技",
-      "help": "解锁新科技或岗位后开启。运行时进入岛屿科技页扫描，完成后自动关闭；没有保存过科技状态时也会扫描。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "ScanSeasonTasks": {
-      "name": "扫描季节任务",
-      "help": "运行时进入季节页「任务」标签：先一键领取已完成任务的奖励，再读取未完成任务，把需要的物品写入「季节任务目标」。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "SeasonTaskTargets": {
-      "name": "季节任务目标",
-      "help": "每行「物品英文名: 数量」，规划按本季剩余天数平均分配产量。开启「扫描季节任务」时每次运行自动改写；关闭后可手动编辑。"
-    },
-    "ScanCargoOrders": {
-      "name": "扫描货运委托",
-      "help": "运行时进入货运页面，读取已提交过部分货物的委托还缺的货物，写入「货运缺口」。这类委托更换后不退还已提交的货物，只能补齐。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "CargoTargets": {
-      "name": "货运缺口",
-      "help": "每行「物品英文名: 数量」。开启「扫描货运委托」时每次运行自动改写；关闭后可手动编辑。"
-    },
-    "CargoTargetDays": {
-      "name": "货运缺口期限（天）",
-      "help": "货运缺口在多少天内补齐，规划按此分配产量。默认 1 天。"
-    },
-    "ExtraTargets": {
-      "name": "额外目标",
-      "help": "手动追加的备货目标，格式同上，也可写「物品: {count: 数量, period: 天数}」指定期限。AzurPilot 不自动处理季节订单，需要为订单备货时把订单物品写在这里。无法生产的物品会被忽略并在日志中提示。"
+    "RescanIslandTechnology": {
+      "name": "本次重新扫描岛屿科技",
+      "help": "如果你的岛屿科技树有变动，请勾选此项以重新扫描岛屿科技树并生成新的生产计划\n如果不勾选，Alas将使用上次扫描的结果，可能会导致生产计划不合理"
     },
     "DailyProfitLowerLimit": {
-      "name": "每日岛币净收入下限",
-      "help": "方案每天岛币净变化不低于此值。可填负数（用岛币换 PT）或 0（收支平衡）。无可行方案时调低。"
+      "name": "每日利润下限",
+      "help": "负值表示接受每日亏损，0表示收支平衡，正值表示利润"
     },
     "DailyBufferSafetyMargin": {
-      "name": "日缓冲安全余量",
-      "help": "按比例放大每日消耗目标，如 0.1 为多备 10%。"
+      "name": "每日缓冲安全余量",
+      "help": "应用于生产规划器生成的每日缓冲的倍率余量。0.2 表示导出计算每日需求的 120%。"
     },
     "FieldsEfficiency": {
-      "name": "农田效率加成",
-      "help": "丰壤农田的产出加成，来自岛屿「角色收集奖励」，按游戏内已领取的奖励数值选择（0 / 4% / 12%）。不确定时选 0：规划会略低估产量，只会多种一点，不会出错。",
-      "0": "0%",
-      "4": "+4%",
-      "12": "+12%"
+      "name": "丰壤农田效率",
+      "help": "参见角色收集奖励中的数值",
+      "0": "0",
+      "0.04": "0.04",
+      "0.12": "0.12"
     },
     "OrchardEfficiency": {
-      "name": "果园效率加成",
-      "help": "坠香果园的产出加成，来自岛屿「角色收集奖励」，按游戏内已领取的奖励数值选择（0 / 4% / 12%）。不确定时选 0：规划会略低估产量，只会多种一点，不会出错。",
-      "0": "0%",
-      "4": "+4%",
-      "12": "+12%"
+      "name": "坠香果园效率",
+      "help": "参见角色收集奖励中的数值",
+      "0": "0",
+      "0.04": "0.04",
+      "0.12": "0.12"
     },
     "NurseryEfficiency": {
-      "name": "苗圃效率加成",
-      "help": "青芽苗圃的产出加成，来自岛屿「角色收集奖励」，按游戏内已领取的奖励数值选择（0 / 4% / 12%）。不确定时选 0：规划会略低估产量，只会多种一点，不会出错。",
-      "0": "0%",
-      "4": "+4%",
-      "12": "+12%"
-    },
-    "RestaurantGrade": {
-      "name": "有鱼餐馆等级",
-      "help": "游戏内该店铺的等级，决定货架数量（铜/银 2、金 3、钻石 4）与货架容量（铜 5，其余 6）。",
-      "bronze": "铜",
-      "silver": "银",
-      "gold": "金",
-      "diamond": "钻石"
-    },
-    "TeahouseGrade": {
-      "name": "白熊饮品等级",
-      "help": "游戏内该店铺的等级，决定货架数量（铜/银 2、金 3、钻石 4）与货架容量（铜 5，其余 6）。",
-      "bronze": "铜",
-      "silver": "银",
-      "gold": "金",
-      "diamond": "钻石"
-    },
-    "JuuEateryGrade": {
-      "name": "啾啾简餐等级",
-      "help": "游戏内该店铺的等级，决定货架数量（铜/银 2、金 3、钻石 4）与货架容量（铜 5，其余 6）。",
-      "bronze": "铜",
-      "silver": "银",
-      "gold": "金",
-      "diamond": "钻石"
-    },
-    "GrillGrade": {
-      "name": "乌鱼烤肉等级",
-      "help": "游戏内该店铺的等级，决定货架数量（铜/银 2、金 3、钻石 4）与货架容量（铜 5，其余 6）。",
-      "bronze": "铜",
-      "silver": "银",
-      "gold": "金",
-      "diamond": "钻石"
-    },
-    "JuuCoffeeGrade": {
-      "name": "啾咖啡等级",
-      "help": "游戏内该店铺的等级，决定货架数量（铜/银 2、金 3、钻石 4）与货架容量（铜 5，其余 6）。",
-      "bronze": "铜",
-      "silver": "银",
-      "gold": "金",
-      "diamond": "钻石"
+      "name": "青芽苗圃效率",
+      "help": "参见角色收集奖励中的数值",
+      "0": "0",
+      "0.04": "0.04",
+      "0.12": "0.12"
     }
   },
   "AutoEquip": {
