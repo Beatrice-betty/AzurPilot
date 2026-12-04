@@ -483,6 +483,16 @@ class Item:
         """
         return np.mean(rgb2gray(self.image) > 127) > 0.1
 
+    def postprocess(self):
+        """所有预测完成后对物品进行后处理，用于修正被 UI 元素遮挡导致的识别错误。
+
+        默认空实现，子类可覆写此方法；返回 None 表示丢弃该物品。
+
+        Returns:
+            Item | None: 后处理后的物品对象，返回 None 表示丢弃。
+        """
+        return self
+
     @property
     def button(self):
         """获取物品关联的按钮点击目标区域。"""
@@ -830,6 +840,10 @@ class ItemGrid:
             tag_list = [self.predict_tag(item.crop(self.tag_area)) for item in self.items]
             for item, t in zip(self.items, tag_list):
                 item.tag = t
+
+        # 后处理
+        postprocessed = [item.postprocess() for item in self.items]
+        self.items = [item for item in postprocessed if item is not None]
 
         # 过滤掉价格异常的物品
         items = [item for item in self.items if not (price and item.price <= 0)]
