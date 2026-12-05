@@ -272,12 +272,16 @@ class IslandUI(UI):
                 count = 0
         return False
 
-    def is_island_get_items(self, interval=0):
-        return self.appear(GET_ITEMS_1, offset=(20, 20), interval=interval) or self.has_white_band()
+    def is_island_get_items(self, interval=0, *, allow_white_band=True):
+        return self.appear(GET_ITEMS_1, offset=(20, 20), interval=interval) or (
+            allow_white_band and self.has_white_band()
+        )
 
-    def handle_island_get_items(self):
-        if self.is_island_get_items(interval=3):
+    def handle_island_get_items(self, *, allow_white_band=True):
+        retry = self.get_interval_timer(ISLAND_CLICK_SAFE_AREA, interval=2)
+        if retry.reached() and self.is_island_get_items(interval=3, allow_white_band=allow_white_band):
             self.device.click(ISLAND_CLICK_SAFE_AREA)
+            retry.reset()
             return True
         return False
 

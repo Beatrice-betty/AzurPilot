@@ -717,3 +717,23 @@ class Minitouch(Connection):
 
         builder.up().commit()
         builder.send()
+
+    def island_swipe_hold_minitouch(self, p1, p2, hold_time):
+        """
+        通过 minitouch 在无人岛等活动界面执行滑动并保持按住。
+
+        Args:
+            p1: 滑动起点坐标。
+            p2: 滑动终点坐标。
+            hold_time: 到达终点后按住等待的时间（毫秒）。
+        """
+        points = insert_swipe(p0=p1, p3=p2)
+        builder = self.minitouch_builder
+        builder.down(*points[0]).commit().wait(10)
+        builder.send()
+        for point in points[1:]:
+            builder.move(*point).commit().wait(10)
+        builder.wait(hold_time)
+        builder.send()
+        builder.up().commit()
+        builder.send()

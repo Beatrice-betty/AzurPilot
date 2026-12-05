@@ -42,6 +42,7 @@ from module.config.fleet_legacy import LEGACY_PATHS
 from module.config.schedule_time import read_schedule_config
 from module.config.server import VALID_CHANNEL_PACKAGE, VALID_PACKAGE, VALID_SERVER_LIST, to_package, to_server
 from module.config.redirect_utils.shop import migrate_shop_options
+from module.island.walk import ISLAND_WALK_ROUTES
 from module.config.task_priority import get_scheduler_tasks, merge_task_priority
 from module.config.utils import *
 from module.config.redirect_utils.utils import *
@@ -813,6 +814,7 @@ class ConfigUpdater:
         ('OpsiScheduling.OpsiSmartExplore.BuyActionPoint', 'OpsiScheduling.OpsiScheduling.BuyActionPoint'),
         ('OpsiExplore.OpsiExplore.MeowfficerCleanup', 'OpsiExploreCleanup.Scheduler.Enable'),
         ('OpsiExplore.OpsiFleet', 'OpsiExploreCleanup.OpsiFleet'),
+        ('IslandAirDrop.IslandAirDrop.VisitOtherIsland', 'IslandFreebie.IslandFreebie.VisitOtherIsland'),
         ('OpsiExplore.OpsiExplore.MeowfficerCleanupState', 'OpsiExploreCleanup.OpsiExploreCleanup.State',
          opsi_explore_cleanup_state_redirect),
         # 保留旧开关的布尔值，关闭后不再保留任何推荐材料中的普通航母。
@@ -886,6 +888,10 @@ class ConfigUpdater:
         ('Alas.DropRecord.OpsiRecord',
          tuple(f'Alas.DropRecord.{arg}' for arg in OPSI_RECORD_ARGS),
          opsi_record_redirect),
+    ]
+    redirection += [
+        (f'IslandPlan.IslandWalk.{route}', f'IslandGeneral.IslandWalk.{route}')
+        for route in ISLAND_WALK_ROUTES
     ]
     redirection += [
         (

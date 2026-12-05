@@ -17794,6 +17794,72 @@
         ]
       }
     },
+    "IslandWalk": {
+      "AirDrop": {
+        "type": "input",
+        "value": "up 3000, right 800, up 2000, jump, up 1200, right 2000, up 6500, right 1000, up 2300, right 2000, up 4000, right 2600, up 500, jump, up 1300"
+      },
+      "AirDropRetry": {
+        "type": "input",
+        "value": "up 500, right 500, down 500"
+      },
+      "DailyLakeniya": {
+        "type": "input",
+        "value": "up 2000, right 1800, up 500"
+      },
+      "DailyLuxi": {
+        "type": "input",
+        "value": "left 800, up 5500, left 1000, up 3700"
+      },
+      "DailyAobulaien": {
+        "type": "input",
+        "value": "right 4700, up 4900, right 1100"
+      },
+      "DailyQiaoan": {
+        "type": "input",
+        "value": "right 6000, down 3000, right 2300"
+      },
+      "DailyMorningdewFarm": {
+        "type": "input",
+        "value": "left 500, down 200"
+      },
+      "DailyHemo": {
+        "type": "input",
+        "value": "left 600, up 2000, left 800"
+      },
+      "DailyMeili": {
+        "type": "input",
+        "value": "right 1800, down 600"
+      },
+      "DailyAolipike": {
+        "type": "input",
+        "value": "left 500, down 1500, left 1700, down 1900"
+      },
+      "DailyAmoma": {
+        "type": "input",
+        "value": "up 1500, left 400"
+      },
+      "DailyPateli": {
+        "type": "input",
+        "value": "left 2200, jump, left 1200, up 500"
+      },
+      "DailyBulaimei": {
+        "type": "input",
+        "value": "up 2600, switch, left 600"
+      },
+      "DailyLisha": {
+        "type": "input",
+        "value": "up 3000, left 2000, up 5500, right 300, up 2200, left 1100"
+      },
+      "PearlAssembly": {
+        "type": "input",
+        "value": "up 2500, right 1700, down 1700, right 500"
+      },
+      "PearlPort": {
+        "type": "input",
+        "value": "left 2500, jump, left 3000, down 1000"
+      }
+    },
     "Storage": {
       "Storage": {
         "type": "storage",
@@ -18074,6 +18140,178 @@
       "Share": {
         "type": "checkbox",
         "value": true
+      },
+      "VisitOtherIsland": {
+        "type": "checkbox",
+        "value": false
+      },
+      "NextVisitTime": {
+        "type": "stored",
+        "value": "2020-01-01 00:00:00",
+        "validate": "datetime",
+        "display": "hide"
+      }
+    },
+    "Storage": {
+      "Storage": {
+        "type": "storage",
+        "value": {},
+        "valuetype": "ignore",
+        "display": "disabled"
+      }
+    }
+  },
+  "IslandDailyInteract": {
+    "Scheduler": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      },
+      "PushNotification": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      },
+      "NextRun": {
+        "type": "datetime",
+        "value": "2020-01-01 00:00:00",
+        "validate": "datetime"
+      },
+      "Command": {
+        "type": "input",
+        "value": "IslandDailyInteract",
+        "display": "hide"
+      },
+      "SuccessInterval": {
+        "type": "input",
+        "value": 0,
+        "display": "hide"
+      },
+      "FailureInterval": {
+        "type": "input",
+        "value": 120,
+        "display": "hide"
+      },
+      "ServerUpdate": {
+        "type": "input",
+        "value": "00:00",
+        "display": "hide"
+      },
+      "Sensitive": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      }
+    },
+    "IslandDailyInteract": {
+      "WeeklyPhoto": {
+        "type": "checkbox",
+        "value": true
+      }
+    },
+    "Storage": {
+      "Storage": {
+        "type": "storage",
+        "value": {},
+        "valuetype": "ignore",
+        "display": "disabled"
+      }
+    }
+  },
+  "IslandPearlSell": {
+    "Scheduler": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      },
+      "PushNotification": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      },
+      "NextRun": {
+        "type": "datetime",
+        "value": "2020-01-01 00:00:00",
+        "validate": "datetime"
+      },
+      "Command": {
+        "type": "input",
+        "value": "IslandPearlSell",
+        "display": "hide"
+      },
+      "SuccessInterval": {
+        "type": "input",
+        "value": 0,
+        "display": "hide"
+      },
+      "FailureInterval": {
+        "type": "input",
+        "value": 120,
+        "display": "hide"
+      },
+      "ServerUpdate": {
+        "type": "input",
+        "value": "00:00",
+        "display": "hide"
+      },
+      "Sensitive": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      }
+    },
+    "IslandPearlSell": {
+      "BuyPrice": {
+        "type": "input",
+        "value": 200,
+        "validate": [
+          200,
+          1000
+        ]
+      },
+      "SellPrice": {
+        "type": "input",
+        "value": 1000,
+        "validate": [
+          200,
+          1000
+        ]
+      },
+      "DailyPriceRefresh": {
+        "type": "checkbox",
+        "value": false
+      },
+      "BuyNextRun": {
+        "type": "stored",
+        "value": "2020-01-01 00:00:00",
+        "validate": "datetime",
+        "display": "hide"
+      },
+      "NextPearlTradeTime": {
+        "type": "stored",
+        "value": "2020-01-01 00:00:00",
+        "validate": "datetime",
+        "display": "hide"
       }
     },
     "Storage": {

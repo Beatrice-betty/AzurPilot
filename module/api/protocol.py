@@ -228,6 +228,10 @@ class TaskParams(InstanceParams):
     task: StrictStr = Field(min_length=1, max_length=80)
 
 
+class IslandWalkPlayParams(InstanceParams):
+    route: StrictStr = Field(min_length=1, max_length=80)
+
+
 class ProgramValidateParams(InstanceParams):
     """调度程序草稿的校验请求。"""
 

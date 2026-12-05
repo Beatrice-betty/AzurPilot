@@ -23,6 +23,11 @@ import traceback
 from module.coalition.assets import *
 from module.event_hospital.assets import HOSIPITAL_CHECK
 from module.freebies.assets import MAIL_ENTER
+from module.island_navigation.assets import (
+    ISLAND_MANAGEMENT_GOTO_VISIT,
+    ISLAND_VISIT_CHECK,
+    ISLAND_VISIT_GOTO_MANAGEMENT,
+)
 from module.limit_challenge.assets import CHALLENGE_PREPARATION
 from module.raid.assets import *
 from module.retire.assets import DOCK_CHECK
@@ -488,3 +493,7 @@ page_island_storage.link(button=ISLAND_STORAGE_EXIT, destination=page_island_pho
 page_island_manage = Page(ISLAND_MANAGE_CHECK)
 page_island_phone.link(button=ISLAND_PHONE_GOTO_ISLAND_MANAGE, destination=page_island_manage)
 page_island_manage.link(button=BACK_ARROW_WHITE, destination=page_island_phone)
+
+page_island_visit = Page(ISLAND_VISIT_CHECK)
+page_island_phone.link(button=ISLAND_MANAGEMENT_GOTO_VISIT, destination=page_island_visit)
+page_island_visit.link(button=ISLAND_VISIT_GOTO_MANAGEMENT, destination=page_island_phone)

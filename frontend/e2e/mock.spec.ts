@@ -1,6 +1,42 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
+test('岛屿走位逐条播放并先保存当前规则', async ({page}, testInfo) => {
+  const requests: Array<{method: string; params: {route?: string; changes?: {path: string; value: unknown}[]}}> = []
+  await page.addInitScript(() => localStorage.setItem('azurpilot.language', 'zh-CN'))
+  await page.routeWebSocket('**/api/v1/ws', socket => {
+    const server = socket.connectToServer()
+    socket.onMessage(message => {
+      requests.push(JSON.parse(String(message)))
+      server.send(message)
+    })
+    server.onMessage(message => socket.send(message))
+  })
+  await page.goto('/#/i/demo-main/task/IslandGeneral')
+  const rules = page.locator('#group-IslandWalk')
+  await expect(rules.getByRole('button', {name: /^播放 /})).toHaveCount(16)
+  const value = 'right 4700, up 5000, right 1200'
+  await rules.getByRole('textbox', {name: '奥布莱恩路线'}).fill(value)
+  const play = rules.getByRole('button', {name: '播放 奥布莱恩路线'})
+  await play.click()
+  await expect(page.getByText('任务已启动', {exact: true})).toBeVisible()
+  const save = requests.findIndex(request => request.method === 'config.patch' && request.params.changes?.some(
+    change => change.path === 'IslandGeneral.IslandWalk.DailyAobulaien' && change.value === value,
+  ))
+  const run = requests.findIndex(request => request.method === 'islandWalk.play')
+  expect(save).toBeGreaterThanOrEqual(0)
+  expect(run).toBeGreaterThan(save)
+  expect(requests[run]?.params).toEqual({instance: 'demo-main', route: 'DailyAobulaien'})
+
+  await page.setViewportSize({width: 390, height: 844})
+  await play.scrollIntoViewIfNeeded()
+  await expect(play).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await play.locator('xpath=ancestor::*[contains(@class,"field-row")]').screenshot({
+    path: testInfo.outputPath('island-walk-mobile.png'), animations: 'disabled',
+  })
+})
+
 test('换船常用候补可保存，保留舰队来源且手机布局不溢出', async ({page}) => {
   await page.addInitScript(() => localStorage.setItem('azurpilot.language', 'zh-CN'))
   await page.goto('/#/i/demo-main/task/FleetSwitch?tab=rotation')

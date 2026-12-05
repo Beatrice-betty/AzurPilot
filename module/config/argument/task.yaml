@@ -402,6 +402,7 @@ Island:
   tasks:
     IslandGeneral:
       - IslandGeneral
+      - IslandWalk
     IslandProduction:
       - Scheduler
       - IslandProduction
@@ -413,6 +414,12 @@ Island:
     IslandFreebie:
       - Scheduler
       - IslandFreebie
+    IslandDailyInteract:
+      - Scheduler
+      - IslandDailyInteract
+    IslandPearlSell:
+      - Scheduler
+      - IslandPearlSell
     IslandCollect:
       - Scheduler
     IslandSeasonTask:

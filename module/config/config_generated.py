@@ -864,6 +864,24 @@ class GeneratedConfig:
     # 配置组 `IslandGeneral`
     IslandGeneral_Season = 'season_20261105_cn'  # season_20261105_cn
 
+    # 配置组 `IslandWalk`
+    IslandWalk_AirDrop = 'up 3000, right 800, up 2000, jump, up 1200, right 2000, up 6500, right 1000, up 2300, right 2000, up 4000, right 2600, up 500, jump, up 1300'
+    IslandWalk_AirDropRetry = 'up 500, right 500, down 500'
+    IslandWalk_DailyLakeniya = 'up 2000, right 1800, up 500'
+    IslandWalk_DailyLuxi = 'left 800, up 5500, left 1000, up 3700'
+    IslandWalk_DailyAobulaien = 'right 4700, up 4900, right 1100'
+    IslandWalk_DailyQiaoan = 'right 6000, down 3000, right 2300'
+    IslandWalk_DailyMorningdewFarm = 'left 500, down 200'
+    IslandWalk_DailyHemo = 'left 600, up 2000, left 800'
+    IslandWalk_DailyMeili = 'right 1800, down 600'
+    IslandWalk_DailyAolipike = 'left 500, down 1500, left 1700, down 1900'
+    IslandWalk_DailyAmoma = 'up 1500, left 400'
+    IslandWalk_DailyPateli = 'left 2200, jump, left 1200, up 500'
+    IslandWalk_DailyBulaimei = 'up 2600, switch, left 600'
+    IslandWalk_DailyLisha = 'up 3000, left 2000, up 5500, right 300, up 2200, left 1100'
+    IslandWalk_PearlAssembly = 'up 2500, right 1700, down 1700, right 500'
+    IslandWalk_PearlPort = 'left 2500, jump, left 3000, down 1000'
+
     # 配置组 `IslandProduction`
     IslandProduction_HardFloorItems = '{}'
     IslandProduction_DailyBufferItems = '{}'
@@ -877,6 +895,18 @@ class GeneratedConfig:
 
     # 配置组 `IslandFreebie`
     IslandFreebie_Share = True
+    IslandFreebie_VisitOtherIsland = False
+    IslandFreebie_NextVisitTime = datetime.datetime(2020, 1, 1, 0, 0)
+
+    # 配置组 `IslandDailyInteract`
+    IslandDailyInteract_WeeklyPhoto = True
+
+    # 配置组 `IslandPearlSell`
+    IslandPearlSell_BuyPrice = 200
+    IslandPearlSell_SellPrice = 1000
+    IslandPearlSell_DailyPriceRefresh = False
+    IslandPearlSell_BuyNextRun = datetime.datetime(2020, 1, 1, 0, 0)
+    IslandPearlSell_NextPearlTradeTime = datetime.datetime(2020, 1, 1, 0, 0)
 
     # 配置组 `IslandRestaurant`
     IslandRestaurant_KoiGrade = 'bronze'  # bronze, silver, gold, diamond

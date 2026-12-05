@@ -338,6 +338,14 @@
       "name": "日常補給",
       "help": ""
     },
+    "IslandDailyInteract": {
+      "name": "每日/週任務",
+      "help": "自動完成晨露農場摸貓、JUU 速運、商區外送和每週照相。陸服支援全部項目，國際服支援摸貓和照相。"
+    },
+    "IslandPearlSell": {
+      "name": "每週珍珠採購與售賣",
+      "help": "每週二伺服器時間 01:00 開始交易，依設定門檻採購和售賣，需要時到好友島比價。未完成時次日 01:00 重試。"
+    },
     "IslandCollect": {
       "name": "資源採集",
       "help": "使用整合管理中的採集功能採集季節特產、煤炭和自然之木。\n選擇體力符合要求的空閒角色進行採集。"
@@ -4418,6 +4426,76 @@
       "season_20260806_cn": "島嶼開發季I——秋日絮語"
     }
   },
+  "IslandWalk": {
+    "_info": {
+      "name": "島嶼走位規則",
+      "help": "用逗號分隔動作。up 3000 表示向上按住 3000 毫秒，1.5s 表示 1.5 秒。jump 表示跳躍，switch 表示進入啾咖啡。規則無效時使用預設路線。"
+    },
+    "AirDrop": {
+      "name": "每日補給路線（好友島）",
+      "help": "好友島補給跑位，中間兩次 jump 是點跳躍按鈕。"
+    },
+    "AirDropRetry": {
+      "name": "每日補給補滑",
+      "help": "（只改時長）拿不到補給時的補滑，方向固定為 上 → 右 → 下，需要 3 個時長；寫多寫少會回退預設值。"
+    },
+    "DailyLakeniya": {
+      "name": "拉科尼婭路線",
+      "help": "繁蔭農圃拉科尼婭。"
+    },
+    "DailyLuxi": {
+      "name": "露西路線",
+      "help": "繁蔭農圃露西。"
+    },
+    "DailyAobulaien": {
+      "name": "奧布萊恩路線",
+      "help": "棲風原野奧布萊恩。"
+    },
+    "DailyQiaoan": {
+      "name": "喬安路線",
+      "help": "棲風原野喬安。"
+    },
+    "DailyMorningdewFarm": {
+      "name": "晨露農場摸貓路線",
+      "help": "晨露農場摸貓。"
+    },
+    "DailyHemo": {
+      "name": "赫莫路線",
+      "help": "晨露農場赫莫。"
+    },
+    "DailyMeili": {
+      "name": "梅莉路線",
+      "help": "晨露農場梅莉。"
+    },
+    "DailyAolipike": {
+      "name": "奧林匹克路線",
+      "help": "晨露農場奧林匹克。"
+    },
+    "DailyAmoma": {
+      "name": "阿莫瑪路線",
+      "help": "港口商區阿莫瑪。"
+    },
+    "DailyPateli": {
+      "name": "帕特莉路線",
+      "help": "港口帕特莉（中間 jump）。"
+    },
+    "DailyBulaimei": {
+      "name": "布萊梅路線",
+      "help": "布萊梅路線中間那一步 `switch` 會點擊按鈕切到啾咖啡餐廳並等待就位，方向和順序都能在規則裡改。"
+    },
+    "DailyLisha": {
+      "name": "莉莎路線",
+      "help": "集會島莉莎。"
+    },
+    "PearlAssembly": {
+      "name": "集會島珍珠 NPC",
+      "help": "集會島珍珠 NPC。"
+    },
+    "PearlPort": {
+      "name": "港口珍珠 NPC",
+      "help": "港口珍珠 NPC（中間 jump）。"
+    }
+  },
   "IslandProduction": {
     "_info": {
       "name": "島嶼生產",
@@ -4466,6 +4544,52 @@
     "Share": {
       "name": "將補給分享給好友",
       "help": ""
+    },
+    "VisitOtherIsland": {
+      "name": "拜訪其他玩家島嶼",
+      "help": "處理本島補給後拜訪其他玩家的島嶼，領取已分享的補給。支援陸服和國際服。"
+    },
+    "NextVisitTime": {
+      "name": "下次嘗試領取好友島補給的時間",
+      "help": ""
+    }
+  },
+  "IslandDailyInteract": {
+    "_info": {
+      "name": "每日/週任務",
+      "help": "自動完成晨露農場摸貓、JUU 速運、商區外送和每週照相。陸服支援全部項目，國際服支援摸貓和照相。"
+    },
+    "WeeklyPhoto": {
+      "name": "每週照相任務",
+      "help": "從開發計畫啟動並完成每週照相任務。",
+      "True": "開啟",
+      "False": "關閉"
+    }
+  },
+  "IslandPearlSell": {
+    "_info": {
+      "name": "每週珍珠採購與售賣",
+      "help": "每週二伺服器時間 01:00 開始交易，依設定門檻採購和售賣，需要時到好友島比價。未完成時次日 01:00 重試。"
+    },
+    "BuyPrice": {
+      "name": "最高採購價格",
+      "help": "珍珠採購階段允許的最高折算價格，範圍 200~1000。"
+    },
+    "SellPrice": {
+      "name": "最低售賣價格",
+      "help": "珍珠售賣階段要求的最低價格，範圍 200~1000。"
+    },
+    "DailyPriceRefresh": {
+      "name": "每日03:00重新整理價格",
+      "help": "開啟後每天03:00進入珍珠商店重新整理價格顯示，不執行採購或售賣操作。勾選後整體任務調度邏輯會變化。"
+    },
+    "BuyNextRun": {
+      "name": "採購下次運行時間",
+      "help": "記錄下次自動採購珍珠的時間，此值會自動更新，通常無需手動修改。"
+    },
+    "NextPearlTradeTime": {
+      "name": "下次採購售賣時間",
+      "help": "記錄下次執行採購售賣的時間。到達此時間前僅做價格重新整理（如啟用）。"
     }
   },
   "IslandRestaurant": {

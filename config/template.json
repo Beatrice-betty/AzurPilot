@@ -3298,6 +3298,24 @@
     "IslandGeneral": {
       "Season": "season_20261105_cn"
     },
+    "IslandWalk": {
+      "AirDrop": "up 3000, right 800, up 2000, jump, up 1200, right 2000, up 6500, right 1000, up 2300, right 2000, up 4000, right 2600, up 500, jump, up 1300",
+      "AirDropRetry": "up 500, right 500, down 500",
+      "DailyLakeniya": "up 2000, right 1800, up 500",
+      "DailyLuxi": "left 800, up 5500, left 1000, up 3700",
+      "DailyAobulaien": "right 4700, up 4900, right 1100",
+      "DailyQiaoan": "right 6000, down 3000, right 2300",
+      "DailyMorningdewFarm": "left 500, down 200",
+      "DailyHemo": "left 600, up 2000, left 800",
+      "DailyMeili": "right 1800, down 600",
+      "DailyAolipike": "left 500, down 1500, left 1700, down 1900",
+      "DailyAmoma": "up 1500, left 400",
+      "DailyPateli": "left 2200, jump, left 1200, up 500",
+      "DailyBulaimei": "up 2600, switch, left 600",
+      "DailyLisha": "up 3000, left 2000, up 5500, right 300, up 2200, left 1100",
+      "PearlAssembly": "up 2500, right 1700, down 1700, right 500",
+      "PearlPort": "left 2500, jump, left 3000, down 1000"
+    },
     "Storage": {
       "Storage": {}
     }
@@ -3370,7 +3388,49 @@
       "Sensitive": false
     },
     "IslandFreebie": {
-      "Share": true
+      "Share": true,
+      "VisitOtherIsland": false,
+      "NextVisitTime": "2020-01-01 00:00:00"
+    },
+    "Storage": {
+      "Storage": {}
+    }
+  },
+  "IslandDailyInteract": {
+    "Scheduler": {
+      "Enable": false,
+      "PushNotification": false,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "IslandDailyInteract",
+      "SuccessInterval": 0,
+      "FailureInterval": 120,
+      "ServerUpdate": "00:00",
+      "Sensitive": false
+    },
+    "IslandDailyInteract": {
+      "WeeklyPhoto": true
+    },
+    "Storage": {
+      "Storage": {}
+    }
+  },
+  "IslandPearlSell": {
+    "Scheduler": {
+      "Enable": false,
+      "PushNotification": false,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "IslandPearlSell",
+      "SuccessInterval": 0,
+      "FailureInterval": 120,
+      "ServerUpdate": "00:00",
+      "Sensitive": false
+    },
+    "IslandPearlSell": {
+      "BuyPrice": 200,
+      "SellPrice": 1000,
+      "DailyPriceRefresh": false,
+      "BuyNextRun": "2020-01-01 00:00:00",
+      "NextPearlTradeTime": "2020-01-01 00:00:00"
     },
     "Storage": {
       "Storage": {}
