@@ -13,6 +13,7 @@ from module.island.pearl_sell import IslandPearlSell
 from module.island_pearl_sell.assets import TEMPLATE_ISLAND_PEARL_RANK_VISIT
 
 RANK_FIXTURE = Path(__file__).parents[1] / 'fixtures' / 'pearl_rank' / 'friend_rank_visit.png'
+STOCK_FIXTURES = Path(__file__).parents[1] / 'fixtures' / 'pearl_stock'
 
 
 @pytest.fixture
@@ -245,3 +246,15 @@ def test_reads_initial_trade_count_zero_from_original_cn_asset():
     task.device = SimpleNamespace(image=load_image(button.file))
 
     assert task.read_number(button, 'pearl_trade_count') == 0
+
+
+@pytest.mark.parametrize('count', [180, 200])
+def test_reads_trailing_zero_in_left_aligned_stock_count(count):
+    # Game glyphs in the stock header, with the last glyph crossing the original crop edge.
+    stock = load_image(str(STOCK_FIXTURES / f'stock_{count}.png'))
+    image = np.zeros((720, 1280, 3), dtype=np.uint8)
+    image[20:44, 960:1088] = stock
+    task = object.__new__(IslandPearlSell)
+    task.device = SimpleNamespace(image=image, screenshot=lambda: image)
+
+    assert task.ocr_current_pearl_count() == count

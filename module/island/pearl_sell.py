@@ -51,6 +51,7 @@ class IslandPearlSell(IslandNavigation):
     DAILY_REFRESH_HOUR = 3
     WEEKLY_PURCHASE_QUOTA = 200
     PRICE_MIN, PRICE_MAX = 200, 1000
+    CURRENT_COUNT_WIDTH = 128
     RANK_SEARCH_AREA = (1030, 204, 1105, 534)
     RANK_PRICE_OFFSET = (-192, 4, -220, -2)
     RANK_SWIPE_AREA = (785, 210, 918, 529)
@@ -350,9 +351,13 @@ class IslandPearlSell(IslandNavigation):
         return None
 
     def ocr_current_pearl_count(self):
+        # The counter grows to the right. The asset only covers a short sample,
+        # while the space before the next currency icon fits longer values.
+        left, top, _, bottom = OCR_ISLAND_PEARL_CURRENT_COUNT.area
+        area = (left, top, left + self.CURRENT_COUNT_WIDTH, bottom)
         for _ in range(3):
             self.device.screenshot()
-            count = self.read_number(OCR_ISLAND_PEARL_CURRENT_COUNT, 'pearl_current_count')
+            count = self.read_number(area, OCR_ISLAND_PEARL_CURRENT_COUNT.name)
             if count is not None:
                 return count
         logger.warning('[岛屿-珍珠] 持有珍珠数 OCR 失败')
