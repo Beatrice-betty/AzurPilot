@@ -53,6 +53,7 @@ from module.map.assets import *
 from module.ui.assets import *
 from module.ui.page import page_campaign_menu
 from module.ui.ui import UI
+from module.ui_white.assets import RERUN_SELECT_CHECK
 
 
 # 应用重启恢复策略的默认值与单次操作硬超时常量集中在
@@ -157,7 +158,8 @@ class LoginHandler(UI):
                 continue
             if self.appear_then_click(LOGIN_ANNOUNCE_2, offset=(30, 30), interval=5):
                 continue
-            if self.appear(EVENT_LIST_CHECK, offset=(30, 30), interval=5):
+            if self.appear(EVENT_LIST_CHECK, offset=(30, 30), interval=5) \
+                    or self.appear(RERUN_SELECT_CHECK, offset=(30, 30), interval=5):
                 self.device.click(BACK_ARROW)
                 continue
             # MuMu 模拟器广告会盖住下面的更新/维护弹窗，先关掉

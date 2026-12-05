@@ -2816,11 +2816,11 @@
   "ControlExpOverflow": {
     "_info": {
       "name": "Overflow EXP control",
-      "help": "Prevent the use of advanced skill books from overflowing a large amount of experience when skills are almost at full level.\nFor example, if the T3 book overflows by 100 points and the T4 book overflows by 100 points, when there are 1100 experience points left, the T4 book will not be used and the T3 book will be used instead."
+      "help": ""
     },
     "Enable": {
-      "name": "Enable overflow EXP control",
-      "help": ""
+      "name": "Prevent EXP overflow",
+      "help": "Prevent the use of advanced skill books from overflowing a large amount of experience when skills are almost at full level.\nFor example, if the T3 book overflows by 100 points and the T4 book overflows by 100 points, when there are 1100 experience points left, the T4 book will not be used and the T3 book will be used instead."
     },
     "T4Allow": {
       "name": "Allow T4 skill book to overflow X EXP",
@@ -2842,11 +2842,11 @@
   "AddNewStudent": {
     "_info": {
       "name": "Learn new skills",
-      "help": "When there is a vacant position in the Tactical Class, a ship girl will be automatically assigned and will learn the first skill that is not yet full level."
+      "help": ""
     },
     "Enable": {
-      "name": "Enable this feature",
-      "help": ""
+      "name": "Learn new skills",
+      "help": "When there is a vacant position in the Tactical Class, a ship girl will be automatically assigned and will learn the first skill that is not yet full level."
     },
     "Favorite": {
       "name": "Only favorite ships",

@@ -280,7 +280,7 @@ class VeritasStoryTests(unittest.TestCase):
         runner.app_stop = steps.app_stop
         runner.app_start = steps.app_start
         runner.run_event_story()
-        self.assertEqual(steps.mock_calls, [call.execute(), call.status(expected_end=runner.combat_expected_end)])
+        self.assertEqual(steps.mock_calls, [call.status(expected_end=runner.combat_expected_end)])
 
 
 if __name__ == '__main__':

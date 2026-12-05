@@ -773,5 +773,7 @@ logger.rule = rule
 logger.print = print
 logger.log_file: str
 
-logger.set_file_logger()
-logger.hr('启动', level=0)
+# 测试运行时不向仓库目录的日志文件追加内容
+if 'pytest' not in sys.modules:
+    logger.set_file_logger()
+    logger.hr('启动', level=0)

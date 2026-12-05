@@ -564,7 +564,7 @@ class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCal
             return self.handle_combat_weapon_release()
         return False
 
-    def combat_execute(self, auto='combat_auto', submarine='do_not_use', drop=None):
+    def combat_execute(self, auto='combat_auto', submarine='do_not_use', drop=None, expected_end=None):
         """战斗执行阶段：处理自动/手动战斗、潜艇呼叫、弹窗，等待战斗结算。
 
         Args:
@@ -572,6 +572,7 @@ class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCal
                 'stand_still_in_the_middle'、'hide_in_bottom_left'。默认为 'combat_auto'。
             submarine (str, optional): 潜艇模式，可选 'do_not_use'、'hunt_only'、'every_combat'。默认为 'do_not_use'。
             drop (DropImage, optional): 掉落记录对象，用于统计。默认为 None。
+            expected_end (callable, optional): 自定义战斗结束判定函数，返回 True 时提前退出。默认为 None。
 
         Pages:
             in: is_combat_executing（暂停按钮可见）
@@ -615,6 +616,9 @@ class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCal
                     continue
 
                 # 战斗结算，退出循环
+                if expected_end is not None:
+                    if expected_end():
+                        break
                 if self.handle_battle_status(drop=drop) or self.handle_get_items(drop=drop):
                     break
                 if drag is not None:

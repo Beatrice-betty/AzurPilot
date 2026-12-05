@@ -202,7 +202,6 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
                     self.app_stop()
                     self.app_start()
                 else:
-                    self.combat_execute()
                     self.combat_status(expected_end=self.combat_expected_end)
                 continue
             if result == 'finish':
