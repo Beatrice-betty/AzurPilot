@@ -39,7 +39,7 @@
 | 战役 | `module/campaign` | 关卡选择、进图、`CampaignRun` 与大世界入口聚合 |
 | 大世界系 | `module/os`、`module/os_handler`、`module/os_ash`、`module/os_combat`、`module/os_shop`、`module/os_simulator` | 大世界核心与辅助包 |
 | 游戏功能 | `module/research`、`commission`、`reward`、`daily`、`exercise`、`gacha`、`hard`、`sos`、`war_archives`、`raid`、`event`、`event_hospital`、`coalition`、`eventstory`、`private_quarters`、`shipyard`、`freebies`、`minigame`、`awaken`、`shop`、`storage`、`retire`、`equipment`、`dock` 等 | 各玩法任务（见[日常维护合集](../game/daily-maintenance.md)、[其他游戏功能](../game/misc.md)） |
-| 岛屿系 | `module/island` | 岛屿季度玩法 |
+| 岛屿系 | `module/island`、`module/island_handler` | 上游 LME 岛屿系统（纯 UI 驱动 + MILP 规划器） |
 | 持久化 | `module/persistence` | 共享 SQLite 总库、原生编解码、只读旧源迁移与恢复 |
 | 统计 | `module/statistics` | 掉落/收益统计与 azurstat 提交 |
 | 通知 | `module/notify`、`module/llm.py`、`module/logger.py` | 推送、LLM 错误分析、日志 |
@@ -55,7 +55,7 @@
 | --- | --- | --- |
 | `main()` | `module.campaign.run.CampaignRun` | 主线战役 |
 | `opsi_scheduling()` 等 18 个 `opsi_*` | `module.campaign.os_run.OSCampaignRun` | 大世界入口聚合 |
-| `island_farm()` 等 18 个 `island*` | `module.island.island_farm.IslandFarm` 等 | 岛屿任务直连（不经 run 层） |
+| `island_production()` 等 7 个岛屿调度任务 + `island_production_planner()` | `module.island.*`、`module.island_handler.production_planner.IslandProductionPlanner` | 岛屿任务直连（不经 run 层） |
 | `reward` / `commission` / `research` | `module.reward.reward.Reward` 等 | 日常收菜类 |
 | `Daemon` / `Benchmark` 等工具 | `module.daemon.*` / `module.submodule.utils` 注册表 | 工具任务 |
 

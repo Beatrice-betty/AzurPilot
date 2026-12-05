@@ -18,6 +18,7 @@ from rich.console import ConsoleRenderable
 from rich.text import Text
 
 from module.config.utils import DEFAULT_CONFIG_NAME
+from module.island.walk import IslandWalkRequest
 from module.logger import logger, set_console_logger, set_file_logger, set_func_logger
 from module.runtime.process_control import is_process_alive, stop_process, stop_process_tree
 from module.runtime.setting import State
@@ -166,7 +167,7 @@ class ProcessManager:
             return None
         return self._state_override
 
-    def start(self, func: str | None, ev: threading.Event | None = None) -> None:
+    def start(self, func: str | IslandWalkRequest | None, ev: threading.Event | None = None) -> None:
         """启动实例子进程运行指定任务或调度器。
 
         Args:
@@ -205,7 +206,7 @@ class ProcessManager:
                     prepare_statistics()
                     from module.api.account_service import prepare_worker
                     account_key = prepare_worker(self.config_name)
-                    self.started_func = func
+                    self.started_func = 'IslandWalkPlayback' if isinstance(func, IslandWalkRequest) else func
                     with self._runtime_lock:
                         self.current_task = None
                         self.run_id = uuid.uuid4().hex
@@ -770,7 +771,7 @@ class ProcessManager:
     @staticmethod
     def run_process(
         config_name: str,
-        func: str,
+        func: str | IslandWalkRequest,
         q: queue.Queue[ConsoleRenderable | TaskEvent | ExitEvent],
         e: threading.Event | None = None,
         preview_queue=None,
@@ -820,7 +821,7 @@ class ProcessManager:
             q.put(ExitEvent(run_id, result))
 
     @staticmethod
-    def _run_process(config_name: str, func: str, q, e, preview_queue, run_id) -> WorkerResult:
+    def _run_process(config_name: str, func: str | IslandWalkRequest, q, e, preview_queue, run_id) -> WorkerResult:
         """子进程执行具体业务的核心流程。
 
         Args:
@@ -890,6 +891,10 @@ class ProcessManager:
                 if e is not None:
                     AzurLaneAutoScript.stop_event = e
                 task_result = AzurLaneAutoScript(config_name=config_name).loop()
+            elif isinstance(func, IslandWalkRequest):
+                from module.island.walk_playback import run_island_walk
+
+                task_result = run_island_walk(config_name, func.route)
             elif func in get_available_func():
                 from alas import AzurLaneAutoScript
 

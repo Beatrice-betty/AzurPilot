@@ -400,85 +400,34 @@ Island:
   menu: 'collapse'
   page: 'setting'
   tasks:
-    IslandPlan:
-      - Scheduler
-      - IslandPlan
+    IslandGeneral:
+      - IslandGeneral
       - IslandWalk
-    IslandBusiness:
+    IslandProduction:
       - Scheduler
-      - IslandDirectProduction
-      - IslandBusiness
-      - IslandBusinessShop1
-      - IslandBusinessShop2
-      - IslandBusinessShop3
-      - IslandBusinessShop4
-      - IslandBusinessShop5
-    IslandFarm:
+      - IslandProduction
+    IslandOrder:
       - Scheduler
-      - IslandDirectProduction
-      - IslandFarm
-      - IslandOrchard
-      - IslandNursery
-    IslandRancher:
+      - IslandOrder
+    IslandTransport:
       - Scheduler
-      - IslandDirectProduction
-      - IslandRancher
-      - IslandFishery
-    IslandMineForest:
+    IslandFreebie:
       - Scheduler
-      - IslandDirectProduction
-      - IslandMine
-      - IslandForest
-    IslandRestaurant:
-      - Scheduler
-      - IslandDirectProduction
-      - IslandRestaurant
-      - IslandRestaurantNextTask
-    IslandTeahouse:
-      - Scheduler
-      - IslandDirectProduction
-      - IslandTeahouse
-      - IslandTeahouseNextTask
-    IslandGrill:
-      - Scheduler
-      - IslandDirectProduction
-      - IslandGrill
-      - IslandGrillNextTask
-    IslandJuuEatery:
-      - Scheduler
-      - IslandDirectProduction
-      - IslandJuuEatery
-      - IslandJuuEateryNextTask
-    IslandJuuCoffee:
-      - Scheduler
-      - IslandDirectProduction
-      - IslandJuuCoffee
-      - IslandJuuCoffeeNextTask
-    IslandManufacture:
-      - Scheduler
-      - IslandDirectProduction
-      - WoodProcessing
-      - ElectronicProcessing
-      - Industrial
-      - Handmade
-    IslandDailyGather:
-      - Scheduler
-      - IslandDailyGather
-    IslandAirDrop:
-      - Scheduler
-      - IslandAirDrop
-    IslandCargoPreparation:
-      - Scheduler
-      - IslandCargoPreparation
-    IslandDailyOrder:
-      - Scheduler
-      - IslandDailyOrder
+      - IslandFreebie
     IslandDailyInteract:
       - Scheduler
       - IslandDailyInteract
     IslandPearlSell:
       - Scheduler
       - IslandPearlSell
+    IslandCollect:
+      - Scheduler
+    IslandSeasonTask:
+      - Scheduler
+      - IslandSeasonTask
+    IslandBusiness:
+      - Scheduler
+      - IslandRestaurant
 
 # ==================== Fleet Management ====================
 

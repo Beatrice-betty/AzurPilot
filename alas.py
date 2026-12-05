@@ -2013,81 +2013,41 @@ class AzurLaneAutoScript:
         from module.private_quarters.private_quarters import PrivateQuarters
         PrivateQuarters(config=self.config, device=self.device).run()
 
-    def island(self):
-        from module.island.island import Island
-        Island(config=self.config, device=self.device).run()
+    def island_production(self):
+        from module.island.production import IslandProduction
+        IslandProduction(config=self.config, device=self.device).run()
 
-    def island_mine_forest(self):
-        from module.island.island_mine_forest import IslandMineForest
-        IslandMineForest(config=self.config, device=self.device).run()
+    def island_order(self):
+        from module.island.order import IslandOrder
+        IslandOrder(config=self.config, device=self.device).run()
 
-    def island_farm(self):
-        from module.island.island_farm import IslandFarm
-        IslandFarm(config=self.config, device=self.device).run()
+    def island_transport(self):
+        from module.island.transport import IslandTransport
+        IslandTransport(config=self.config, device=self.device).run()
 
-    def island_rancher(self):
-        from module.island.island_rancher import IslandRancher
-        IslandRancher(config=self.config, device=self.device).run()
-
-    def island_fishery(self):
-        from module.island.island_fishery import IslandFishery
-        IslandFishery(config=self.config, device=self.device).run()
-
-    def island_grill(self):
-        from module.island.island_grill import IslandGrill
-        IslandGrill(config=self.config, device=self.device).run()
-
-    def island_teahouse(self):
-        from module.island.island_teahouse import IslandTeahouse
-        IslandTeahouse(config=self.config, device=self.device).run()
-
-    def island_restaurant(self):
-        from module.island.island_restaurant import IslandRestaurant
-        IslandRestaurant(config=self.config, device=self.device).run()
-
-    def island_juu_coffee(self):
-        from module.island.island_juu_coffee import IslandJuuCoffee
-        IslandJuuCoffee(config=self.config, device=self.device).run()
-
-    def island_juu_eatery(self):
-        from module.island.island_juu_eatery import IslandJuuEatery
-        IslandJuuEatery(config=self.config, device=self.device).run()
-
-    def island_daily_gather(self):
-        from module.island.island_daily_gather import IslandDailyGather
-        IslandDailyGather(config=self.config, device=self.device).run()
-
-    def island_manufacture(self):
-        from module.island.island_manufacture import IslandManufacture
-        IslandManufacture(config=self.config, device=self.device).run()
-
-    def island_air_drop(self):
-        from module.island.island_air_drop import IslandAirDrop
-        IslandAirDrop(config=self.config, device=self.device).run()
-
-    def island_plan(self):
-        from module.island.island_plan import IslandPlan
-        IslandPlan(config=self.config, device=self.device).run()
-
-    def island_cargo_preparation(self):
-        from module.island.island_cargo_preparation import IslandCargoPreparation
-        IslandCargoPreparation(config=self.config, device=self.device).run()
-
-    def island_business(self):
-        from module.island.island_business import IslandBusiness
-        IslandBusiness(config=self.config, device=self.device).run()
-
-    def island_daily_order(self):
-        from module.island.island_daily_order import IslandDailyOrder
-        IslandDailyOrder(config=self.config, device=self.device).run()
+    def island_freebie(self):
+        from module.island.freebie import IslandFreebie
+        IslandFreebie(config=self.config, device=self.device).run()
 
     def island_daily_interact(self):
-        from module.island.island_daily_interact import IslandDailyInteract
+        from module.island.daily_interact import IslandDailyInteract
         IslandDailyInteract(config=self.config, device=self.device).run()
 
     def island_pearl_sell(self):
-        from module.island.island_pearl_sell import IslandPearlSell
+        from module.island.pearl_sell import IslandPearlSell
         IslandPearlSell(config=self.config, device=self.device).run()
+
+    def island_collect(self):
+        from module.island.collect import IslandCollect
+        IslandCollect(config=self.config, device=self.device).run()
+
+    def island_season_task(self):
+        from module.island.season_task import IslandSeasonTask
+        IslandSeasonTask(config=self.config, device=self.device).run()
+
+    def island_business(self):
+        from module.island.business import IslandBusiness
+        IslandBusiness(config=self.config, device=self.device).run()
 
     def daily(self):
         from module.daily.daily import Daily
@@ -2338,7 +2298,7 @@ class AzurLaneAutoScript:
         run_meowfficer_score(config=self.config, device=self.device)
 
     def island_production_planner(self):
-        from module.island_planner.planner import IslandProductionPlanner
+        from module.island_handler.production_planner import IslandProductionPlanner
         IslandProductionPlanner(config=self.config, device=self.device, task="IslandProductionPlanner").run()
 
     def fleet_scan(self):

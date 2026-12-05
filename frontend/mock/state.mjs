@@ -594,6 +594,11 @@ export function createMockState({ empty = false } = {}) {
         if (method === 'tasks.run' && !['FleetScan', 'StorageStatistics', 'DockScan'].includes(params.task) && !Object.values(menu).some(group => group.page === 'tool' && group.tasks.includes(params.task))) fail('INVALID_PARAMS', '该任务不支持单独运行')
         get(name).status = 'running'; get(name).currentTask = params.task ?? 'Commission'; log(name, '模拟调度器已启动。')
         return overview(name)
+      case 'islandWalk.play':
+        if (get(name).status === 'running') fail('INSTANCE_RUNNING', '实例已在运行，请先停止当前任务')
+        if (!Object.hasOwn(args.IslandGeneral.IslandWalk, params.route)) fail('INVALID_PARAMS', '未知的岛屿走位规则')
+        log(name, `模拟走位播放完成 · ${params.route}`)
+        return overview(name)
       case 'scheduler.stop':
         get(name).status = 'stopped'; log(name, '模拟调度器已停止。')
         return overview(name)
