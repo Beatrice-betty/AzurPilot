@@ -27,17 +27,13 @@ class EventStage:
         stage (str): 提取出的关卡名称。
     """
 
-    def __init__(self, filename):
+    def __init__(self, stage):
         """初始化活动关卡对象。
 
         Args:
-            filename (str): 关卡 Python 文件名。
+            stage (str): 关卡名称。
         """
-        self.filename = filename
-        # 从文件名中去掉 .py 后缀作为关卡名
-        self.stage = 'unknown'
-        if filename[-3:] == '.py':
-            self.stage = filename[:-3]
+        self.stage = stage
 
     def __str__(self):
         return self.stage
@@ -51,6 +47,10 @@ class EventBase(CampaignRun):
 
     提供活动关卡加载、关卡名称转换和关卡过滤等基础功能。
     """
+
+    @property
+    def event_folder(self):
+        return self.config.Campaign_Event
 
     def load_campaign(self, *args, **kwargs):
         """加载战役地图，并强制关闭一次性关卡标记。"""
@@ -72,8 +72,10 @@ class EventBase(CampaignRun):
             转换后的关卡数据，类型与输入一致。
         """
 
+        folder = self.event_folder
+
         def convert(n):
-            return self.handle_stage_name(n, folder=self.config.Campaign_Event)[0]
+            return self.handle_stage_name(n, folder=folder)[0]
 
         if isinstance(stages, str):
             return convert(stages)

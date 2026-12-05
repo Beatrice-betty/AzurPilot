@@ -29,7 +29,7 @@ from module.base.timer import Timer
 from module.combat.assets import GET_ITEMS_1, GET_ITEMS_2, GET_SHIP
 from module.config.deep import deep_get
 from module.exception import (GameNotRunningError, GamePageUnknownError,
-                              RequestHumanTakeover)
+                              RequestHumanTakeover, ScriptError)
 from module.exercise.assets import EXERCISE_PREPARATION
 from module.handler.assets import (AUTO_SEARCH_MENU_EXIT, BATTLE_PASS_NEW_SEASON, BATTLE_PASS_NOTICE,
                                    BILIBILI_LOGIN_BUTTON, BILIBILI_LOGIN_RECORD, GAME_TIPS,
@@ -327,7 +327,9 @@ class UI(InfoHandler):
             recover_unknown (bool): 导航超时时，未知页面是否允许重启游戏恢复。
         """
         # 初始化页面连接
-        Page.init_connection(destination)
+        if not Page.init_connection(destination):
+            logger.critical(f'No page links to {destination}, check the links in module/ui/page.py')
+            raise ScriptError(f'No page links to {destination}')
         self.interval_clear(list(Page.iter_check_buttons()))
 
         logger.hr(f"UI 导航到 {destination}")
@@ -732,12 +734,10 @@ class UI(InfoHandler):
 
         # 指挥喵弹窗
         if self.appear_then_click(MEOWFFICER_INFO, offset=(30, 30), interval=3):
-            self.interval_reset(GET_SHIP)
             return True
         if self.appear(MEOWFFICER_BUY, offset=(30, 30), interval=3):
             logger.info(f'[UI-额外] {MEOWFFICER_BUY} -> {BACK_ARROW}')
             self.device.click(BACK_ARROW)
-            self.interval_reset(GET_SHIP)
             return True
 
         # 战役准备界面
@@ -852,26 +852,12 @@ class UI(InfoHandler):
         Args:
             button (Button): 刚点击过的按钮。
         """
-        if button == MEOWFFICER_GOTO_DORMMENU:
-            self.interval_reset(GET_SHIP)
-        if button == DORMMENU_GOTO_DORM:
-            self.interval_reset(GET_SHIP)
-        if button == DORMMENU_GOTO_MEOWFFICER:
-            self.interval_reset(GET_SHIP)
-        for switch_button in page_main.links.values():
-            if button == switch_button:
-                self.interval_reset(GET_SHIP)
-        if button in [MAIN_GOTO_REWARD, MAIN_GOTO_REWARD_WHITE]:
-            self.interval_reset(GET_SHIP)
         if button == REWARD_GOTO_TACTICAL:
             self.interval_reset(REWARD_GOTO_TACTICAL_WHITE)
         if button == REWARD_GOTO_TACTICAL_WHITE:
             self.interval_reset(REWARD_GOTO_TACTICAL)
         if button in [MAIN_GOTO_CAMPAIGN, MAIN_GOTO_CAMPAIGN_WHITE]:
-            self.interval_reset(GET_SHIP)
             # 信浓活动与突袭有相同的标题
             self.interval_reset(RAID_CHECK)
         if button == SHOP_GOTO_SUPPLY_PACK:
             self.interval_reset(EXCHANGE_CHECK)
-        if button in [RPG_GOTO_STAGE, RPG_GOTO_STORY, RPG_LEAVE_CITY]:
-            self.interval_timer[GET_SHIP.name] = Timer(5).reset()

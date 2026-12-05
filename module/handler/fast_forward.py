@@ -62,15 +62,13 @@ class SwitchAutoSearch(Switch):
             str: 开关状态（'on'、'off' 或 'unknown'）。
         """
         title = None
+        # 日服主线（普通/困难）及部分活动关使用 LevelStageInfoView
         if main.appear(AUTO_SEARCH_TITLE, offset=(20, 20)):
             title = AUTO_SEARCH_TITLE
-        # 日服困难模式和普通模式下的字符间距不同
         if not title:
+            # 日服分组活动关（如 A1/C1）使用 LevelInfoSPUI
             if main.appear(AUTO_SEARCH_TITLE2, offset=(20, 20)):
                 title = AUTO_SEARCH_TITLE2
-        if not title:
-            if main.appear(AUTO_SEARCH_TITLE3, offset=(20, 20)):
-                title = AUTO_SEARCH_TITLE3
         if not title:
             return 'unknown'
         # 查找标题右侧的复选区域
