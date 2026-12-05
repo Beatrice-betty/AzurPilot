@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import sys
@@ -685,21 +686,19 @@ class AzurLaneAutoScript:
                 except Exception:
                     sensitive = False
                 if not sensitive:
-                    # 检查是否到了重启间隔
-                    try:
-                        interval = int(self.config.EmulatorManagement_RestartIntervalHours)
-                    except Exception:
-                        interval = EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT
-                    elapsed_hours = (time.monotonic() - self.last_emulator_restart_time) / 3600
-                    if elapsed_hours >= interval:
+                    # 检查是否到了重启间隔（支持小数小时按分钟换算）
+                    interval = self._get_emulator_restart_interval_hours()
+                    elapsed_seconds = time.monotonic() - self.last_emulator_restart_time
+                    if elapsed_seconds >= round(interval * 3600, 6):
+                        elapsed_hours = elapsed_seconds / 3600
                         logger.info(
-                            f'[AzurPilot][监护] 模拟器已运行 {elapsed_hours:.1f} 小时'
-                            f'（超过 {interval} 小时），开启强制定时重启，'
+                            f'[AzurPilot][监护] 模拟器已运行 {self._format_hours_and_minutes(elapsed_hours)}'
+                            f'（超过 {self._format_hours_and_minutes(interval)}），开启强制定时重启，'
                             f'当前任务 `{self._watchdog_task_name}` 为非敏感任务，'
                             f'停止模拟器进程以中断任务并执行定时重启'
                         )
                         self._watchdog_recover(
-                            elapsed_hours * 3600,
+                            elapsed_seconds,
                             reason='force_scheduled_restart',
                             task_name=self._watchdog_task_name,
                         )
@@ -728,6 +727,23 @@ class AzurLaneAutoScript:
                             reason='task_timeout',
                             task_name=self._watchdog_task_name,
                         )
+
+    def _get_emulator_restart_interval_hours(self) -> float:
+        """读取定时重启模拟器的间隔小时数（支持小数按分钟换算，异常或非正值回退默认值）。"""
+        try:
+            interval = float(self.config.EmulatorManagement_RestartIntervalHours)
+        except (TypeError, ValueError, AttributeError):
+            return float(EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT)
+        if not math.isfinite(interval) or interval <= 0:
+            return float(EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT)
+        return interval
+
+    @staticmethod
+    def _format_hours_and_minutes(hours: float) -> str:
+        """将小时数格式化为小时与分钟文本（如 0.5 -> '0.5 小时（30 分钟）'）。"""
+        hours_text = f'{round(hours, 2):g}'
+        minutes_text = f'{round(hours * 60, 1):g}'
+        return f'{hours_text} 小时（{minutes_text} 分钟）'
 
     def _get_scheduled_restart_lock(self):
         lock = self.__dict__.get('_scheduled_restart_lock')
@@ -2856,12 +2872,15 @@ class AzurLaneAutoScript:
                     continue
                 # 检查计划的模拟器重启（在任务之间，不会中断正在运行的任务）
                 if self.config.EmulatorManagement_ScheduledEmulatorRestart:
-                    elapsed_hours = (time.monotonic() - self.last_emulator_restart_time) / 3600
-                    interval = self.config.EmulatorManagement_RestartIntervalHours
-                    if elapsed_hours >= interval:
+                    elapsed_seconds = time.monotonic() - self.last_emulator_restart_time
+                    interval = self._get_emulator_restart_interval_hours()
+                    if elapsed_seconds >= round(interval * 3600, 6):
+                        elapsed_hours = elapsed_seconds / 3600
                         logger.hr('[AzurPilot] 计划的模拟器重启', level=1)
-                        logger.info(f'[AzurPilot] 模拟器已运行 {elapsed_hours:.1f} 小时, '
-                                    f'计划重启间隔为 {interval} 小时')
+                        logger.info(
+                            f'[AzurPilot] 模拟器已运行 {self._format_hours_and_minutes(elapsed_hours)}, '
+                            f'计划重启间隔为 {self._format_hours_and_minutes(interval)}'
+                        )
                         if self._try_restart_emulator(planned=True):
                             self.last_emulator_restart_time = time.monotonic()
                             self.is_first_task = False

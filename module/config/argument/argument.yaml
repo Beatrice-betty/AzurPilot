@@ -2028,7 +2028,8 @@ EmulatorManagement:
   ForceScheduledRestart: false
   RestartIntervalHours:
     value: 4
-    validate: [1, 24]
+    valuetype: float
+    validate: [0.1, 24]
   DeepRestartAfterFailures:
     value: 0
     validate: [0, 10]

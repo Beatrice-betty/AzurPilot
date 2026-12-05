@@ -907,8 +907,9 @@
       "RestartIntervalHours": {
         "type": "input",
         "value": 4,
+        "valuetype": "float",
         "validate": [
-          1,
+          0.1,
           24
         ]
       },

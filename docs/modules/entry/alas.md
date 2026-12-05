@@ -299,7 +299,7 @@ stateDiagram-v2
 | `Optimization.WarmupEnable` / `WarmupMinutes` | bool/分钟 | true/15 | 任务预热开关与无实测时的提前量 |
 | `Optimization.TaskHoardingDuration` | int | 0 | 任务囤积分钟数 |
 | `EmulatorManagement.ScheduledEmulatorRestart` / `ForceScheduledRestart` | checkbox | false | 计划重启与「运行中也强制中断」 |
-| `EmulatorManagement.RestartIntervalHours` | int | 4 | 计划重启间隔 |
+| `EmulatorManagement.RestartIntervalHours` | float | 4 | 计划重启间隔（小时，支持小数按分钟换算） |
 | `EmulatorManagement.DeepRestartAfterFailures` | int | 0 | 连续重启失败 N 次后改用 MuMu 深度重启；0 禁用 |
 | `Backup.Enable` / `Backup.KeepDays` | bool/int | true/7 | 每日备份与保留天数 |
 | `DailySummary.Enable` / `TriggerTime` | bool/str | false / 20:00 | 每日日报 |

@@ -5099,7 +5099,7 @@
     },
     "RestartIntervalHours": {
       "name": "多久重啟一次（小時）",
-      "help": "隔幾小時重啟一次模擬器。"
+      "help": "隔幾小時重啟一次模擬器，支援小數按分鐘換算（例如 0.5 表示 30 分鐘，1.1 表示 66 分鐘）。"
     },
     "DeepRestartAfterFailures": {
       "name": "深度重啟：連續失敗幾次後執行",

@@ -196,6 +196,77 @@ class TestSchedulerRecovery(unittest.TestCase):
         script.config.task_call.assert_called_once_with('Restart')
         script.get_next_task.assert_not_called()
 
+    def test_scheduled_restart_supports_fractional_hours_as_minutes(self):
+        # 0.5 小时 = 30 分钟（1800 秒），未满 30 分钟不触发，满 30 分钟触发
+        for interval, elapsed_seconds, should_restart in (
+            (0.5, 29 * 60, False),
+            (0.5, 30 * 60, True),
+            (1.1, 65 * 60, False),
+            (1.1, 66 * 60, True),
+            (2.3, 138 * 60, True),
+        ):
+            with self.subTest(interval=interval, elapsed_seconds=elapsed_seconds):
+                script = self.make_script()
+                script.config.EmulatorManagement_ScheduledEmulatorRestart = True
+                script.config.EmulatorManagement_RestartIntervalHours = interval
+                script.last_emulator_restart_time = 0
+                with patch('alas.time.monotonic', return_value=elapsed_seconds):
+                    self.run_tasks(script, ['Commission'])
+
+                if should_restart:
+                    script._try_restart_emulator.assert_called_once_with(planned=True)
+                    script.config.task_call.assert_called_once_with('Restart')
+                    script.get_next_task.assert_not_called()
+                else:
+                    script._try_restart_emulator.assert_not_called()
+                    script.get_next_task.assert_called_once()
+
+    def test_force_scheduled_restart_watchdog_respects_fractional_hours(self):
+        for elapsed_seconds, should_trigger in ((29 * 60, False), (30 * 60, True)):
+            with self.subTest(elapsed_seconds=elapsed_seconds):
+                script = self.make_script()
+                script.config.EmulatorManagement_ScheduledEmulatorRestart = True
+                script.config.EmulatorManagement_ForceScheduledRestart = True
+                script.config.EmulatorManagement_RestartIntervalHours = 0.5
+                script.config.Error_WatchdogTaskEnable = False
+                script.last_emulator_restart_time = 0
+                script._watchdog_active = True
+                script._watchdog_task_name = 'commission'
+                script._watchdog_task_start = 0
+                script._watchdog_stop = Mock()
+                script._watchdog_stop.wait.side_effect = [False, True]
+                script._watchdog_interval = Mock(return_value=1)
+                script._watchdog_recover = Mock()
+
+                with patch('alas.time.monotonic', return_value=elapsed_seconds):
+                    script._watchdog_loop()
+
+                if should_trigger:
+                    script._watchdog_recover.assert_called_once_with(
+                        elapsed_seconds,
+                        reason='force_scheduled_restart',
+                        task_name='commission',
+                    )
+                else:
+                    script._watchdog_recover.assert_not_called()
+
+    def test_restart_interval_hours_config_validation_accepts_decimals(self):
+        from module.api.config_service import ConfigService
+        from module.api.protocol import ApiError
+
+        service = ConfigService()
+        path = 'Alas.EmulatorManagement.RestartIntervalHours'
+        for valid_value in (0.1, 0.5, 1.1, 2.3, 4, 24, '0.5', '2.3'):
+            with self.subTest(valid_value=valid_value):
+                self.assertEqual(
+                    service.validate(path, valid_value),
+                    ['Alas', 'EmulatorManagement', 'RestartIntervalHours'],
+                )
+        for invalid_value in (0, 0.05, -1, 24.1):
+            with self.subTest(invalid_value=invalid_value):
+                with self.assertRaises(ApiError):
+                    service.validate(path, invalid_value)
+
     def test_sensitive_failure_notifications_are_preserved_when_recovery_is_disabled(self):
         script = self.make_script(strict=True, sensitive=True)
         script.config.Error_HandleError = False
