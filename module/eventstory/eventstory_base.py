@@ -10,22 +10,14 @@ from module.ui.page import page_event, page_sp
 
 
 class EventStoryBase(CampaignUI, Combat, LoginHandler):
-    _detected_event_page = None
-
     @cached_property
-    def event_name(self):
-        return self.config.cross_get('Event.Campaign.Event', '')
-
-    def _get_event_story_page(self):
-        if self._detected_event_page is not None:
-            return self._detected_event_page
-        if self.event_name in [
-            'event_20251023_cn',
-            'event_20261022_cn',
-        ]:
-            # SP event
+    def story_page(self):
+        event = self.config.cross_get('Event.Campaign.Event', '')
+        capsule = self.get_capsule_event(event)
+        if capsule:
+            return capsule.selected_event[1]
+        if event in ['event_20251023_cn', 'event_20261022_cn']:
             return page_sp
-        # most events show as page_event
         return page_event
 
     def ui_goto_event_story(self):
@@ -33,33 +25,35 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
         Returns:
             str: 'finish', 'story', 'unknown'
         """
-        self.ui_ensure(self._get_event_story_page())
+        self.ui_ensure(self.story_page)
         self.campaign_ensure_mode_20241219('story')
 
+        state = 'unknown'
         for _ in range(3):
-            state = self._wait_event_story_state()
-            if state != 'unknown':
-                return state
-            # 剧情页可能已滑离入口，切换模式后恢复初始位置。
-            self.campaign_ensure_mode_20241219('combat')
-            self.campaign_ensure_mode_20241219('story')
+            # wait any story state
+            timeout = Timer(2, count=6).start()
+            for _ in self.loop():
+                state = self.get_event_story_state()
+                logger.attr('EventStoryState', state)
+                if state != 'unknown':
+                    break
+                if timeout.reached():
+                    logger.warning('Wait EventStoryState timeout')
+                    break
+            if state == 'unknown':
+                # Story page get swiped, can't find story entrance
+                # Reset mode to reset swipe
+                self.campaign_ensure_mode_20241219('combat')
+                self.campaign_ensure_mode_20241219('story')
+                continue
+            else:
+                break
 
-        return 'unknown'
-
-    def _wait_event_story_state(self):
-        timeout = Timer(2, count=6).start()
-        for _ in self.loop():
-            state = self.get_event_story_state()
-            logger.attr('EventStoryState', state)
-            if state != 'unknown':
-                return state
-            if timeout.reached():
-                logger.warning('Wait EventStoryState timeout')
-                return 'unknown'
+        return state
 
     @cached_property
     def is_event_20250724(self):
-        return self.event_name in ('event_20250724_cn', 'event_20221124_cn')
+        return self.config.Campaign_Event in ['event_20250724_cn', 'event_20221124_cn']
 
     def get_event_20250724_button(self):
         """
@@ -105,16 +99,28 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
         else:
             return False
 
+    @cached_property
+    def is_event_20250814(self):
+        return self.config.Campaign_Event in ['event_20250814_cn']
+
     def handle_event_20250814(self):
-        """关闭奇渊下的秘密剧情结束后显示的状态弹窗。"""
-        return self.appear_then_click(POPUP_RPG_STATUS, offset=(20, 20), interval=3)
+        """
+        Secrets of the Abyss (event_20250814_cn)
+        popup after all story finished
+
+        Returns:
+            bool: If clicked
+        """
+        if self.appear_then_click(POPUP_RPG_STATUS, offset=(20, 20), interval=3):
+            return True
+        return False
 
     def handle_event_story(self, interval=2):
-        return self.handle_event_20250724(interval=interval)
-
-    def is_event_story_finished(self):
-        return self.match_template_color(STORY_FINISHED, offset=(20, 20)) or self.appear(
-            REWARD_GOT, offset=(50, 30))
+        if self.handle_event_20250724():
+            return True
+        if self.handle_event_20250814():
+            return True
+        return False
 
     def event_story(self, skip_first_screenshot=True):
         """
@@ -135,8 +141,11 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
             if self.is_combat_executing() or self.is_combat_loading():
                 logger.info('run_story end at battle')
                 return 'battle'
-            if self.is_event_story_finished():
-                logger.info('run_story end at finished state')
+            if self.match_template_color(STORY_FINISHED, offset=(20, 20), interval=3):
+                logger.info('run_story end at STORY_FINISHED')
+                return 'finish'
+            if self.appear(REWARD_GOT, offset=(50, 30)):
+                logger.info('run_story end at REWARD_GOT')
                 return 'finish'
 
             # Story skip
@@ -173,16 +182,24 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
                 self.popup_interval_clear()
                 self.device.click_record_clear()
                 continue
-            if self.handle_event_20250814():
-                continue
 
     @cached_property
     def allow_event_battle_kill_game(self):
-        # 幽影迷城的剧情战要正常结算才算通关。
-        return self.event_name != 'event_20260908_cn'
+        """
+        Stories are not considered finished if game killed during battle
+        """
+        if self.config.Campaign_Event in [
+            'event_20260908_cn',
+        ]:
+            return False
+        return True
 
     def combat_expected_end(self):
-        return self.ui_page_appear(page_event) or self.ui_page_appear(page_sp)
+        if self.ui_page_appear(page_event):
+            return True
+        if self.ui_page_appear(page_sp):
+            return True
+        return False
 
     def run_event_story(self):
         """
@@ -197,13 +214,15 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
             if result == 'battle':
                 logger.hr('Event Story Battle', level=2)
                 if self.allow_event_battle_kill_game:
-                    # 旧活动允许通过重启跳过剧情战。
+                    # Kill game is considered cleared battles
+                    # It's much faster than waiting event battles
                     self.config.override(Error_HandleError=True)
                     self.app_stop()
                     self.app_start()
+                    continue
                 else:
                     self.combat_status(expected_end=self.combat_expected_end)
-                continue
+                    continue
             if result == 'finish':
                 # Run after finished event story, in order to close GET_ITEMS
                 logger.hr('Event story finish', level=2)
@@ -215,7 +234,9 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
         Returns:
             str: 'finish', 'story', 'unknown'
         """
-        if self.is_event_story_finished():
+        if self.match_template_color(STORY_FINISHED, offset=(20, 20)):
+            return 'finish'
+        if self.appear(REWARD_GOT, offset=(50, 30)):
             return 'finish'
 
         if self.appear_then_click(STORY_FIRST, offset=(20, 20)):
@@ -232,7 +253,7 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
         return 'unknown'
 
     def run(self):
-        event = self.event_name
+        event = self.config.cross_get('Event.Campaign.Event', '')
         if event in [
             # event story is in event minigame
             'event_20260226_cn',
@@ -248,3 +269,8 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
 
         # Scheduler
         pass
+
+
+if __name__ == '__main__':
+    self = EventStoryBase('alas')
+    self.run()

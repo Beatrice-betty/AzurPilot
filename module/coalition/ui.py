@@ -17,7 +17,7 @@ from module.exception import CampaignNameError, RequestHumanTakeover, ScriptErro
 from module.logger import logger
 from module.ocr.models import OCR_MODEL
 from module.ui.assets import BACK_ARROW
-from module.ui.page import get_coalition_page
+from module.ui.page import page_coalition
 from module.ui.switch import Switch
 
 
@@ -90,7 +90,7 @@ class CoalitionUI(Combat):
             bool: 是否在联合出击主界面。
         """
         # 与突袭活动界面判断一致
-        return self.ui_page_appear(get_coalition_page(self.config.Campaign_Event), offset=(20, 20))
+        return self.ui_page_appear(page_coalition, offset=(20, 20))
 
     def ui_additional(self, get_ship=True):
         """导航遇到真理学院编队窗口时，先关闭编队再识别活动页。"""

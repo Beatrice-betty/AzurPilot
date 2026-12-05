@@ -80,6 +80,8 @@ class Page:
                 break
             visited = new
 
+        return len(visited) > 1
+
     @classmethod
     def iter_pages(cls):
         """遍历所有已注册的页面。
@@ -197,21 +199,14 @@ page_sp.link(button=BACK_ARROW, destination=page_campaign)
 page_campaign_menu.link(button=CAMPAIGN_MENU_GOTO_EVENT, destination=page_sp)
 page_campaign.link(button=CAMPAIGN_GOTO_EVENT, destination=page_sp)
 
-# 联动活动
-page_coalition = Page(HORROR_COALITION_CHECK)
-page_coalition.link(button=GOTO_MAIN, destination=page_main)
+# 联动活动（VERITAS）
+# 不同服务器进入 page_coalition 的入口不同，此处仅定义出口链接。
+# 进入 page_coalition 统一使用 module/campaign/campaign_event.py 中的 CampaignEvent.ui_goto_coalition()：
+# - cn/en/jp: VERITAS 与自选复刻并行，从 page_main 的 VERITAS 入口进入
+# - tw: VERITAS 为当期活动，从 page_campaign_menu 进入
+page_coalition = Page(VERITAS_COALITION_CHECK)
+page_coalition.link(button=VERITAS_GOTO_HOME, destination=page_main)
 page_coalition.link(button=BACK_ARROW, destination=page_campaign_menu)
-page_campaign_menu.link(button=CAMPAIGN_MENU_GOTO_EVENT, destination=page_coalition)
-
-page_coalition_veritas = Page(VERITAS_COALITION_CHECK)
-page_coalition_veritas.link(button=VERITAS_GOTO_HOME, destination=page_main)
-page_coalition_veritas.link(button=BACK_ARROW, destination=page_campaign_menu)
-page_campaign_menu.link(button=CAMPAIGN_MENU_GOTO_EVENT, destination=page_coalition_veritas)
-
-
-def get_coalition_page(event):
-    """按当前活动选择页面，避免资源导入顺序影响分服入口。"""
-    return page_coalition_veritas if event == 'coalition_20261124' else page_coalition
 
 
 # 小学院
