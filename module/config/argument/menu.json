@@ -118,6 +118,8 @@
       "IslandOrder",
       "IslandTransport",
       "IslandFreebie",
+      "IslandDailyInteract",
+      "IslandPearlSell",
       "IslandCollect",
       "IslandSeasonTask",
       "IslandBusiness"

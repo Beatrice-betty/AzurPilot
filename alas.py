@@ -2029,6 +2029,14 @@ class AzurLaneAutoScript:
         from module.island.freebie import IslandFreebie
         IslandFreebie(config=self.config, device=self.device).run()
 
+    def island_daily_interact(self):
+        from module.island.daily_interact import IslandDailyInteract
+        IslandDailyInteract(config=self.config, device=self.device).run()
+
+    def island_pearl_sell(self):
+        from module.island.pearl_sell import IslandPearlSell
+        IslandPearlSell(config=self.config, device=self.device).run()
+
     def island_collect(self):
         from module.island.collect import IslandCollect
         IslandCollect(config=self.config, device=self.device).run()

@@ -338,6 +338,14 @@
       "name": "Daily Supply",
       "help": ""
     },
+    "IslandDailyInteract": {
+      "name": "Daily/Weekly Tasks",
+      "help": "Pets the farm cat, handles JUU Express and Business Delivery, and takes weekly photos. The EN server supports petting and photos."
+    },
+    "IslandPearlSell": {
+      "name": "Weekly Pearl Trade",
+      "help": "Starts trading at 01:00 server time on Tuesday. Uses your price limits and checks friends’ islands when needed. Retries unfinished trades at 01:00 the next day."
+    },
     "IslandCollect": {
       "name": "Resource Gathering",
       "help": "Use Gathering in Manage All to collect seasonal specialties, Coal, and Raw Timber.\nAssign available characters with sufficient Stamina for gathering."
@@ -4418,6 +4426,76 @@
       "season_20260806_cn": "Island Planner Season IV - Tales from Autumn"
     }
   },
+  "IslandWalk": {
+    "_info": {
+      "name": "Island walk rules",
+      "help": "Separate steps with commas. up 3000 holds up for 3000 ms, and 1.5s means 1.5 seconds. Use jump to jump and switch to enter Café Manjuu. Invalid rules use the default route."
+    },
+    "AirDrop": {
+      "name": "AirDrop run (visit island)",
+      "help": "Friend island air drop route; the two jumps tap the jump button."
+    },
+    "AirDropRetry": {
+      "name": "AirDrop retry swipes",
+      "help": "(duration only) Extra swipes when the drop is not taken; the direction order is fixed to up → right → down and needs 3 durations. A wrong count falls back to defaults."
+    },
+    "DailyLakeniya": {
+      "name": "Laconia route",
+      "help": "Plantation: Laconia."
+    },
+    "DailyLuxi": {
+      "name": "Lusitania route",
+      "help": "Plantation: Lusitania."
+    },
+    "DailyAobulaien": {
+      "name": "O'Brien route",
+      "help": "Plains: O'Brien."
+    },
+    "DailyQiaoan": {
+      "name": "John route",
+      "help": "Plains: John."
+    },
+    "DailyMorningdewFarm": {
+      "name": "Morningdew farm cat route",
+      "help": "Farm: pet the cat."
+    },
+    "DailyHemo": {
+      "name": "Homeric route",
+      "help": "Farm: Homeric."
+    },
+    "DailyMeili": {
+      "name": "Amerigo route",
+      "help": "Farm: Amerigo."
+    },
+    "DailyAolipike": {
+      "name": "Olympic route",
+      "help": "Farm: Olympic."
+    },
+    "DailyAmoma": {
+      "name": "Am-Mer-Mar route",
+      "help": "Commercial: Am-Mer-Mar."
+    },
+    "DailyPateli": {
+      "name": "Patrick route",
+      "help": "Island Harbor: Patrick (a jump in the middle)."
+    },
+    "DailyBulaimei": {
+      "name": "Bremen route",
+      "help": "The middle `switch` step taps the button that moves you to Café Manjuu and waits until you can act; direction and order are editable."
+    },
+    "DailyLisha": {
+      "name": "Elizabeth route",
+      "help": "Get-Together Island: Elizabeth."
+    },
+    "PearlAssembly": {
+      "name": "Pearl NPC on Get-Together Island",
+      "help": "Pearl NPC on Get-Together Island."
+    },
+    "PearlPort": {
+      "name": "Pearl NPC at port",
+      "help": "Pearl NPC at the port (a jump in the middle)."
+    }
+  },
   "IslandProduction": {
     "_info": {
       "name": "Island Production",
@@ -4466,6 +4544,52 @@
     "Share": {
       "name": "Share Supplies with Friends",
       "help": ""
+    },
+    "VisitOtherIsland": {
+      "name": "Visit other players' islands",
+      "help": "After processing your own supplies, visit other players’ islands to claim shared supplies. Available on CN and EN."
+    },
+    "NextVisitTime": {
+      "name": "Next attempt to claim shared supplies",
+      "help": ""
+    }
+  },
+  "IslandDailyInteract": {
+    "_info": {
+      "name": "Daily/Weekly Tasks",
+      "help": "Pets the farm cat, handles JUU Express and Business Delivery, and takes weekly photos. The EN server supports petting and photos."
+    },
+    "WeeklyPhoto": {
+      "name": "Weekly photo task",
+      "help": "Start and complete the weekly photo tasks from Development Plan.",
+      "True": "Enabled",
+      "False": "Disabled"
+    }
+  },
+  "IslandPearlSell": {
+    "_info": {
+      "name": "Weekly Pearl Trade",
+      "help": "Starts trading at 01:00 server time on Tuesday. Uses your price limits and checks friends’ islands when needed. Retries unfinished trades at 01:00 the next day."
+    },
+    "BuyPrice": {
+      "name": "Max purchase price",
+      "help": "Maximum allowable equivalent price during pearl purchase phase, range 200~1000."
+    },
+    "SellPrice": {
+      "name": "Min selling price",
+      "help": "Minimum required price during pearl selling phase, range 200~1000."
+    },
+    "DailyPriceRefresh": {
+      "name": "Daily 03:00 price refresh",
+      "help": "When enabled, enters the pearl shop at 03:00 daily to refresh price display without performing purchase or sale operations. Enabling this changes the overall task scheduling logic."
+    },
+    "BuyNextRun": {
+      "name": "Purchase next run time",
+      "help": ""
+    },
+    "NextPearlTradeTime": {
+      "name": "Next pearl trade time",
+      "help": "Records the next scheduled pearl trade time. Only price refresh is performed before this time (if enabled)."
     }
   },
   "IslandRestaurant": {
