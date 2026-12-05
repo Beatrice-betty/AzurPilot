@@ -10,6 +10,7 @@ from rich.console import Console
 from deploy import independent
 from module.api.protocol import ApiError
 from module.config.server import to_server
+from module.island.walk import ISLAND_WALK_ROUTES, IslandWalkRequest
 from module.logger import logger
 from module.persistence.database import MissingBusinessDatabase, configured_database, get_database
 from module.persistence.migration import MigrationError
@@ -223,8 +224,13 @@ class RuntimeService:
             data['storageNotice'] = storage_notice
         return data
 
+    def play_island_walk(self, instance: str, route: str) -> dict:
+        if route not in ISLAND_WALK_ROUTES:
+            raise ApiError('INVALID_PARAMS', '未知的岛屿走位规则')
+        return self.start(instance, IslandWalkRequest(route))
+
     @configured_database
-    def start(self, instance: str, task: str = None) -> dict:
+    def start(self, instance: str, task: str | IslandWalkRequest | None = None) -> dict:
         """启动实例的调度器或指定独立任务。
 
         Args:
@@ -242,7 +248,7 @@ class RuntimeService:
             manager = self.manager(instance)
             if manager.alive:
                 raise ApiError('INSTANCE_RUNNING', '实例已在运行，请先停止当前任务')
-            if task:
+            if isinstance(task, str) and task:
                 from module.submodule.utils import get_available_func
                 if task not in get_available_func():
                     raise ApiError('INVALID_PARAMS', '该任务不支持单独运行')

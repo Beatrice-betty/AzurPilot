@@ -17,10 +17,17 @@
 - 解析失败、方向非法或个数为 0 时返回 `None`，调用方回退代码默认值。
 """
 import math
+from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
 WalkStep = Tuple[str, int]
 WalkRoute = Tuple[WalkStep, ...]
+
+
+@dataclass(frozen=True)
+class IslandWalkRequest:
+    route: str
+
 
 # 不需要时长的固定动作：jump=点跳跃按钮，switch=切换到啾咖啡餐厅
 ISLAND_WALK_ACTIONS = ('jump', 'switch')
@@ -41,7 +48,7 @@ ISLAND_WALK_ROUTES: Dict[str, WalkRoute] = {
     'AirDropRetry': (('up', 500), ('right', 500), ('down', 500)),
     'DailyLakeniya': (('up', 2000), ('right', 1800), ('up', 500)),
     'DailyLuxi': (('left', 800), ('up', 5500), ('left', 1000), ('up', 3700)),
-    'DailyAobulaien': (('right', 4600), ('up', 5100), ('right', 1100)),
+    'DailyAobulaien': (('right', 4700), ('up', 4900), ('right', 1100)),
     'DailyQiaoan': (('right', 6000), ('down', 3000), ('right', 2300)),
     'DailyMorningdewFarm': (('left', 500), ('down', 200)),
     'DailyHemo': (('left', 600), ('up', 2000), ('left', 800)),

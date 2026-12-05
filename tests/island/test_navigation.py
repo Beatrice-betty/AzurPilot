@@ -1,8 +1,16 @@
+from contextlib import nullcontext
+from functools import partial
 from unittest.mock import Mock, call
 
+import numpy as np
+
+from module.base import timer
+from module.combat.assets import GET_ITEMS_1
 from module.device.control import Control
+from module.device.device import Device
 from module.exception import RequestHumanTakeover
 from module.island import navigation
+from module.island.assets import ISLAND_CLICK_SAFE_AREA
 from module.island.navigation import IslandNavigation
 from module.island_navigation.assets import (
     AIR_DROP_RUN_AWAY,
@@ -13,7 +21,7 @@ from module.island_navigation.assets import (
     ISLAND_MAP_PORT_FRIEND_CHECK,
 )
 from module.ui.assets import ISLAND_GOTO_ISLAND_MAP
-from module.ui.page import page_island_manage, page_island_map, page_island_visit
+from module.ui.page import page_island_map, page_island_phone, page_island_visit
 
 import pytest
 
@@ -45,7 +53,8 @@ def island():
     main.appear = Mock(side_effect=lambda button, **_: button in main.device.image)
     main.ui_page_appear = Mock(side_effect=lambda page, **_: page in main.device.image)
     main.ui_ensure = Mock()
-    main.handle_island_additional = Mock(return_value=False)
+    main.has_white_band = Mock(return_value=False)
+    main.device.stuck_timeout_override = Mock(side_effect=lambda **_: nullcontext())
 
     def appear_then_click(button, **kwargs):
         if main.appear(button, **kwargs):
@@ -78,6 +87,91 @@ def test_home_map_waits_for_location_and_two_loaded_frames(island, monkeypatch):
     assert island.island_map_goto('port')
     island.ui_ensure.assert_called_once_with(page_island_map)
     assert island.device.click.call_args_list == [call(ISLAND_MAP_PORT), call(ISLAND_MAP_CONFIRM)]
+
+
+@pytest.mark.parametrize('reward_visible', [False, True])
+def test_map_loading_ignores_white_band_but_handles_confirmed_reward(island, monkeypatch, reward_visible):
+    monkeypatch.setattr(navigation, 'Timer', TwoReadingsTimer)
+    island.has_white_band.return_value = True
+    loading = [set()] * 80
+    if reward_visible:
+        loading.append({GET_ITEMS_1})
+    use_frames(island,
+               [{page_island_map, ISLAND_MAP_PORT}, {page_island_map, ISLAND_MAP_PORT_CHECK, ISLAND_MAP_CONFIRM}],
+               loading + [{ISLAND_GOTO_ISLAND_MAP}, {ISLAND_GOTO_ISLAND_MAP}])
+
+    assert island.island_map_goto('port')
+    island.has_white_band.assert_not_called()
+    clicks = [call(ISLAND_MAP_PORT), call(ISLAND_MAP_CONFIRM)]
+    if reward_visible:
+        clicks.append(call(ISLAND_CLICK_SAFE_AREA))
+    assert island.device.click.call_args_list == clicks
+
+
+@pytest.mark.parametrize('arrives', [True, False])
+def test_map_wait_allows_sixty_seconds_of_static_loading(island, monkeypatch, arrives):
+    now = 100.0
+    confirmed_at = None
+    loading = np.full((16, 16, 3), 255, dtype=np.uint8)
+    landed = np.zeros_like(loading)
+    monkeypatch.setattr(timer, 'time', lambda: now)
+    device = island.device
+    device.stuck_timer = timer.Timer(60, count=60).start()
+    device.stuck_timer_long = timer.Timer(195, count=195).start()
+    device._stuck_image_timer = timer.Timer(30)
+    device._prev_fingerprint = None
+    device.detect_record = set()
+    device.stuck_timeout_override = partial(Device.stuck_timeout_override, device)
+    device.stuck_record_clear = partial(Device.stuck_record_clear, device)
+
+    def click(button):
+        nonlocal confirmed_at
+        if button is ISLAND_MAP_CONFIRM:
+            confirmed_at = now
+        device.stuck_record_clear()
+
+    def screenshot():
+        nonlocal now
+        now += 0.25
+        Device.stuck_record_check(device)
+        if confirmed_at is None:
+            visible = {page_island_map, ISLAND_MAP_PORT, ISLAND_MAP_PORT_CHECK, ISLAND_MAP_CONFIRM}
+        elif arrives and now >= confirmed_at + 60:
+            visible = {ISLAND_GOTO_ISLAND_MAP}
+        else:
+            visible = set()
+        device.image = landed if ISLAND_GOTO_ISLAND_MAP in visible else loading
+        Device._check_image_stuck(device)
+        device.image = visible
+
+    device.click.side_effect = click
+    device.screenshot.side_effect = screenshot
+    island.has_white_band.return_value = True
+
+    assert island.island_map_goto('port') is arrives
+    assert device.click.call_args_list == [call(ISLAND_MAP_PORT), call(ISLAND_MAP_CONFIRM)]
+    assert device._stuck_image_timer.limit == 30
+    assert device.stuck_timer.limit == 60
+    if arrives:
+        assert 61 < now - confirmed_at < 65
+        assert Device.stuck_record_check(device) is False
+    else:
+        assert 65 < now - confirmed_at < 66
+
+
+def test_white_band_reward_clicks_are_throttled(island, monkeypatch):
+    now = 100.0
+    monkeypatch.setattr(timer, 'time', lambda: now)
+    island.has_white_band.return_value = True
+
+    assert island.handle_island_get_items()
+    for step in range(1, 10):
+        now = 100.0 + step * 0.2
+        assert not island.handle_island_get_items()
+    now = 102.01
+    assert island.handle_island_get_items()
+
+    assert island.device.click.call_args_list == [call(ISLAND_CLICK_SAFE_AREA)] * 2
 
 
 def test_friend_map_uses_friend_location_and_scene_confirmation(island, monkeypatch):
@@ -119,9 +213,9 @@ def test_exit_checks_return_to_visit_list(island):
     island.device.click.assert_called_once_with(AIR_DROP_RUN_AWAY)
 
 
-def test_visit_page_is_linked_to_upstream_management():
-    assert page_island_visit in page_island_manage.links
-    assert page_island_manage in page_island_visit.links
+def test_visit_page_is_linked_to_the_island_phone():
+    assert page_island_visit in page_island_phone.links
+    assert page_island_phone in page_island_visit.links
 
 
 def test_switch_failure_stops_remaining_delivery_walk(island):

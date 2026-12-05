@@ -869,7 +869,7 @@ class GeneratedConfig:
     IslandWalk_AirDropRetry = 'up 500, right 500, down 500'
     IslandWalk_DailyLakeniya = 'up 2000, right 1800, up 500'
     IslandWalk_DailyLuxi = 'left 800, up 5500, left 1000, up 3700'
-    IslandWalk_DailyAobulaien = 'right 4600, up 5100, right 1100'
+    IslandWalk_DailyAobulaien = 'right 4700, up 4900, right 1100'
     IslandWalk_DailyQiaoan = 'right 6000, down 3000, right 2300'
     IslandWalk_DailyMorningdewFarm = 'left 500, down 200'
     IslandWalk_DailyHemo = 'left 600, up 2000, left 800'

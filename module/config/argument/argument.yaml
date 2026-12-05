@@ -1740,7 +1740,7 @@ IslandWalk:
   AirDropRetry: 'up 500, right 500, down 500'
   DailyLakeniya: 'up 2000, right 1800, up 500'
   DailyLuxi: 'left 800, up 5500, left 1000, up 3700'
-  DailyAobulaien: 'right 4600, up 5100, right 1100'
+  DailyAobulaien: 'right 4700, up 4900, right 1100'
   DailyQiaoan: 'right 6000, down 3000, right 2300'
   DailyMorningdewFarm: 'left 500, down 200'
   DailyHemo: 'left 600, up 2000, left 800'

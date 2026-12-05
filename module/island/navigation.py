@@ -33,6 +33,10 @@ from module.ui.page import page_island_manage, page_island_map, page_island_visi
 from module.ui_white.assets import BACK_ARROW_WHITE
 
 
+# A slow map load can take 60 seconds before the arrival controls appear.
+ISLAND_TRAVEL_TIMEOUT = 65
+ISLAND_TRAVEL_STUCK_TIMEOUT = ISLAND_TRAVEL_TIMEOUT + 5
+
 MAP_DESTINATIONS = {
     'assembly': ((ISLAND_MAP_ASSEMBLY,), ISLAND_MAP_ASSEMBLY_CHECK),
     'farm': ((ISLAND_MAP_FARM,), ISLAND_MAP_FARM_CHECK),
@@ -62,6 +66,16 @@ class IslandNavigation(IslandUI):
             AIR_DROP_RUN_AWAY, offset=(20, 20)
         )
 
+    def _handle_travel_popup(self):
+        # The white map transition can look like the fallback reward band.
+        if not self.handle_island_get_items(allow_white_band=False):
+            self.handle_island_level_up()
+
+    def _travel_stuck_timeout(self):
+        return self.device.stuck_timeout_override(
+            image_stuck=ISLAND_TRAVEL_STUCK_TIMEOUT, short_wait=ISLAND_TRAVEL_STUCK_TIMEOUT,
+        )
+
     def check_visit_friend_island(self, visit_button):
         """Open a friend island and wait for its controls to stabilize.
 
@@ -72,18 +86,20 @@ class IslandNavigation(IslandUI):
         if not self.is_in_friend_island():
             self.device.click(visit_button)
         loaded = Timer(1, count=2)
-        for _ in self.loop(timeout=30, skip_first=False):
-            if self.is_in_friend_island():
-                # The controls can flash briefly between the two loading screens.
-                if loaded.start().reached():
-                    self._visiting_friend = True
-                    return True
-                continue
-            loaded.clear()
-            if self.appear(CANT_ACCESS, offset=(20, 20)):
-                logger.info('好友岛屿当前无法拜访')
-                return False
-            self.handle_island_additional()
+        with self._travel_stuck_timeout():
+            for _ in self.loop(timeout=Timer(ISLAND_TRAVEL_TIMEOUT), skip_first=False):
+                if self.is_in_friend_island():
+                    # The controls can flash briefly between the two loading screens.
+                    if loaded.start().reached():
+                        self._visiting_friend = True
+                        self.device.stuck_record_clear()
+                        return True
+                    continue
+                loaded.clear()
+                if self.appear(CANT_ACCESS, offset=(20, 20)):
+                    logger.info('好友岛屿当前无法拜访')
+                    return False
+                self._handle_travel_popup()
         logger.warning('拜访好友岛屿超时')
         return False
 
@@ -94,19 +110,21 @@ class IslandNavigation(IslandUI):
             in: Friend island scene or map
             out: page_island, page_island_visit, or page_island_manage
         """
-        for _ in self.loop(timeout=30, skip_first=False):
-            if self.is_in_friend_island():
-                self.appear_then_click(AIR_DROP_RUN_AWAY, offset=(20, 20), interval=3)
-                continue
-            if self.ui_page_appear(page_island_map):
-                self.appear_then_click(BACK_ARROW_WHITE, offset=(20, 20), interval=3)
-                continue
-            if self.appear(ISLAND_GOTO_ISLAND_MAP, offset=(20, 20)) or self.ui_page_appear(
-                page_island_visit
-            ) or self.ui_page_appear(page_island_manage):
-                self._visiting_friend = False
-                return True
-            self.handle_island_additional()
+        with self._travel_stuck_timeout():
+            for _ in self.loop(timeout=Timer(ISLAND_TRAVEL_TIMEOUT), skip_first=False):
+                if self.is_in_friend_island():
+                    self.appear_then_click(AIR_DROP_RUN_AWAY, offset=(20, 20), interval=3)
+                    continue
+                if self.ui_page_appear(page_island_map):
+                    self.appear_then_click(BACK_ARROW_WHITE, offset=(20, 20), interval=3)
+                    continue
+                if self.appear(ISLAND_GOTO_ISLAND_MAP, offset=(20, 20)) or self.ui_page_appear(
+                    page_island_visit
+                ) or self.ui_page_appear(page_island_manage):
+                    self._visiting_friend = False
+                    self.device.stuck_record_clear()
+                    return True
+                self._handle_travel_popup()
         logger.warning('退出好友岛屿超时')
         return False
 
@@ -151,22 +169,24 @@ class IslandNavigation(IslandUI):
 
         retry = Timer(10).start()
         loaded = Timer(1, count=2)
-        for _ in self.loop(timeout=45, skip_first=False):
-            if self.ui_page_appear(page_island_map):
-                if not retry.reached() and self.appear(location_check, offset=(20, 20)):
-                    self.appear_then_click(ISLAND_MAP_CONFIRM, interval=2)
+        with self._travel_stuck_timeout():
+            for _ in self.loop(timeout=Timer(ISLAND_TRAVEL_TIMEOUT), skip_first=False):
+                if self.ui_page_appear(page_island_map):
+                    if not retry.reached() and self.appear(location_check, offset=(20, 20)):
+                        self.appear_then_click(ISLAND_MAP_CONFIRM, interval=2)
+                    loaded.clear()
+                    continue
+                arrived = self.is_in_friend_island() if visiting else self.appear(
+                    ISLAND_GOTO_ISLAND_MAP, offset=(20, 20)
+                )
+                if arrived:
+                    if loaded.start().reached():
+                        self.device.stuck_record_clear()
+                        logger.attr('岛屿地图目的地', destination)
+                        return True
+                    continue
                 loaded.clear()
-                continue
-            arrived = self.is_in_friend_island() if visiting else self.appear(
-                ISLAND_GOTO_ISLAND_MAP, offset=(20, 20)
-            )
-            if arrived:
-                if loaded.start().reached():
-                    logger.attr('岛屿地图目的地', destination)
-                    return True
-                continue
-            loaded.clear()
-            self.handle_island_additional()
+                self._handle_travel_popup()
         logger.warning(f'到达岛屿地图目的地超时: {destination}')
         return False
 
