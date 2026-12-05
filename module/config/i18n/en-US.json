@@ -7585,7 +7585,7 @@
     },
     "RestartIntervalHours": {
       "name": "How often to restart (hours)",
-      "help": "How many hours between emulator restarts."
+      "help": "How many hours between emulator restarts. Decimals are converted to minutes (e.g. 0.5 = 30 min, 1.1 = 66 min)."
     },
     "DeepRestartAfterFailures": {
       "name": "Deep restart after N failures",
