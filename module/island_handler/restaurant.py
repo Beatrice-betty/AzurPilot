@@ -138,6 +138,10 @@ class RestaurantItemGrid(ItemGrid):
             self.amount_ocr = Digit([], lang='cnocr', threshold=160, name='Amount_ocr')
         self.load_template_folder('./assets/island/restaurant')
 
+    def _ocr_amounts(self, images, *, trim):
+        # Use LME's direct batch OCR for restaurant stock.
+        return self.amount_ocr.ocr(images, direct_ocr=True)
+
     @staticmethod
     def predict_tag(image):
         color = cv2.mean(np.array(image))[:3]

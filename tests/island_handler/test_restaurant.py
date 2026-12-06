@@ -1,10 +1,13 @@
 """Restaurant recognition goldens, sell-plan reporting, and item formatting."""
+from pathlib import Path
 from types import SimpleNamespace
 
 import cv2
 import numpy as np
 import pytest
 
+import module.config.server as server
+from module.base.utils import load_image
 from module.island.utils import item_name
 from module.island_handler.assets import (
     ISLAND_RESTAURANT_SCROLL_BOTTOM,
@@ -12,6 +15,25 @@ from module.island_handler.assets import (
 )
 from module.island_handler.restaurant import IslandRestaurant, restaurant_item_log_text
 from module.testing.screenshot import image
+
+
+def test_scan_cn_restaurant_stock_from_game_frame(monkeypatch):
+    monkeypatch.setattr(server, 'server', 'cn')
+    fixture = Path(__file__).resolve().parents[1] / 'fixtures/island_restaurant/cn_koi_menu.png'
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    frame[203:417, 575:1050] = load_image(str(fixture))
+    restaurant = object.__new__(IslandRestaurant)
+    restaurant.config = SimpleNamespace(SHOP_EXTRACT_TEMPLATE=False)
+    restaurant.device = SimpleNamespace(image=frame)
+    restaurant._restaurant_offset_x = 0
+    restaurant.loop = lambda **kwargs: iter([frame])
+
+    items = restaurant.scan_all_items()
+
+    assert [(item.id, item.amount) for item in items] == [
+        (3013, 27), (3120, 17), (3101, 14), (3102, 14), (3014, 7),
+        (3011, 141), (3114, 11), (3012, 21), (4051, 15),
+    ]
 
 
 def menu_endpoint_frames(original):
