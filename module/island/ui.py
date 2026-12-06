@@ -231,13 +231,26 @@ class IslandUI(UI):
 
         distance = abs(dy)
         hold = 0.55
-        if self.device.config.Emulator_ControlMethod in ('ADB', 'Hermit'):
+        method = self.device.config.Emulator_ControlMethod
+        android_touch = method == 'azurpilot_android'
+        if method in ('ADB', 'Hermit'):
             # These backends release before tapping the endpoint to stop the scroll.
             hold, distance = 0, adb_distance
+        elif android_touch:
+            # The built-in Android touch bridge needs extra overlap to avoid skipping rows.
+            distance = min(distance, pitch * 1.5)
         # Leave a quarter row of travel for rounding and motion after release.
         distance = int(min(distance, available - pitch / 4))
         vector = (0, -distance if dy < 0 else distance)
         start, end = random_rectangle_vector(vector, box=box, padding=0)
+        if android_touch:
+            # The bridge's normal swipe releases immediately. Hold the final point until the list settles.
+            with self.device.live_drag(name) as drag:
+                drag.down(start)
+                for point in np.linspace(start, end, num=5, dtype=int)[1:]:
+                    drag.move(point)
+                self.device.sleep(hold)
+            return
         self.device.drag(start, end, point_random=(0, 0, 0, 0), shake=(0, 0), shake_random=(0, 0, 0, 0),
                          hold_duration=hold, name=name)
 
