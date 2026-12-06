@@ -26,12 +26,7 @@ from PIL import Image
 # 【在此处填写要处理的图片路径和目标区域坐标】
 # 格式: ("图片路径（相对项目根目录）", (x1, y1, x2, y2))
 # ============================================================
-TASKS = [
-    # ("./assets/cn/island_daily_order/TEMPLATE_CHEESE.png", (905,335,950,380)),
-    # ("./assets/cn/island_daily_order/TEMPLATE_TOFU.png", (905,255,950,300)),
-    ("./assets/cn/island_pearl_sell/ISLAND_PEARL_TRADE_SELL_CONFIRM.png",      (887, 552,  955, 587)),
-    ("./assets/cn/island_pearl_sell/ISLAND_PEARL_TRADE_BUY_CONFIRM.png",      (887, 552,  955, 587)),
-]
+TASKS = []
 
 
 def process_button_image(img_path, area):

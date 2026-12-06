@@ -791,6 +791,12 @@ class ItemGrid:
                 return area
         return self.amount_area
 
+    def _ocr_amounts(self, images, *, trim):
+        return self.amount_ocr.ocr_batch_with_validation(
+            images, item_names=[item.name for item in self.items], direct_ocr=True, trim=trim,
+            amount_max=self.amount_max, amount_default_max=self.amount_default_max,
+        )
+
     def predict(self, image, name=True, amount=True, cost=False, price=False, tag=False, amount_trim=True):
         """预测截图中所有物品的属性。
 
@@ -818,11 +824,7 @@ class ItemGrid:
                     item._name, item.source_template_id = resolver(item.image, item.name)
         if amount:
             amount_images = [item.crop(self.amount_area_for(item.name)) for item in self.items]
-            item_names = [item.name for item in self.items]
-            amount_list = self.amount_ocr.ocr_batch_with_validation(
-                amount_images, item_names=item_names, direct_ocr=True, trim=amount_trim,
-                amount_max=self.amount_max, amount_default_max=self.amount_default_max
-            )
+            amount_list = self._ocr_amounts(amount_images, trim=amount_trim)
             for item, a in zip(self.items, amount_list):
                 item.amount = a
         if cost:

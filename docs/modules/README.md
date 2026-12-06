@@ -60,7 +60,7 @@
 | [game/research.md](game/research.md) | 科研系统 |
 | [game/shop.md](game/shop.md) | 商店系统 |
 | [game/retire-equipment.md](game/retire-equipment.md) | 退役与装备管理 |
-| [game/island.md](game/island.md) | 岛屿季度玩法 |
+| [../../module/island/README.md](../../module/island/README.md) | 岛屿系统（上游 LME 架构，含季度清单） |
 | [game/secretary.md](game/secretary.md) | 秘书舰轮换 |
 | [game/game-settings.md](game/game-settings.md) | 游戏设置与 PlayerPrefs |
 

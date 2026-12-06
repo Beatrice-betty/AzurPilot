@@ -113,23 +113,16 @@
     "menu": "collapse",
     "page": "setting",
     "tasks": [
-      "IslandPlan",
-      "IslandBusiness",
-      "IslandFarm",
-      "IslandRancher",
-      "IslandMineForest",
-      "IslandRestaurant",
-      "IslandTeahouse",
-      "IslandGrill",
-      "IslandJuuEatery",
-      "IslandJuuCoffee",
-      "IslandManufacture",
-      "IslandDailyGather",
-      "IslandAirDrop",
-      "IslandCargoPreparation",
-      "IslandDailyOrder",
+      "IslandGeneral",
+      "IslandProduction",
+      "IslandOrder",
+      "IslandTransport",
+      "IslandFreebie",
       "IslandDailyInteract",
-      "IslandPearlSell"
+      "IslandPearlSell",
+      "IslandCollect",
+      "IslandSeasonTask",
+      "IslandBusiness"
     ]
   },
   "FleetManagement": {

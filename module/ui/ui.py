@@ -335,6 +335,7 @@ class UI(InfoHandler):
         logger.hr(f"UI 导航到 {destination}")
         # 导航超时计时器：长时间无法识别页面时触发恢复
         nav_timeout = Timer(30, count=60).start()
+        island_page_detected = False
         while 1:
             GOTO_MAIN.clear_offset()
             if skip_first_screenshot:
@@ -345,11 +346,13 @@ class UI(InfoHandler):
             # 到达目标页面
             if self.ui_page_appear(page=destination, offset=offset):
                 logger.info(f'[UI] 到达页面: {destination}')
+                self.ui_current = destination
                 break
             # 主界面新旧主题互为等价：目标为任一主界面时，
             # 检测到另一主题也视为到达
             if destination in (page_main, page_main_white) and self.is_in_main():
                 logger.info(f'[UI] 到达页面: {destination}')
+                self.ui_current = destination
                 break
 
             # 其他页面：按 A* 路径点击导航
@@ -358,6 +361,8 @@ class UI(InfoHandler):
                 if page.parent is None or page.check_button is None:
                     continue
                 if self.appear(page.check_button, offset=offset, interval=5):
+                    self.ui_current = page
+                    island_page_detected = page.is_island() or page.parent.is_island()
                     logger.info(f'[UI] 页面切换: {page} -> {page.parent}')
                     button = page.links[page.parent]
                     self.device.click(button)
@@ -369,7 +374,7 @@ class UI(InfoHandler):
                 continue
 
             # 处理额外弹窗
-            if self.ui_additional(get_ship=get_ship):
+            if self.ui_additional(get_ship=get_ship and not island_page_detected):
                 nav_timeout.reset()
                 continue
 
@@ -561,7 +566,7 @@ class UI(InfoHandler):
         """
         # 离开岛屿时 ui_current 要等到下一帧识别后才更新，期间仍需处理主界面弹窗。
         # 岛屿管理页的邮箱按钮与 GET_SHIP 检测区域重叠，因此只跳过这一项。
-        is_island_page = bool(getattr(self, 'ui_current', None) and 'island' in self.ui_current.name)
+        is_island_page = bool(getattr(self, 'ui_current', None) and self.ui_current.is_island())
 
         # 大舰队弹窗
         if self.handle_guild_popup_cancel():

@@ -29,7 +29,7 @@
       "help": ""
     },
     "Island": {
-      "name": "Island Plan",
+      "name": "Island Planner",
       "help": ""
     },
     "FleetManagement": {
@@ -318,73 +318,45 @@
       "name": "OpSi Simulator Alpha",
       "help": "Uses the Monte Carlo algorithm to estimate the outcome of continuing corrosion cycles for a period of time in the current state. This feature does not affect AzurPilot's normal operation.\nModel parameters are taken from AzurPilot configuration and statistics. Please ensure that OpSi settings such as Smart Scheduling are correctly configured.\nCurrently in beta; results may not have much reference value.\nThe model for the shady dealer selling Action Points lacks sufficient evidence. Specifically, it assumes that the dealer's 6 types of AP boxes follow a hypergeometric distribution X~H(6,6,28).\nRegarding \"crashes\": here, a crash means that during the entire simulation, AP drops below the AP reserve threshold set in Smart Scheduling at least once. If it falls below that threshold, the simulator will stop corrosion cycles and wait for AP to recover naturally."
     },
-    "IslandPlan": {
-      "name": "Global Config",
-      "help": "Global settings of the island: season and every walk route. Running this task walks each route ticked in \"Island walk rules\" once on the island so you can check whether the character reaches the target; afterwards (or when nothing is ticked) the task is postponed to the next day."
-    },
-    "IslandBusiness": {
-      "name": "Business Module",
-      "help": "Auto-manage 5 shops: Fish Restaurant, Polar Bear Drinks, Squid Grill, Juu Eatery, Juu Coffee.\nIncludes automated operations such as selecting characters, selecting meals, and starting business."
-    },
-    "IslandFarm": {
-      "name": "Farmland",
+    "IslandGeneral": {
+      "name": "Island Settings",
       "help": ""
     },
-    "IslandRancher": {
-      "name": "Ranch",
+    "IslandProduction": {
+      "name": "Island Production",
+      "help": "Configure restaurant grades and staff under Store Management, then configure and run Tools > Island Production Planner. Run Island Production after the planner has generated a plan.\nTutorial: https://github.com/LmeSzinc/AzurLaneAutoScript/wiki/Island-Planner-Auto-Farming-&-Configure"
+    },
+    "IslandOrder": {
+      "name": "Island Request",
       "help": ""
     },
-    "IslandMineForest": {
-      "name": "Mine & Forest",
-      "help": ""
+    "IslandTransport": {
+      "name": "Transport Job",
+      "help": "Claim rewards from completed Transport Jobs, then complete the jobs with the best value for the production plan, replacing them with better jobs from the list when appropriate.\nJob values come from the production plan; run Tools > Island Production Planner first."
     },
-    "IslandRestaurant": {
-      "name": "Fish Restaurant",
-      "help": ""
-    },
-    "IslandTeahouse": {
-      "name": "Polar Bear Drinks",
-      "help": ""
-    },
-    "IslandGrill": {
-      "name": "Squid Grill",
-      "help": "Meals are produced in order from 1 to 8. The production target is the \"Meal X amount\" option; the next item runs only after the previous one is fully met, and later items do not affect the completion of earlier ones at runtime."
-    },
-    "IslandJuuEatery": {
-      "name": "Juu Eatery",
-      "help": "Meals are produced in order from 1 to 8. The production target is the \"Meal X amount\" option; the next item runs only after the previous one is fully met, and later items do not affect the completion of earlier ones at runtime."
-    },
-    "IslandJuuCoffee": {
-      "name": "Juu Coffee",
-      "help": "Meals are produced in order from 1 to 8. The production target is the \"Meal X amount\" option; the next item runs only after the previous one is fully met, and later items do not affect the completion of earlier ones at runtime."
-    },
-    "IslandManufacture": {
-      "name": "Manufacturing",
-      "help": ""
-    },
-    "IslandDailyGather": {
-      "name": "Daily Gathering",
-      "help": "Gather resources from the management interface gathering tab with simulated UI clicks. Runs at 03:10 and 18:00. Flow: choose gathering target → toggle the switch → assign characters → depart."
-    },
-    "IslandAirDrop": {
+    "IslandFreebie": {
       "name": "Daily Supply",
-      "help": "Island movement only supports the minitouch / MaaTouch / uiautomator2 / azurpilot_android control methods. Collects your own island's daily airdrop and can visit other players' islands for supplies."
-    },
-    "IslandCargoPreparation": {
-      "name": "Cargo Preparation",
-      "help": "Auto-manage island cargo commissions: collect finished cargo rewards, avoid blacklisted cargo such as milk, enter the change page to confirm the first commission selected by default, and load cargo that can be submitted."
-    },
-    "IslandDailyOrder": {
-      "name": "Daily Order",
-      "help": "Enter the daily order interface from the island phone page, automatically detect order types (Urgent/Challenge/Easy), deliver or reject based on item conditions. \"Standard\" type orders are not supported."
+      "help": ""
     },
     "IslandDailyInteract": {
       "name": "Daily/Weekly Tasks",
-      "help": "Island movement only supports the minitouch / MaaTouch / uiautomator2 / azurpilot_android control methods. Handles island petting, JUU Express, Business Delivery, and weekly photo tasks. Enable after related button assets are generated."
+      "help": "Pets the farm cat, handles JUU Express and Business Delivery, and takes weekly photos. The EN server supports petting and photos."
     },
     "IslandPearlSell": {
       "name": "Weekly Pearl Trade",
-      "help": "Island movement only supports the minitouch / MaaTouch / uiautomator2 / azurpilot_android control methods. Process pearls automatically every Tuesday at 01:00: first purchase this week's pearls, then sell the pearls you own. Make sure you have enough coins to buy 200x220 pearls, the minimum required to buy out this week's pearls in one go, otherwise errors may occur."
+      "help": "Starts trading at 01:00 server time on Tuesday. Uses your price limits and checks friends’ islands when needed. Retries unfinished trades at 01:00 the next day."
+    },
+    "IslandCollect": {
+      "name": "Resource Gathering",
+      "help": "Use Gathering in Manage All to collect seasonal specialties, Coal, and Raw Timber.\nAssign available characters with sufficient Stamina for gathering."
+    },
+    "IslandSeasonTask": {
+      "name": "Development Plan",
+      "help": ""
+    },
+    "IslandBusiness": {
+      "name": "Store Management",
+      "help": ""
     },
     "FleetInfo": {
       "name": "Fleet Information",
@@ -448,7 +420,7 @@
     },
     "IslandProductionPlanner": {
       "name": "Island Production Planner",
-      "help": "Island Production Planner ported from ALAS: scans island technology and uses linear programming to work out a daily production and sales plan (most season PT while keeping daily island coin income at or above a minimum). It writes the plan into each shop's kitchen list, business products, idle cooking and farm crop targets. The island tasks still do the actual work."
+      "help": "Use linear programming to optimize the island production plan from your settings and generate the configuration for Island Production."
     }
   },
   "Scheduler": {
@@ -955,26 +927,6 @@
       "name": "UI Wait",
       "help": "Wait and retry pacing of UI interactions. Relax for slow devices or emulators on cloud phones."
     },
-    "IslandMapConfirmWait": {
-      "name": "Island map confirm wait (seconds)",
-      "help": "Budget for the confirm button to appear in the island map popup.\nDefault 3."
-    },
-    "IslandMapDestinationWait": {
-      "name": "Island destination load limit (seconds)",
-      "help": "Upper limit waiting for the scene to load when jumping from the island map; relax on slow devices.\nDefault 45."
-    },
-    "IslandMapConfirmRetryWait": {
-      "name": "Destination confirm re-click interval (seconds)",
-      "help": "Minimum interval before re-clicking the destination confirm popup, preventing repeated clicks on the same button from tripping the click guard.\nDefault 10."
-    },
-    "IslandCharacterConfirmRetryWait": {
-      "name": "Character confirm re-click interval (seconds)",
-      "help": "Minimum interval between re-clicks of the character confirm button; must exceed the cloud-phone page transition, otherwise the same slot on the next page gets clicked.\nDefault 3."
-    },
-    "IslandEntryRetryWait": {
-      "name": "Island entry click interval (seconds)",
-      "help": "Minimum interval between clicks of the island management entry button while the scene transitions.\nDefault 3."
-    },
     "PqInteractButtonTimeout": {
       "name": "Interact button wait (seconds)",
       "help": "Timeout waiting for the interact button in private quarters; it never appears when daily stamina is exhausted.\nDefault 24."
@@ -1056,148 +1008,6 @@
     "ConflictRetryMinutes": {
       "name": "Task conflict retry interval (min)",
       "help": "When the commission end time cannot be read, postpone the conflicting task by this many minutes.\nDefault 15."
-    }
-  },
-  "IslandWalk": {
-    "_info": {
-      "name": "Island walk rules",
-      "help": "Each route is a rule string: `up 3000` holds up for 3000 ms (plain integers are milliseconds, 3.0 or 1.5s are seconds); `jump` only taps the jump button once, `switch` moves to Café Manjuu (the middle step of the Bremen route), separated by commas. Every control method walks with these rules; empty rules or unknown directions/durations fall back to the built-in defaults. Tick the \"verify\" checkbox to run that route once in the Global Config task and check whether the character reaches the target; the task is postponed to the next day afterwards (or when nothing is ticked)."
-    },
-    "AirDrop": {
-      "name": "AirDrop run (visit island)",
-      "help": "Friend island air drop route; the two jumps tap the jump button."
-    },
-    "AirDropEnable": {
-      "name": "AirDrop run (visit island): verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "AirDropRetry": {
-      "name": "AirDrop retry swipes",
-      "help": "(duration only) Extra swipes when the drop is not taken; the direction order is fixed to up → right → down and needs 3 durations. A wrong count falls back to defaults."
-    },
-    "AirDropRetryEnable": {
-      "name": "AirDrop retry swipes: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "AirDropSelf": {
-      "name": "Own island air drop step",
-      "help": "Step down after taking the drop on your own island."
-    },
-    "AirDropSelfEnable": {
-      "name": "Own island air drop step: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyLakeniya": {
-      "name": "Laconia route",
-      "help": "Plantation: Laconia."
-    },
-    "DailyLakeniyaEnable": {
-      "name": "Lakeniya route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyLuxi": {
-      "name": "Lusitania route",
-      "help": "Plantation: Lusitania."
-    },
-    "DailyLuxiEnable": {
-      "name": "Luxi route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyAobulaien": {
-      "name": "O'Brien route",
-      "help": "Plains: O'Brien."
-    },
-    "DailyAobulaienEnable": {
-      "name": "OBrien route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyQiaoan": {
-      "name": "John route",
-      "help": "Plains: John."
-    },
-    "DailyQiaoanEnable": {
-      "name": "Joan route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyMorningdewFarm": {
-      "name": "Morningdew farm cat route",
-      "help": "Farm: pet the cat."
-    },
-    "DailyMorningdewFarmEnable": {
-      "name": "Morningdew farm cat route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyHemo": {
-      "name": "Homeric route",
-      "help": "Farm: Homeric."
-    },
-    "DailyHemoEnable": {
-      "name": "Hemo route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyMeili": {
-      "name": "Amerigo route",
-      "help": "Farm: Amerigo."
-    },
-    "DailyMeiliEnable": {
-      "name": "Meili route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyAolipike": {
-      "name": "Olympic route",
-      "help": "Farm: Olympic."
-    },
-    "DailyAolipikeEnable": {
-      "name": "Aolipike route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyAmoma": {
-      "name": "Am-Mer-Mar route",
-      "help": "Commercial: Am-Mer-Mar."
-    },
-    "DailyAmomaEnable": {
-      "name": "Amoma route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyPateli": {
-      "name": "Patrick route",
-      "help": "Island Harbor: Patrick (a jump in the middle)."
-    },
-    "DailyPateliEnable": {
-      "name": "Pateli route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyBulaimei": {
-      "name": "Bremen route",
-      "help": "The middle `switch` step taps the button that moves you to Café Manjuu and waits until you can act; direction and order are editable."
-    },
-    "DailyBulaimeiEnable": {
-      "name": "Bremen route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "DailyLisha": {
-      "name": "Elizabeth route",
-      "help": "Get-Together Island: Elizabeth."
-    },
-    "DailyLishaEnable": {
-      "name": "Lisha route: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "PearlAssembly": {
-      "name": "Pearl NPC on Get-Together Island",
-      "help": "Pearl NPC on Get-Together Island."
-    },
-    "PearlAssemblyEnable": {
-      "name": "Pearl NPC on assembly island: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
-    },
-    "PearlPort": {
-      "name": "Pearl NPC at port",
-      "help": "Pearl NPC at the port (a jump in the middle)."
-    },
-    "PearlPortEnable": {
-      "name": "Pearl NPC at port: verify",
-      "help": "When ticked, the Global Config task walks this route once so you can check whether the character reaches the target."
     }
   },
   "DailySummary": {
@@ -4605,1582 +4415,157 @@
       "help": "Keep running until current AP drops below this value."
     }
   },
-  "IslandPlan": {
+  "IslandGeneral": {
     "_info": {
-      "name": "Global config",
-      "help": "Global settings of the island plan: the season decides which seasonal items the tasks use; \"Island walk rules\" lets you customize each walk route (applies to every control method), and ticking a verify checkbox makes the Global Config task run it once to check the landing spot."
+      "name": "Island Settings",
+      "help": ""
     },
     "Season": {
-      "name": "Current season",
-      "help": "Some items are season-limited. Adjust according to the current season.\nSpring: Cold Mixed Bamboo Shoots and Asparagus, Shrimp and Asparagus Stir-Fry, Winter Jasmine Tea, Fresh Pineapple Juice, Asparagus, Pineapple, Dried Shepherd's Purse, Spring Bouquet.\nSummer: Amaranth Onigiri, Tomato and Egg Stir-Fry, Watermelon Juice, Cucumber Juice, Tomato, Cucumber, Jasmine Essential Oil, Summery Bouquet.\nAutumn: Dried Persimmon, Matsutake and Chicken Soup, Carrot and Pear Juice, Chrysanthemum Tea, Yoizuki Pear, Kaki Persimmon, Peanut Oil, Autumn Bouquet.\nWinter: Shiitake Mushroom Chicken Stew, Green Jujube Porridge, Water Chestnut Cakes, Satsuma Mandarin Daifuku, Satsuma Mandarin, Green Jujube, Plum-Scented Sachet, Brumal Bouquet.",
-      "spring": "Spring",
-      "summer": "Summer",
-      "autumn": "Autumn",
-      "winter": "Winter"
+      "name": "Development Season",
+      "help": "The latest development season for your server is selected automatically. All island tasks and the production planner share this setting.",
+      "season_20261105_cn": "Island Planner Season V – Winter Wanderlust",
+      "season_20251106_cn": "Development Season I - Lets Get Started!",
+      "season_20260205_cn": "Development Season II - Spring Merrymaking",
+      "season_20260507_cn": "Development Season Ⅲ – Summer Sojourn",
+      "season_20260806_cn": "Island Planner Season IV - Tales from Autumn"
     }
   },
-  "IslandDirectProduction": {
+  "IslandWalk": {
     "_info": {
-      "name": "Production mode",
-      "help": "By default, production fills stock shortages."
+      "name": "Island walk rules",
+      "help": "Separate steps with commas. up 3000 holds up for 3000 ms, and 1.5s means 1.5 seconds. Use jump to jump and switch to enter Café Manjuu. Invalid rules use the default route."
     },
-    "Enable": {
-      "name": "Enable direct production",
-      "help": "Skip finished-stock scans while checking seeds, fry, feed, and available ingredients. Positive stock targets enable products, and dish quantities cap production for the run. Business uses the configured seasonal fallback when the seasonal item is unavailable on the sales screen. Direct production can build up excess inventory."
+    "AirDrop": {
+      "name": "AirDrop run (visit island)",
+      "help": "Friend island air drop route; the two jumps tap the jump button."
     },
-    "Cursors": {
-      "name": "Rotation history",
-      "help": "Records the last product attempted."
+    "AirDropRetry": {
+      "name": "AirDrop retry swipes",
+      "help": "(duration only) Extra swipes when the drop is not taken; the direction order is fixed to up → right → down and needs 3 durations. A wrong count falls back to defaults."
+    },
+    "DailyLakeniya": {
+      "name": "Laconia route",
+      "help": "Plantation: Laconia."
+    },
+    "DailyLuxi": {
+      "name": "Lusitania route",
+      "help": "Plantation: Lusitania."
+    },
+    "DailyAobulaien": {
+      "name": "O'Brien route",
+      "help": "Plains: O'Brien."
+    },
+    "DailyQiaoan": {
+      "name": "John route",
+      "help": "Plains: John."
+    },
+    "DailyMorningdewFarm": {
+      "name": "Morningdew farm cat route",
+      "help": "Farm: pet the cat."
+    },
+    "DailyHemo": {
+      "name": "Homeric route",
+      "help": "Farm: Homeric."
+    },
+    "DailyMeili": {
+      "name": "Amerigo route",
+      "help": "Farm: Amerigo."
+    },
+    "DailyAolipike": {
+      "name": "Olympic route",
+      "help": "Farm: Olympic."
+    },
+    "DailyAmoma": {
+      "name": "Am-Mer-Mar route",
+      "help": "Commercial: Am-Mer-Mar."
+    },
+    "DailyPateli": {
+      "name": "Patrick route",
+      "help": "Island Harbor: Patrick (a jump in the middle)."
+    },
+    "DailyBulaimei": {
+      "name": "Bremen route",
+      "help": "The middle `switch` step taps the button that moves you to Café Manjuu and waits until you can act; direction and order are editable."
+    },
+    "DailyLisha": {
+      "name": "Elizabeth route",
+      "help": "Get-Together Island: Elizabeth."
+    },
+    "PearlAssembly": {
+      "name": "Pearl NPC on Get-Together Island",
+      "help": "Pearl NPC on Get-Together Island."
+    },
+    "PearlPort": {
+      "name": "Pearl NPC at port",
+      "help": "Pearl NPC at the port (a jump in the middle)."
     }
   },
-  "IslandFarm": {
+  "IslandProduction": {
     "_info": {
-      "name": "Farmland",
+      "name": "Island Production",
       "help": ""
     },
-    "Positions": {
-      "name": "Farmland positions",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
+    "HardFloorItems": {
+      "name": "Hard Floor Items",
+      "help": "User-defined dead stock reserved for manual use\nProtected from recipes, restaurants, and normal orders\nNot used as an LP production constraint\nExample format:\n(item name on the current server): (quantity)"
     },
-    "WorkerFilter": {
-      "name": "Farm worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
+    "DailyBufferItems": {
+      "name": "Daily Buffer Items",
+      "help": "Planner-generated width of the expected stock range above the floors\nRecipe production targets hard floor plus restaurant menu reserve (derived from saved menus, capped to capacity) plus daily buffer\nGenerated automatically by the island production planner in Tools"
     },
-    "MinFarm": {
-      "name": "Crop stock threshold",
-      "help": "Recommended 660 or above."
+    "ManualBufferItems": {
+      "name": "Manual Buffer Items",
+      "help": "User-maintained supplement to Daily Buffer Items, never overwritten by the production planner\nKeeps a consumable stock band above the floors for items the LP plan leaves unbuffered, e.g. so regular orders can be served\nMerged with Daily Buffer Items by taking the larger value per item\nFormat example:\n(item name on current server): (amount)"
     },
-    "CropTargets": {
-      "name": "Per-crop restock targets",
-      "help": "One \"crop: target stock\" per line, e.g.\ncorn: 200\nwheat: 80\nA listed crop is replanted when its stock drops below its own target; crops not listed use \"Crop stock threshold\". A target of 0 means never replant that crop. Leave empty to use \"Crop stock threshold\" for every crop. The crop furthest below its target is planted first.\nCrops: wheat, corn, rice, chinese_cabbage, potato, soybean, pasture, coffee_bean\nThe Island Production Planner rewrites this setting when it runs."
+    "IdleAccumulatingItems": {
+      "name": "Idle Accumulating Items",
+      "help": "Items that may accumulate when production is idle and ingredients are sufficient\nThe value is the expected daily accumulation rate used for idle recipe priority\nThis can be automatically generated by Island Production Planner in Tools."
     },
-    "DefaultCrop": {
-      "name": "Default crop",
-      "help": "The crop spare posts plant once every crop has reached its target (number of posts is the next setting). The Island Production Planner rewrites it from the spare-time output it plans for season points.",
-      "wheat": "Wheat",
-      "corn": "Corn",
-      "rice": "Rice",
-      "chinese_cabbage": "Napa Cabbage",
-      "potato": "Potato",
-      "soybean": "Soy Beans",
-      "pasture": "Grass",
-      "coffee_bean": "Coffee Beans"
+    "SkipBufferSurplus": {
+      "name": "Skip Buffer-Surplus Production",
+      "help": "Skip buffer-surplus eligibility checks and proceed directly to idle-accumulating production. When disabled, buffer-surplus is tried first; idle accumulation is still used if that attempt fails."
     },
-    "PlantPotatoes": {
-      "name": "Plant wheat",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
+    "UseWorkerjuuByDefault": {
+      "name": "Use Workerjuu by default",
+      "help": "Enabled: use Workerjuu.\nDisabled: first try characters whose skills are exclusive to this workplace, then those whose skills are restricted to several workplaces including this one, then characters without place-specific production skills. Characters with place-specific skills are only used where those skills apply. Within each group, choose free characters with at least 100 current Stamina by Working Efficiency, highest first. Use Workerjuu if none qualifies.\nAlways reserve named restaurant staff. Also reserve Hood, Unicorn, Shimakaze, Javelin, Yat Sen, Fei Yuen, Taihou, and Argus for restaurants when their Stamina cap reaches 150; below that cap they remain eligible for production."
     }
   },
-  "IslandOrchard": {
+  "IslandOrder": {
     "_info": {
-      "name": "Orchard",
-      "help": "The depot only recognizes two rows. Please clean up regularly."
+      "name": "Island Request",
+      "help": "Regular Requests normally preserve manual Hard Floor Items and restaurant menu reserves.\nUrgent and seasonal requests may use all stock. During the last two hours before the daily server reset, Regular Requests may also use these reserves."
     },
-    "Positions": {
-      "name": "Orchard positions",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "WorkerFilter": {
-      "name": "Orchard worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "MinOrchard": {
-      "name": "Fruit stock threshold",
-      "help": ""
-    },
-    "CropTargets": {
-      "name": "Per-crop restock targets",
-      "help": "One \"crop: target stock\" per line, e.g.\napple: 150\nrubber: 0\nA listed crop is replanted when its stock drops below its own target; crops not listed use \"Fruit stock threshold\". A target of 0 means never replant that crop. Leave empty to use \"Fruit stock threshold\" for every crop. The crop furthest below its target is planted first.\nCrops: apple, citrus, banana, mango, lemon, avocado, rubber, pear, persimmon, sugar_tangerine, green_jujube\nAutumn Pear and Persimmon use 4x1 planting and consume 4 seeds per dispatch; Sugar Tangerine and Green Jujube use normal 4x4 planting and consume at least 16 seeds per dispatch.\nThe Island Production Planner rewrites this setting when it runs."
-    },
-    "IgnoreAvocado": {
-      "name": "Ignore avocado",
-      "help": ""
-    },
-    "DefaultCrop": {
-      "name": "Default crop",
-      "help": "The crop spare posts plant once every crop has reached its target (number of posts is the next setting). The Island Production Planner rewrites it from the spare-time output it plans for season points.",
-      "apple": "Apple",
-      "citrus": "Citrus Fruit",
-      "banana": "Banana",
-      "mango": "Mango",
-      "lemon": "Lemon",
-      "avocado": "Avocado",
-      "rubber": "Rubber",
-      "pear": "Yoizuki Pear",
-      "persimmon": "Kaki Persimmon",
-      "sugar_tangerine": "Satsuma Mandarin",
-      "green_jujube": "Green Jujube"
-    },
-    "PlantRubber": {
-      "name": "Plant rubber",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "AmagiChanRubber": {
-      "name": "Amagi-chan plants rubber",
-      "help": ""
+    "StuckSeasonOrderId": {
+      "name": "Unfulfilled Season Request ID",
+      "help": "0 means no stuck request\nUsually do not need to modify it"
     }
   },
-  "IslandNursery": {
-    "_info": {
-      "name": "Nursery",
-      "help": ""
-    },
-    "Positions": {
-      "name": "Nursery positions",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "WorkerFilter": {
-      "name": "Nursery worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "MinNursery": {
-      "name": "Nursery crop stock threshold",
-      "help": ""
-    },
-    "CropTargets": {
-      "name": "Per-crop restock targets",
-      "help": "One \"crop: target stock\" per line, e.g.\nstrawberry: 120\ntea: 60\nA listed crop is replanted when its stock drops below its own target; crops not listed use \"Nursery crop stock threshold\". A target of 0 means never replant that crop. Leave empty to use \"Nursery crop stock threshold\" for every crop. The crop furthest below its target is planted first.\nCrops: carrot, onion, flax, strawberry, cotton, tea, lavender, pineapple, asparagus\nThe Island Production Planner rewrites this setting when it runs."
-    },
-    "IgnorePineapple": {
-      "name": "Ignore pineapple",
-      "help": ""
-    },
-    "DefaultCrop": {
-      "name": "Default crop",
-      "help": "The crop spare posts plant once every crop has reached its target (number of posts is the next setting). The Island Production Planner rewrites it from the spare-time output it plans for season points.",
-      "carrot": "Carrot",
-      "onion": "Onion",
-      "flax": "Flax",
-      "strawberry": "Strawberries",
-      "cotton": "Cotton",
-      "tea": "Tea Leaves",
-      "lavender": "Lavender",
-      "pineapple": "Pineapple",
-      "asparagus": "Asparagus"
-    },
-    "PlantLavender": {
-      "name": "Plant lavender",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    }
-  },
-  "IslandRancher": {
-    "_info": {
-      "name": "Ranch",
-      "help": ""
-    },
-    "MinChicken": {
-      "name": "Chicken stock threshold",
-      "help": ""
-    },
-    "ChickenFilter": {
-      "name": "Chicken worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "MinPork": {
-      "name": "Pork stock threshold",
-      "help": ""
-    },
-    "PigFilter": {
-      "name": "Pig worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "Milk": {
-      "name": "Raise cattle",
-      "help": ""
-    },
-    "RancherFilter": {
-      "name": "Character filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "Wool": {
-      "name": "Raise sheep",
-      "help": ""
-    },
-    "WoolWorkerFilter": {
-      "name": "Sheep worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    }
-  },
-  "IslandFishery": {
-    "_info": {
-      "name": "Fishery",
-      "help": "Supports 7 types of seafood: Bass, Yellowfin Tuna, Shell, Shrimp, Crab, Squid, Sea Cucumber.\nDefault: raise Yellowfin Tuna."
-    },
-    "Positions": {
-      "name": "Fishery positions",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3"
-    },
-    "MinShell": {
-      "name": "Shell stock threshold",
-      "help": ""
-    },
-    "MinCatfish": {
-      "name": "Catfish stock threshold",
-      "help": ""
-    },
-    "MinKoiCarp": {
-      "name": "Koi carp stock threshold",
-      "help": ""
-    },
-    "MinCommonCarp": {
-      "name": "Common carp stock threshold",
-      "help": ""
-    },
-    "MinShrimp": {
-      "name": "Shrimp stock threshold",
-      "help": ""
-    },
-    "MinCrayfish": {
-      "name": "Crayfish stock threshold",
-      "help": ""
-    },
-    "MinBass": {
-      "name": "Bass stock threshold",
-      "help": ""
-    },
-    "MinCrab": {
-      "name": "Crab stock threshold",
-      "help": ""
-    },
-    "MinSquid": {
-      "name": "Squid stock threshold",
-      "help": ""
-    },
-    "MinMackerel": {
-      "name": "Mackerel stock threshold",
-      "help": ""
-    },
-    "MinTuna": {
-      "name": "Tuna stock threshold",
-      "help": ""
-    },
-    "MinSalmon": {
-      "name": "Salmon stock threshold",
-      "help": ""
-    },
-    "MinRedSeaBream": {
-      "name": "Red sea bream stock threshold",
-      "help": ""
-    },
-    "MinYellowfinTuna": {
-      "name": "Yellowfin tuna stock threshold",
-      "help": ""
-    },
-    "MinSeaCucumber": {
-      "name": "Sea cucumber stock threshold",
-      "help": ""
-    },
-    "MinFreshwaterFishMeat": {
-      "name": "Minimum Freshwater Fish Meat",
-      "help": "After the fishery run, if you own less Freshwater Fish Meat than this, fish are exchanged in the island shop (\"Process Fish Meat\") up to this amount, using the highest-yield fish first. 0 = no exchange. The Island Production Planner rewrites it from cargo and dish needs."
-    },
-    "MinSaltwaterFishMeat": {
-      "name": "Minimum Saltwater Fish Meat",
-      "help": "Same for Saltwater Fish Meat (e.g. one Yellowfin Tuna gives 18). 0 = no exchange."
-    },
-    "PlantYellowfinTuna": {
-      "name": "Default fish posts",
-      "help": "Number of spare fishery posts that raise the default fish once every minimum is met.",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3"
-    },
-    "DefaultFish": {
-      "name": "Default fish",
-      "help": "What spare fishery posts raise once every fish has reached its minimum (number of posts is the previous setting). The Island Production Planner picks an unlocked fish.",
-      "shell": "Shellfish",
-      "catfish": "Catfish",
-      "koi_carp": "Koi Carp",
-      "common_carp": "Common Carp",
-      "shrimp": "Freshwater Shrimp",
-      "crayfish": "Crayfish",
-      "bass": "Sea Bass",
-      "crab": "Crab",
-      "squid": "Squid",
-      "mackerel": "Mackerel",
-      "tuna": "Tuna",
-      "salmon": "Salmon",
-      "red_sea_bream": "Red Sea Bream",
-      "yellowfin_tuna": "Yellowfin Tuna",
-      "sea_cucumber": "Sea Cucumber"
-    },
-    "RancherFilter": {
-      "name": "Character filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    }
-  },
-  "IslandMine": {
-    "_info": {
-      "name": "Mine",
-      "help": ""
-    },
-    "Positions": {
-      "name": "Assign X miner positions",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "MineSilver": {
-      "name": "Default ore posts",
-      "help": "Number of spare mine posts that produce the default ore; the rest stay idle.",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "DefaultOre": {
-      "name": "Default ore",
-      "help": "What spare mine posts produce once every ore has reached its minimum (number of posts is the previous setting).",
-      "Copper": "Copper Ore",
-      "Aluminium": "Bauxite Ore",
-      "Iron": "Iron Ore",
-      "Sulphur": "Sulfur",
-      "Silver": "Silver Ore"
-    },
-    "WorkerFilter": {
-      "name": "Mine worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "MinCopper": {
-      "name": "Copper ore min stock",
-      "help": "Mine positions only produce when copper ore in warehouse falls below this value."
-    },
-    "MinAluminium": {
-      "name": "Aluminium ore min stock",
-      "help": "Mine positions only produce when aluminium ore in warehouse falls below this value."
-    },
-    "MinIron": {
-      "name": "Iron ore min stock",
-      "help": "Mine positions only produce when iron ore in warehouse falls below this value."
-    },
-    "MinSulphur": {
-      "name": "Sulphur min stock",
-      "help": "Mine positions only produce when sulphur in warehouse falls below this value."
-    },
-    "MinSilver": {
-      "name": "Silver ore min stock",
-      "help": "Mine positions only produce when silver ore in warehouse falls below this value."
-    }
-  },
-  "IslandForest": {
-    "_info": {
-      "name": "Forest",
-      "help": ""
-    },
-    "Positions": {
-      "name": "Assign X lumberjack positions",
-      "help": "",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "CutElegant": {
-      "name": "Default wood posts",
-      "help": "Number of spare forest posts that produce the default wood; the rest stay idle.",
-      "0": "0",
-      "1": "1",
-      "2": "2",
-      "3": "3",
-      "4": "4"
-    },
-    "DefaultWood": {
-      "name": "Default wood",
-      "help": "What spare forest posts produce once every wood has reached its minimum (number of posts is the previous setting).",
-      "Practical": "Workable Wood",
-      "Selected": "Premium Wood",
-      "Elegant": "Elegant Wood",
-      "Raw": "Raw Timber"
-    },
-    "WorkerFilter": {
-      "name": "Forest worker filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "MinElegant": {
-      "name": "Elegant wood min stock",
-      "help": "Forest positions only produce when elegant wood in warehouse falls below this value."
-    },
-    "MinPractical": {
-      "name": "Practical wood min stock",
-      "help": "Forest positions only produce when practical wood in warehouse falls below this value."
-    },
-    "MinSelected": {
-      "name": "Selected wood min stock",
-      "help": "Forest positions only produce when selected wood in warehouse falls below this value."
-    },
-    "MinRaw": {
-      "name": "Minimum Raw Timber stock",
-      "help": "Restock Raw Timber below this value. In direct mode, a positive value includes Raw Timber in the rotation."
-    }
-  },
-  "IslandDailyGather": {
-    "_info": {
-      "name": "Daily gathering",
-      "help": "Gather resources from the management interface gathering tab. Runs at 03:10 and 18:00. Flow: select targets, toggle switches, assign characters, and depart."
-    },
-    "WorkerFilter": {
-      "name": "Gathering worker filter",
-      "help": "Connect with >. Up to 3 characters, mapped to gathering slots 1-3.\nConnect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nDaily gathering cannot use WorkerJuu; it will be ignored if entered.\nOnly recognizes the first two rows in default order. If the specified character is unavailable, that slot falls back to the existing gathering logic."
-    }
-  },
-  "IslandRestaurant": {
-    "_info": {
-      "name": "Golden Koi Restaurant",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime.\nSeasonal meals in Meal 1-8 switch by slot: spring uses Cold Mixed Bamboo Shoots and Asparagus / Shrimp and Asparagus Stir-Fry, summer uses Amaranth Onigiri / Tomato and Egg Stir-Fry, autumn uses Dried Persimmon / Matsutake and Chicken Soup, and winter uses Shiitake Mushroom Chicken Stew / Green Jujube Porridge."
-    },
-    "PostNumber": {
-      "name": "Assign X chef positions",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "Chef filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "DoubleBambooShoots": {
-      "name": "Prioritize seasonal dish",
-      "help": "When enabled, produce the current restaurant high-priority seasonal dish and click its fixed slot: Cold Mixed Bamboo Shoots and Asparagus (spring), Amaranth Onigiri (summer), and Shiitake Mushroom Chicken Stew (winter) use slot 1; Matsutake and Chicken Soup (autumn) uses slot 2."
-    },
-    "Meal1": {
-      "name": "Meal 1",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Vegetable Salad",
-      "tofu_meat": "Tofu with Minced Meat",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Mixed Bamboo Shoots and Asparagus",
-      "asparagus_shrimp": "Shrimp and Asparagus Stir-Fry",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha's Temptation",
-      "onion_fish": "Steamed Fish with Onions",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Dried Persimmon",
-      "shiitake_chicken_soup": "Shiitake Mushroom Chicken Stew",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber1": {
-      "name": "Produce meal 1 to X servings",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "Meal 2",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber2": {
-      "name": "Produce meal 2 to X servings",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "Meal 3",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber3": {
-      "name": "Produce meal 3 to X servings",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "Meal 4",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber4": {
-      "name": "Produce meal 4 to X servings",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "Meal 5",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber5": {
-      "name": "Produce meal 5 to X servings",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "Meal 6",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber6": {
-      "name": "Produce meal 6 to X servings",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "Meal 7",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber7": {
-      "name": "Produce meal 7 to X servings",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "Meal 8",
-      "help": "",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "MealNumber8": {
-      "name": "Produce meal 8 to X servings",
-      "help": ""
-    }
-  },
-  "IslandRestaurantNextTask": {
-    "_info": {
-      "name": "Backup tasks",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "Permanent meal",
-      "help": "Produce permanent meals after all above are completed.",
-      "None": "None",
-      "tofu": "Tofu",
-      "omurice": "Omurice",
-      "cabbage_tofu": "Cabbage Tofu Soup",
-      "salad": "Garden Salad",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "asparagus_shrimp": "Asparagus Shrimp",
-      "fish_chip": "Fish & Chips",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "onion_fish": "Steamed Onion Fish",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    }
-  },
-  "IslandTeahouse": {
-    "_info": {
-      "name": "Polar Bear Drinks",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime.\nHoney drinks support automatic production; make sure honey stock is sufficient.\nSpring Flower Tea and Fresh Pineapple Juice in meals will automatically switch to corresponding seasonal meals based on the current season."
-    },
-    "PostNumber": {
-      "name": "Assign X bartender positions",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "Chef filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "Seasonal": {
-      "name": "Prioritize seasonal drink",
-      "help": "When enabled, produce the current Teahouse seasonal drink before base drinks. Spring uses Winter Jasmine Tea, summer uses Watermelon Juice, autumn uses Chrysanthemum Tea; winter has no extra teahouse seasonal drink."
-    },
-    "Meal1": {
-      "name": "Meal 1",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana and Mango Juice",
-      "honey_lemon": "Honey and Lemon Water",
-      "strawberry_lemon": "Strawberry Lemon Drink",
-      "strawberry_honey": "Strawberry Honey Frappé",
-      "floral_fruity": "Floral and Fruity",
-      "fruit_paradise": "Colorful Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Winter Jasmine Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot and Pear Juice"
-    },
-    "MealNumber1": {
-      "name": "Produce meal 1 to X servings",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "Meal 2",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber2": {
-      "name": "Produce meal 2 to X servings",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "Meal 3",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber3": {
-      "name": "Produce meal 3 to X servings",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "Meal 4",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber4": {
-      "name": "Produce meal 4 to X servings",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "Meal 5",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber5": {
-      "name": "Produce meal 5 to X servings",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "Meal 6",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber6": {
-      "name": "Produce meal 6 to X servings",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "Meal 7",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber7": {
-      "name": "Produce meal 7 to X servings",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "Meal 8",
-      "help": "",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "MealNumber8": {
-      "name": "Produce meal 8 to X servings",
-      "help": ""
-    }
-  },
-  "IslandTeahouseNextTask": {
-    "_info": {
-      "name": "Backup tasks",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "Permanent meal",
-      "help": "Produce permanent meals after all above are completed.",
-      "None": "None",
-      "apple_juice": "Apple Juice",
-      "banana_mango": "Banana Mango Juice",
-      "honey_lemon": "Honey Lemon Water",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "spring_flower_tea": "Spring Flower Tea",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    }
-  },
-  "IslandGrill": {
-    "_info": {
-      "name": "Fin-'n'-Feather Grill",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime."
-    },
-    "PostNumber": {
-      "name": "Assign X grill chef positions",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "Chef filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "Meal1": {
-      "name": "Meal 1",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber1": {
-      "name": "Produce meal 1 to X servings",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "Meal 2",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber2": {
-      "name": "Produce meal 2 to X servings",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "Meal 3",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber3": {
-      "name": "Produce meal 3 to X servings",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "Meal 4",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber4": {
-      "name": "Produce meal 4 to X servings",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "Meal 5",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber5": {
-      "name": "Produce meal 5 to X servings",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "Meal 6",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber6": {
-      "name": "Produce meal 6 to X servings",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "Meal 7",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber7": {
-      "name": "Produce meal 7 to X servings",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "Meal 8",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "MealNumber8": {
-      "name": "Produce meal 8 to X servings",
-      "help": ""
-    }
-  },
-  "IslandGrillNextTask": {
-    "_info": {
-      "name": "Backup tasks",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "Permanent meal",
-      "help": "Produce permanent meals after all above are completed.",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "chicken_potato": "Chicken Potato Platter",
-      "carrot_omelette": "Carrot Omelette",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    }
-  },
-  "IslandJuuEatery": {
-    "_info": {
-      "name": "Manjuu Eatery",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime. In winter, slot 1 enables Water Chestnut Cakes and slot 2 enables Satsuma Mandarin Daifuku."
-    },
-    "PostNumber": {
-      "name": "Assign X cook positions",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "Chef filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "Meal1": {
-      "name": "Meal 1",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Sticky Rice with Mango",
-      "succulently_sweet": "Succulently Sweet",
-      "berry_orange": "Berry and Orange Dessert",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Paella",
-      "water_chestnut_cake": "Water Chestnut Cakes",
-      "sugar_tangerine_daifuku": "Satsuma Mandarin Daifuku"
-    },
-    "MealNumber1": {
-      "name": "Produce meal 1 to X servings",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "Meal 2",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber2": {
-      "name": "Produce meal 2 to X servings",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "Meal 3",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber3": {
-      "name": "Produce meal 3 to X servings",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "Meal 4",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber4": {
-      "name": "Produce meal 4 to X servings",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "Meal 5",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber5": {
-      "name": "Produce meal 5 to X servings",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "Meal 6",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber6": {
-      "name": "Produce meal 6 to X servings",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "Meal 7",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber7": {
-      "name": "Produce meal 7 to X servings",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "Meal 8",
-      "help": "",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "MealNumber8": {
-      "name": "Produce meal 8 to X servings",
-      "help": ""
-    }
-  },
-  "IslandJuuEateryNextTask": {
-    "_info": {
-      "name": "Backup tasks",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "Permanent meal",
-      "help": "Produce permanent meals after all above are completed.",
-      "None": "None",
-      "apple_pie": "Apple Pie",
-      "corn_cup": "Corn Cup",
-      "orange_pie": "Orange Pie",
-      "banana_crepe": "Banana Crepe",
-      "orchard_duo": "Orchard Duo",
-      "rice_mango": "Mango Sticky Rice",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    }
-  },
-  "IslandJuuCoffee": {
-    "_info": {
-      "name": "Café Manjuu",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime."
-    },
-    "PostNumber": {
-      "name": "Assign X barista positions",
-      "help": "",
-      "1": "1",
-      "2": "2"
-    },
-    "ChefFilter": {
-      "name": "Chef filter",
-      "help": "Connect with >, e.g. ChaoHo > NewJersey > Amagi_chan\nSaratoga > Akashi > Tashkent > YingSwei\nLeMalin > Unicorn > Shimakaze > Cheshire\nChenHai > WilliamDPorter\nHelena > Friedrich > Atago\nYixian > August > Eugen > Hood > Javelin > Laffey > Explorer > Navigator > OceanCrosser > FeiYun > Takao > Anchorage > Belfast > ChangFeng > Mogador > RoyalFortune > DaVinci > Taihou > Nagato > Agir > HwahJah > Argus > Ognevoy\nOnly recognizes the first two rows in default order. If the specified character is unavailable, falls back to WorkerJuu."
-    },
-    "Friedrich": {
-      "name": "Friedrich",
-      "help": "Cheese only recognizes characters in the first two rows, otherwise defaults to Juu. The Wake-up Call specifically requires Friedrich; if she is not in the first two rows, it will not be produced."
-    },
-    "Meal1": {
-      "name": "Meal 1",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milkshake",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber1": {
-      "name": "Produce meal 1 to X servings",
-      "help": ""
-    },
-    "Meal2": {
-      "name": "Meal 2",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber2": {
-      "name": "Produce meal 2 to X servings",
-      "help": ""
-    },
-    "Meal3": {
-      "name": "Meal 3",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber3": {
-      "name": "Produce meal 3 to X servings",
-      "help": ""
-    },
-    "Meal4": {
-      "name": "Meal 4",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber4": {
-      "name": "Produce meal 4 to X servings",
-      "help": ""
-    },
-    "Meal5": {
-      "name": "Meal 5",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber5": {
-      "name": "Produce meal 5 to X servings",
-      "help": ""
-    },
-    "Meal6": {
-      "name": "Meal 6",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber6": {
-      "name": "Produce meal 6 to X servings",
-      "help": ""
-    },
-    "Meal7": {
-      "name": "Meal 7",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber7": {
-      "name": "Produce meal 7 to X servings",
-      "help": ""
-    },
-    "Meal8": {
-      "name": "Meal 8",
-      "help": "",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "MealNumber8": {
-      "name": "Produce meal 8 to X servings",
-      "help": ""
-    }
-  },
-  "IslandJuuCoffeeNextTask": {
-    "_info": {
-      "name": "Backup tasks",
-      "help": ""
-    },
-    "AwayCook": {
-      "name": "Permanent meal",
-      "help": "Produce permanent meals after all above are completed.",
-      "None": "None",
-      "iced_coffee": "Iced Coffee",
-      "omelette": "Omelette",
-      "cheese": "Cheese",
-      "latte": "Latte",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milkshake",
-      "morning_light": "Morning Light Energy Combo",
-      "wake_up_call": "The Wake-Up Call",
-      "fruity_fruitier": "Fruity & Fruitier"
-    }
-  },
-  "WoodProcessing": {
-    "_info": {
-      "name": "Lumber Processing",
-      "help": "Only crafts filing cabinets."
-    },
-    "Positions": {
-      "name": "Position count",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "Production order",
-      "help": "Products to make, in order, separated by \">\" (e.g. \"paper > notebook\"); the next one is tried when materials run short. Empty: the built-in rule. The Island Production Planner writes it. Products: file_cabinet, paper, notebook, chair_desk"
-    }
-  },
-  "ElectronicProcessing": {
-    "_info": {
-      "name": "Electronic Processing",
-      "help": "Only crafts filter cartridges."
-    },
-    "Positions": {
-      "name": "Position count",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "Production order",
-      "help": "Products to make, in order, separated by \">\" (e.g. \"paper > notebook\"); the next one is tried when materials run short. Empty: the built-in rule. The Island Production Planner writes it. Products: filter_element, ink_cartridge, battery"
-    }
-  },
-  "Industrial": {
-    "_info": {
-      "name": "Industrial Processing",
-      "help": "Starts making cutlery when nails exceed 20. Manual operation needed if not unlocked."
-    },
-    "Positions": {
-      "name": "Position count",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "Production order",
-      "help": "Products to make, in order, separated by \">\" (e.g. \"paper > notebook\"); the next one is tried when materials run short. Empty: the built-in rule. The Island Production Planner writes it. Products: iron_nail, cutlery, charcoal_brush, cable, chemicals, gunpowder"
-    }
-  },
-  "Handmade": {
-    "_info": {
-      "name": "Handcraft",
-      "help": "Starts making footwear when leather exceeds 10. Manual operation needed if not unlocked."
-    },
-    "Positions": {
-      "name": "Position count",
-      "help": "",
-      "0": "0",
-      "1": "1",
-      "2": "2"
-    },
-    "Products": {
-      "name": "Production order",
-      "help": "Products to make, in order, separated by \">\" (e.g. \"paper > notebook\"); the next one is tried when materials run short. Empty: the built-in rule. The Island Production Planner writes it. Products: leather, boot, peanut_oil, cloth, rope, shepherd_purse, summer_bouquet, plum_blossom_sachet, winter_bouquet"
-    }
-  },
-  "IslandAirDrop": {
+  "IslandFreebie": {
     "_info": {
       "name": "Daily Supply",
-      "help": "Island movement only supports the minitouch / MaaTouch / uiautomator2 / azurpilot_android control methods. Collects your own island's daily airdrop and can visit other players' islands for supplies."
+      "help": ""
     },
-    "LastSteal": {
-      "name": "Last run time",
+    "Share": {
+      "name": "Share Supplies with Friends",
       "help": ""
     },
     "VisitOtherIsland": {
       "name": "Visit other players' islands",
-      "help": "When disabled, only collect air drops on your own island and no longer visit other players' islands."
-    }
-  },
-  "IslandDailyOrder": {
-    "_info": {
-      "name": "Daily Orders",
-      "help": "Enter the daily order interface from the island phone page, automatically detect order types (Urgent/Challenge/Easy, Normal orders are not currently supported and likely won't be), deliver or reject based on item conditions.\n\nDaily Orders is still in testing. If you encounter issues with daily orders or urgent commissions being unable to deliver, please report with screenshots (ensure screenshots are 1280x720 in-game screenshots)."
+      "help": "After processing your own supplies, visit other players’ islands to claim shared supplies. Available on CN and EN."
     },
-    "RejectCount": {
-      "name": "Current reject count",
-      "help": "Current cumulative order reject count. Auto-resets to 0 daily at 0:00. Can be manually modified."
-    },
-    "RejectFilter": {
-      "name": "Reject item filter",
-      "help": "Set items to reject. Supports Cheese and Tofu, separated by >. E.g. \"Cheese > Tofu\" means reject when Cheese or Tofu is detected."
-    },
-    "UrgentDetectRefreshTime": {
-      "name": "Urgent commission detect refresh time",
-      "help": "Cooldown time for urgent commission detection. Skips urgent commission detection before this time. Format: YYYY-MM-DD HH:mm:ss"
+    "NextVisitTime": {
+      "name": "Next attempt to claim shared supplies",
+      "help": ""
     }
   },
   "IslandDailyInteract": {
     "_info": {
       "name": "Daily/Weekly Tasks",
-      "help": "Island movement only supports the minitouch / MaaTouch / uiautomator2 / azurpilot_android control methods. Controls island daily and weekly interactions, including Morningdew Farm petting, JUU Express, Business Delivery, and weekly photo tasks in Development Plan."
+      "help": "Pets the farm cat, handles JUU Express and Business Delivery, and takes weekly photos. The EN server supports petting and photos."
     },
     "WeeklyPhoto": {
       "name": "Weekly photo task",
-      "help": "Start the weekly photo task from Development Plan, loop through three camera and idle selections, until the task icon disappears.",
+      "help": "Start and complete the weekly photo tasks from Development Plan.",
       "True": "Enabled",
       "False": "Disabled"
     }
@@ -6188,7 +4573,7 @@
   "IslandPearlSell": {
     "_info": {
       "name": "Weekly Pearl Trade",
-      "help": "Island movement only supports the minitouch / MaaTouch / uiautomator2 / azurpilot_android control methods. Every Tuesday at 01:00, automatically handle pearls: first purchase this week's pearls at the highest purchase price, then sell existing pearls at the lowest selling price. Other incomplete processes will be delayed to 01:00 the next day for retry. Make sure you have enough coins to purchase 200x220 units, which is the minimum requirement to buy out all pearls for the week, otherwise errors may occur."
+      "help": "Starts trading at 01:00 server time on Tuesday. Uses your price limits and checks friends’ islands when needed. Retries unfinished trades at 01:00 the next day."
     },
     "BuyPrice": {
       "name": "Max purchase price",
@@ -6198,923 +4583,179 @@
       "name": "Min selling price",
       "help": "Minimum required price during pearl selling phase, range 200~1000."
     },
-    "BuyNextRun": {
-      "name": "Purchase next run time",
-      "help": ""
-    },
     "DailyPriceRefresh": {
       "name": "Daily 03:00 price refresh",
       "help": "When enabled, enters the pearl shop at 03:00 daily to refresh price display without performing purchase or sale operations. Enabling this changes the overall task scheduling logic."
+    },
+    "BuyNextRun": {
+      "name": "Purchase next run time",
+      "help": ""
     },
     "NextPearlTradeTime": {
       "name": "Next pearl trade time",
       "help": "Records the next scheduled pearl trade time. Only price refresh is performed before this time (if enabled)."
     }
   },
-  "IslandCargoPreparation": {
+  "IslandRestaurant": {
     "_info": {
-      "name": "Cargo Preparation",
-      "help": "Automatically manage island cargo commission collection, replacement, and loading processes."
-    },
-    "Blacklist": {
-      "name": "Cargo blacklist",
-      "help": "Replace commission when blacklisted cargo is detected. Currently only supports Milk."
-    }
-  },
-  "IslandBusiness": {
-    "_info": {
-      "name": "Business",
-      "help": "Manage island shop business operations, supporting batch running, seasonal product replacement, and boosted product replacement"
-    },
-    "BatchEnabled": {
-      "name": "Enable batch",
-      "help": "Split 5 shops into 2 batches to avoid staff conflicts",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "Batch1Shops": {
-      "name": "Batch 1 shops",
-      "help": "Select shops for the first batch",
-      "1": "Golden Koi Restaurant",
-      "2": "Polar Bear Teahouse",
-      "3": "Manjuu Eatery",
-      "4": "Fin-'n'-Feather Grill",
-      "5": "Café Manjuu"
-    },
-    "Batch2Shops": {
-      "name": "Batch 2 shops",
-      "help": "Select shops for the second batch",
-      "1": "Golden Koi Restaurant",
-      "2": "Polar Bear Teahouse",
-      "3": "Manjuu Eatery",
-      "4": "Fin-'n'-Feather Grill",
-      "5": "Café Manjuu"
-    },
-    "SeasonalReplaceEnabled": {
-      "name": "Seasonal replace",
-      "help": "Auto-replace seasonal products when stock is low",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "SeasonalThreshold": {
-      "name": "Replace seasonal items when below X",
-      "help": "Replace seasonal product when stock is below this number"
-    }
-  },
-  "IslandBusinessShop1": {
-    "_info": {
-      "name": "Golden Koi Restaurant",
+      "name": "Store Management",
       "help": ""
     },
-    "Char1": {
-      "name": "Character 1",
+    "KoiGrade": {
+      "name": "Golden Koi Restaurant Grade",
       "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "diamond": "Diamond"
+    },
+    "KoiWaitress1": {
+      "name": "Golden Koi Restaurant Waitress 1",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "Chao_Ho": "Chao Ho",
+      "Chang_Feng": "Chang Feng"
+    },
+    "KoiWaitress2": {
+      "name": "Golden Koi Restaurant Waitress 2",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "Chao_Ho": "Chao Ho",
+      "Chang_Feng": "Chang Feng"
+    },
+    "KoiMenu": {
+      "name": "Golden Koi Restaurant Menu",
+      "help": "Will only sell from these dishes.\nAutomatically generated by Island Production Planner in Tools."
+    },
+    "BearGrade": {
+      "name": "Polar Bear Teahouse Grade",
+      "help": "",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "diamond": "Diamond"
+    },
+    "BearWaitress1": {
+      "name": "Polar Bear Teahouse Waitress 1",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
       "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "TB",
-      "OceanCrosser": "Oceana",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
+      "Chang_Feng": "Chang Feng"
     },
-    "Char2": {
-      "name": "Character 2",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
+    "BearWaitress2": {
+      "name": "Polar Bear Teahouse Waitress 2",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
       "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
+      "Chang_Feng": "Chang Feng"
+    },
+    "BearMenu": {
+      "name": "Polar Bear Teahouse Menu",
+      "help": "Will only sell from these dishes.\nAutomatically generated by Island Production Planner in Tools."
+    },
+    "EateryGrade": {
+      "name": "Manjuu Eatery Grade",
+      "help": "",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "diamond": "Diamond"
+    },
+    "EateryWaitress1": {
+      "name": "Manjuu Eatery Waitress 1",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
       "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "Navigator",
-      "OceanCrosser": "Ocean Crosser",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
+      "Prinz_Eugen": "Prinz Eugen",
+      "Chang_Feng": "Chang Feng"
+    },
+    "EateryWaitress2": {
+      "name": "Manjuu Eatery Waitress 2",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "Helena": "Helena",
+      "Prinz_Eugen": "Prinz Eugen",
+      "Chang_Feng": "Chang Feng"
+    },
+    "EateryMenu": {
+      "name": "Manjuu Eatery Menu",
+      "help": "Will only sell from these dishes.\nAutomatically generated by Island Production Planner in Tools."
+    },
+    "GrillGrade": {
+      "name": "Fin-'n'-Feather Grill Grade",
+      "help": "",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "diamond": "Diamond"
+    },
+    "GrillWaitress1": {
+      "name": "Fin-'n'-Feather Grill Waitress 1",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "August_von_Parseval": "August von Parseval",
+      "Prinz_Eugen": "Prinz Eugen",
+      "Chang_Feng": "Chang Feng"
+    },
+    "GrillWaitress2": {
+      "name": "Fin-'n'-Feather Grill Waitress 2",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "August_von_Parseval": "August von Parseval",
+      "Prinz_Eugen": "Prinz Eugen",
+      "Chang_Feng": "Chang Feng"
+    },
+    "GrillMenu": {
+      "name": "Fin-'n'-Feather Grill Menu",
+      "help": "Will only sell from these dishes.\nAutomatically generated by Island Production Planner in Tools."
+    },
+    "CafeGrade": {
+      "name": "Café Manjuu Grade",
+      "help": "",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "diamond": "Diamond"
+    },
+    "CafeWaitress1": {
+      "name": "Café Manjuu Waitress 1",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "Cheshire": "Cheshire",
       "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
+      "Chang_Feng": "Chang Feng"
     },
-    "Product1": {
-      "name": "Product 1",
-      "help": "",
-      "None": "None",
-      "double_bamboo_shoots": "Cold Mixed Bamboo Shoots and Asparagus",
-      "tofu_meat": "Tofu with Minced Meat",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal",
-      "fo_tiao": "Buddha's Temptation",
-      "amaranth_rice_ball": "Amaranth Onigiri",
-      "matsutake_chicken_soup": "Matsutake and Chicken Soup",
-      "persimmon_cake": "Dried Persimmon",
-      "shiitake_chicken_soup": "Shiitake Mushroom Chicken Stew",
-      "green_jujube_porridge": "Green Jujube Porridge"
+    "CafeWaitress2": {
+      "name": "Café Manjuu Waitress 2",
+      "help": "The two waitress slots are unordered. None leaves a slot empty; both None disables the restaurant. Business grade priority searches across pages for free characters with business grade A, then fills remaining slots with the best recognized lower grades. Named characters are required to open the restaurant.",
+      "none": "None",
+      "business_grade": "Business grade priority",
+      "Cheshire": "Cheshire",
+      "Belfast": "Belfast",
+      "Chang_Feng": "Chang Feng"
     },
-    "Product2": {
-      "name": "Product 2",
-      "help": "",
-      "None": "None",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "amaranth_rice_ball": "Amaranth Rice Ball",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "Product3": {
-      "name": "Product 3",
-      "help": "",
-      "None": "None",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "amaranth_rice_ball": "Amaranth Rice Ball",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "Product4": {
-      "name": "Product 4",
-      "help": "",
-      "None": "None",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "amaranth_rice_ball": "Amaranth Rice Ball",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "Product5": {
-      "name": "Product 5",
-      "help": "",
-      "None": "None",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "amaranth_rice_ball": "Amaranth Rice Ball",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "SeasonalFallback": {
-      "name": "Seasonal fallback",
-      "help": "Fallback dish when seasonal dish stock is low",
-      "None": "None",
-      "double_bamboo_shoots": "Cold Bamboo Shoots",
-      "tofu_meat": "Mapo Tofu",
-      "tofu_combo": "Classic Tofu Combo",
-      "hearty_meal": "Hearty Meal Set",
-      "fo_tiao": "Buddha Jumps Over the Wall",
-      "amaranth_rice_ball": "Amaranth Rice Ball",
-      "matsutake_chicken_soup": "Matsutake Chicken Soup",
-      "persimmon_cake": "Persimmon Cake",
-      "shiitake_chicken_soup": "Shiitake Chicken Soup",
-      "green_jujube_porridge": "Green Jujube Porridge"
-    },
-    "BoostReplaceFilter": {
-      "name": "Boost replace filter",
-      "help": "When multiple boosted products are detected, the first one in filter order is prioritized for replacement; the replacement slot is the last non-empty slot searched from Product5→1\nAvailable product keys: double_bamboo_shoots:Cold Mixed Bamboo Shoots and Asparagus, tofu_meat:Tofu with Minced Meat, tofu_combo:Classic Tofu Combo, hearty_meal:Hearty Meal, fo_tiao:Buddha's Temptation, amaranth_rice_ball:Amaranth Onigiri, persimmon_cake:Dried Persimmon, matsutake_chicken_soup:Matsutake and Chicken Soup, shiitake_chicken_soup:Shiitake Mushroom Chicken Stew, green_jujube_porridge:Green Jujube Porridge\nExample: fo_tiao > hearty_meal > 30 > tofu_combo > tofu_meat > 20 > double_bamboo_shoots > 10"
+    "CafeMenu": {
+      "name": "Café Manjuu Menu",
+      "help": "Will only sell from these dishes.\nAutomatically generated by Island Production Planner in Tools."
     }
   },
-  "IslandBusinessShop2": {
+  "IslandSeasonTask": {
     "_info": {
-      "name": "Polar Bear Teahouse",
+      "name": "Development Plan",
       "help": ""
     },
-    "Char1": {
-      "name": "Character 1",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "TB",
-      "OceanCrosser": "Oceana",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Char2": {
-      "name": "Character 2",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "TB",
-      "OceanCrosser": "Oceana",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Product1": {
-      "name": "Product 1",
-      "help": "",
-      "None": "None",
-      "spring_flower_tea": "Spring Flower Tea",
-      "banana_mango": "Banana Mango Juice",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "watermelon_juice": "Watermelon Juice",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "Product2": {
-      "name": "Product 2",
-      "help": "",
-      "None": "None",
-      "spring_flower_tea": "Spring Flower Tea",
-      "banana_mango": "Banana Mango Juice",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "watermelon_juice": "Watermelon Juice",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "Product3": {
-      "name": "Product 3",
-      "help": "",
-      "None": "None",
-      "spring_flower_tea": "Spring Flower Tea",
-      "banana_mango": "Banana Mango Juice",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "watermelon_juice": "Watermelon Juice",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "Product4": {
-      "name": "Product 4",
-      "help": "",
-      "None": "None",
-      "spring_flower_tea": "Spring Flower Tea",
-      "banana_mango": "Banana Mango Juice",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "watermelon_juice": "Watermelon Juice",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "Product5": {
-      "name": "Product 5",
-      "help": "",
-      "None": "None",
-      "spring_flower_tea": "Spring Flower Tea",
-      "banana_mango": "Banana Mango Juice",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "watermelon_juice": "Watermelon Juice",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "SeasonalFallback": {
-      "name": "Fallback drink",
-      "help": "Fallback drink when seasonal drink stock is low",
-      "None": "None",
-      "spring_flower_tea": "Spring Flower Tea",
-      "banana_mango": "Banana Mango Juice",
-      "strawberry_lemon": "Strawberry Lemonade",
-      "strawberry_honey": "Strawberry Honey Smoothie",
-      "floral_fruity": "Floral Fruity",
-      "fruit_paradise": "Fruit Paradise",
-      "lavender_tea": "Lavender Tea",
-      "sunny_honey": "Sunny Honey",
-      "watermelon_juice": "Watermelon Juice",
-      "chrysanthemum_tea": "Chrysanthemum Tea",
-      "carrot_pear_juice": "Carrot Pear Juice"
-    },
-    "BoostReplaceFilter": {
-      "name": "Boost replace filter",
-      "help": "When multiple boosted products are detected, the first one in filter order is prioritized for replacement; the replacement slot is the last non-empty slot searched from Product5→1\nAvailable product keys: spring_flower_tea: Spring Flower Tea, strawberry_lemon: Strawberry Lemonade, strawberry_honey: Strawberry Honey Smoothie, floral_fruity: Floral Fruity, fruit_paradise: Fruit Paradise, lavender_tea: Lavender Tea, sunny_honey: Sunny Honey, watermelon_juice: Watermelon Juice, chrysanthemum_tea: Chrysanthemum Tea, carrot_pear_juice: Carrot Pear Juice\nExample: fruit_paradise > floral_fruity > 30 > lavender_tea > sunny_honey > 20 > spring_flower_tea > 10"
-    }
-  },
-  "IslandBusinessShop3": {
-    "_info": {
-      "name": "Juu Eatery",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime."
-    },
-    "Char1": {
-      "name": "Character 1",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Workerjuu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yat Sen",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "TB",
-      "OceanCrosser": "Oceana",
-      "FeiYun": "Fei Yuen",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Char2": {
-      "name": "Character 2",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "Navigator",
-      "OceanCrosser": "Ocean Crosser",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Product1": {
-      "name": "Product 1",
-      "help": "",
-      "None": "None",
-      "orchard_duo": "Orchard Duo",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry and Orange Dessert",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cakes",
-      "sugar_tangerine_daifuku": "Satsuma Mandarin Daifuku"
-    },
-    "Product2": {
-      "name": "Product 2",
-      "help": "",
-      "None": "None",
-      "orchard_duo": "Orchard Duo",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "Product3": {
-      "name": "Product 3",
-      "help": "",
-      "None": "None",
-      "orchard_duo": "Orchard Duo",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "Product4": {
-      "name": "Product 4",
-      "help": "",
-      "None": "None",
-      "orchard_duo": "Orchard Duo",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "Product5": {
-      "name": "Product 5",
-      "help": "",
-      "None": "None",
-      "orchard_duo": "Orchard Duo",
-      "succulently_sweet": "Sweet Combo",
-      "berry_orange": "Berry Orange Dessert Set",
-      "strawberry_charlotte": "Strawberry Charlotte",
-      "seafood_rice": "Seafood Rice",
-      "water_chestnut_cake": "Water Chestnut Cake",
-      "sugar_tangerine_daifuku": "Sugar Tangerine Daifuku"
-    },
-    "BoostReplaceFilter": {
-      "name": "Boost replace filter",
-      "help": "When multiple boosted products are detected, the first one in filter order is prioritized for replacement; the replacement slot is the last non-empty slot searched from Product5→1\nAvailable product keys: orchard_duo:Orchard Duo, succulently_sweet:Succulently Sweet, berry_orange:Berry and Orange Dessert, strawberry_charlotte:Strawberry Charlotte, seafood_rice:Paella, water_chestnut_cake:Water Chestnut Cakes, sugar_tangerine_daifuku:Satsuma Mandarin Daifuku"
-    }
-  },
-  "IslandBusinessShop4": {
-    "_info": {
-      "name": "Fin-'n'-Feather Grill",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime."
-    },
-    "Char1": {
-      "name": "Character 1",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "Navigator",
-      "OceanCrosser": "Ocean Crosser",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Char2": {
-      "name": "Character 2",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "Navigator",
-      "OceanCrosser": "Ocean Crosser",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Product1": {
-      "name": "Product 1",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Coal-Roasted Skewer",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "The Carne-val",
-      "double_energy": "Double Energy Combo"
-    },
-    "Product2": {
-      "name": "Product 2",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "Product3": {
-      "name": "Product 3",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "Product4": {
-      "name": "Product 4",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "Product5": {
-      "name": "Product 5",
-      "help": "",
-      "None": "None",
-      "roasted_skewer": "Grilled Skewers",
-      "stir_fried_chicken": "Stir-Fried Chicken",
-      "steak_bowl": "Steak Bowl",
-      "crayfish_stir_fry": "Crayfish Stir-Fry",
-      "carnival": "BBQ Carnival",
-      "double_energy": "Double Energy Combo"
-    },
-    "BoostReplaceFilter": {
-      "name": "Boost replace filter",
-      "help": "When multiple boosted products are detected, the first one in filter order is prioritized for replacement; the replacement slot is the last non-empty slot searched from Product5→1\nAvailable product keys: roasted_skewer:Coal-Roasted Skewer, stir_fried_chicken:Stir-Fried Chicken, steak_bowl:Steak Bowl, crayfish_stir_fry:Crayfish Stir-Fry, carnival:The Carne-val, double_energy:Double Energy Combo\nExample: double_energy > carnival > 30 > crayfish_stir_fry > steak_bowl > stir_fried_chicken > 20 > roasted_skewer > 10"
-    }
-  },
-  "IslandBusinessShop5": {
-    "_info": {
-      "name": "Juu Coffee",
-      "help": "Meals are produced sequentially from 1 to 8. The production target is the Meal X quantity option. The next item is only executed after the previous one is fully satisfied. Later items will not affect the completion of earlier items during runtime."
-    },
-    "Char1": {
-      "name": "Character 1",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "TB",
-      "OceanCrosser": "Oceana",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Char2": {
-      "name": "Character 2",
-      "help": "",
-      "None": "None",
-      "WorkerJuu": "Worker Juu",
-      "Cheshire": "Cheshire",
-      "YingSwei": "Ying Swei",
-      "Saratoga": "Saratoga",
-      "Akashi": "Akashi",
-      "NewJersey": "New Jersey",
-      "Tashkent": "Tashkent",
-      "LeMalin": "Le Malin",
-      "Shimakaze": "Shimakaze",
-      "Amagi_chan": "Amagi-chan",
-      "Unicorn": "Unicorn",
-      "ChaoHo": "Chao Ho",
-      "ChenHai": "Chen Hai",
-      "WilliamDPorter": "William D. Porter",
-      "Helena": "Helena",
-      "Friedrich": "Friedrich",
-      "Atago": "Atago",
-      "Yixian": "Yixian",
-      "August": "August",
-      "Eugen": "Eugen",
-      "Hood": "Hood",
-      "Javelin": "Javelin",
-      "Laffey": "Laffey",
-      "Explorer": "Explorer",
-      "Navigator": "TB",
-      "OceanCrosser": "Oceana",
-      "FeiYun": "Fei Yun",
-      "Takao": "Takao",
-      "Anchorage": "Anchorage",
-      "Belfast": "Belfast",
-      "ChangFeng": "Chang Feng",
-      "Mogador": "Mogador",
-      "RoyalFortune": "Royal Fortune",
-      "DaVinci": "Da Vinci",
-      "Taihou": "Taihou",
-      "Nagato": "Nagato",
-      "Agir": "Ägir",
-      "HwahJah": "Hwah Jah",
-      "Argus": "Argus",
-      "Ognevoy": "Ognevoy"
-    },
-    "Product1": {
-      "name": "Product 1",
-      "help": "",
-      "None": "None",
-      "cheese": "Cheese",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "Product2": {
-      "name": "Product 2",
-      "help": "",
-      "None": "None",
-      "cheese": "Cheese",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "Product3": {
-      "name": "Product 3",
-      "help": "",
-      "None": "None",
-      "cheese": "Cheese",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "Product4": {
-      "name": "Product 4",
-      "help": "",
-      "None": "None",
-      "cheese": "Cheese",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "Product5": {
-      "name": "Product 5",
-      "help": "",
-      "None": "None",
-      "cheese": "Cheese",
-      "citrus_coffee": "Citrus Coffee",
-      "strawberry_milkshake": "Strawberry Milk Tea",
-      "morning_light": "Morning Light Combo",
-      "wake_up_call": "Wake-Up Call Set",
-      "fruity_fruitier": "Fruity Fruitier"
-    },
-    "BoostReplaceFilter": {
-      "name": "Boost replace filter",
-      "help": "When multiple boosted products are detected, the first one in filter order is prioritized for replacement; the replacement slot is the last non-empty slot searched from Product5→1\nAvailable product keys: cheese: Cheese, strawberry_milkshake: Strawberry Milk Tea, morning_light: Morning Light Combo, wake_up_call: Wake-Up Call Set, fruity_fruitier: Fruity Fruitier\nExample: fruity_fruitier > wake_up_call > 30 > morning_light > strawberry_milkshake > 20 > cheese > 10"
+    "TaskTarget": {
+      "name": "Task Preserved Items",
+      "help": ""
     }
   },
   "Dock": {
@@ -7328,163 +4969,40 @@
   "IslandProductionPlanner": {
     "_info": {
       "name": "Island Production Planner",
-      "help": "First use: set each shop grade below; waitresses are set in \"Business Module\". Run once with \"Write settings\" off and read the plan in the log, then turn it on and run again. Re-run after unlocking technology or posts, changing a shop grade or waitress, or when the season changes."
+      "help": "Use linear programming to optimize the island production plan from your settings and generate the configuration for Island Production.\nFirst configure restaurant grades and staff under Store Management and stock requirements under Island Production.\nAfter Tech Research changes, enable Rescan Island Technology this time and run the planner."
     },
-    "ApplySettings": {
-      "name": "Write settings",
-      "help": "Off: only preview the plan in the log. On: overwrite each shop's Meal/MealNumber, AwayCook and business products, the farm \"Per-crop restock targets\", mine/forest/fishery minimum stock, ranch chicken/pork minimums and milk/wool switches, the number of posts per factory line, and the default crop/product and post count for spare posts.",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "Season": {
-      "name": "Season",
-      "help": "Which island season to plan for. Auto: the season running now on your server. A season number plans with that season's gathering and recipes; a season that is not running uses its full length as the target period. The game data only lists the newest season's building recipes, so an older season plans its gathering and tasks but not its seasonal dishes and crops.",
-      "auto": "Auto (current season)",
-      "season_1": "Season 1",
-      "season_2": "Season 2",
-      "season_3": "Season 3",
-      "season_4": "Season 4",
-      "season_5": "Season 5 (winter)"
-    },
-    "Priority": {
-      "name": "Priority",
-      "help": "Applies after targets and the daily coin minimum are met. Season points: most season PT, then most coins. Coins: most daily coins, then most season PT.",
-      "pt": "Season points",
-      "coins": "Coins"
-    },
-    "FillSparePosts": {
-      "name": "Fill spare posts",
-      "help": "On: once all minimums are met, every unlocked farm, orchard, nursery, mine, forest and fishery post produces a default product: the planned spare-time product, or the most valuable unlocked product when none is planned. Off: only the posts the plan needs for spare-time output.",
-      "True": "On",
-      "False": "Off"
-    },
-    "AutoPositions": {
-      "name": "Auto post counts",
-      "help": "On: set each area's post count (farm, orchard, nursery, mine, forest, fishery and the shop kitchens) from the posts your island research has unlocked, and plan with all of them. Off: plan within the post counts you set.",
-      "True": "On",
-      "False": "Off"
-    },
-    "UnlockedFish": {
-      "name": "Unlocked fish",
-      "help": "Fish you can raise at the fishery. The game data does not say which fish are unlocked, so untick the ones you have not unlocked yet; the planner will not plan them or use them for spare posts.",
-      "shell": "Shellfish",
-      "catfish": "Catfish",
-      "koi_carp": "Koi Carp",
-      "common_carp": "Common Carp",
-      "shrimp": "Freshwater Shrimp",
-      "crayfish": "Crayfish",
-      "bass": "Sea Bass",
-      "crab": "Crab",
-      "squid": "Squid",
-      "mackerel": "Mackerel",
-      "tuna": "Tuna",
-      "salmon": "Salmon",
-      "red_sea_bream": "Red Sea Bream",
-      "yellowfin_tuna": "Yellowfin Tuna",
-      "sea_cucumber": "Sea Cucumber"
-    },
-    "RescanTechnology": {
-      "name": "Rescan technology",
-      "help": "Turn on after unlocking new technology or posts. The run opens the island Technology page to scan it and turns this off afterwards. It also scans when no technology status is saved yet.",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "ScanSeasonTasks": {
-      "name": "Scan season tasks",
-      "help": "Each run opens the Tasks tab of the season page, claims rewards for finished tasks, reads the unfinished ones and writes the items they need into \"Season task targets\".",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "SeasonTaskTargets": {
-      "name": "Season task targets",
-      "help": "One \"item English name: amount\" per line; the plan spreads production over the days left in the season. Rewritten on every run while \"Scan season tasks\" is on; edit it by hand when that is off."
-    },
-    "ScanCargoOrders": {
-      "name": "Scan cargo orders",
-      "help": "Each run opens the cargo page and reads what is still missing from orders where some items were already delivered, then writes it into \"Cargo shortfall\". Those orders cannot be swapped without losing the delivered items, so they have to be completed.",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "CargoTargets": {
-      "name": "Cargo shortfall",
-      "help": "One \"item English name: amount\" per line. Rewritten on every run while \"Scan cargo orders\" is on; edit it by hand when that is off."
-    },
-    "CargoTargetDays": {
-      "name": "Cargo shortfall deadline (days)",
-      "help": "How many days to fill the cargo shortfall in; the plan spreads production over this. Default 1 day."
-    },
-    "ExtraTargets": {
-      "name": "Extra targets",
-      "help": "Extra stock goals you add by hand, same format, or \"item: {count: amount, period: days}\" for a deadline. AzurPilot does not handle season orders, so to stock up for an order, write its items here. Items that cannot be produced yet are skipped with a note in the log."
+    "RescanIslandTechnology": {
+      "name": "Rescan Island Technology this time",
+      "help": "Alas will rescan the island technology and update the config for Island Production module with the new technology levels\nThis is useful when you have just upgraded your island technology and want to update the production plan accordingly."
     },
     "DailyProfitLowerLimit": {
-      "name": "Minimum daily island coin income",
-      "help": "The plan keeps the daily net change in island coins at or above this. Can be negative (spend coins for PT) or 0 (break even). Lower it if no plan is found."
+      "name": "Daily Profit Lower Limit",
+      "help": "Negative value means accepting a daily loss, 0 means breaking even, and positive value means profit."
     },
     "DailyBufferSafetyMargin": {
-      "name": "Daily buffer safety margin",
-      "help": "Scales daily usage targets up, e.g. 0.1 keeps 10% extra."
+      "name": "Daily Buffer Safety Margin",
+      "help": "Multiplier margin applied to planner-generated daily buffer. 0.2 means exporting 120% of the calculated daily demand."
     },
     "FieldsEfficiency": {
-      "name": "Farmland efficiency bonus",
-      "help": "Faircrop Fields output bonus from the island Character Collection rewards; pick the value you have claimed (0, 4% or 12%). If unsure, pick 0: the plan slightly underestimates output and just plants a little more.",
-      "0": "0%",
-      "4": "+4%",
-      "12": "+12%"
+      "name": "Faircrop Fields Efficiency",
+      "help": "See character collecting reward for your value",
+      "0": "0",
+      "0.04": "0.04",
+      "0.12": "0.12"
     },
     "OrchardEfficiency": {
-      "name": "Orchard efficiency bonus",
-      "help": "Sweetscent Orchard output bonus from the island Character Collection rewards; pick the value you have claimed (0, 4% or 12%). If unsure, pick 0: the plan slightly underestimates output and just plants a little more.",
-      "0": "0%",
-      "4": "+4%",
-      "12": "+12%"
+      "name": "Sweetscent Orchard Efficiency",
+      "help": "See character collecting reward for your value",
+      "0": "0",
+      "0.04": "0.04",
+      "0.12": "0.12"
     },
     "NurseryEfficiency": {
-      "name": "Nursery efficiency bonus",
-      "help": "Newsprout Nursery output bonus from the island Character Collection rewards; pick the value you have claimed (0, 4% or 12%). If unsure, pick 0: the plan slightly underestimates output and just plants a little more.",
-      "0": "0%",
-      "4": "+4%",
-      "12": "+12%"
-    },
-    "RestaurantGrade": {
-      "name": "Fish Restaurant grade",
-      "help": "The shop's grade in game. It sets the number of shelves (bronze/silver 2, gold 3, diamond 4) and shelf capacity (bronze 5, others 6).",
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "diamond": "Diamond"
-    },
-    "TeahouseGrade": {
-      "name": "Polar Bear Drinks grade",
-      "help": "The shop's grade in game. It sets the number of shelves (bronze/silver 2, gold 3, diamond 4) and shelf capacity (bronze 5, others 6).",
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "diamond": "Diamond"
-    },
-    "JuuEateryGrade": {
-      "name": "Juu Eatery grade",
-      "help": "The shop's grade in game. It sets the number of shelves (bronze/silver 2, gold 3, diamond 4) and shelf capacity (bronze 5, others 6).",
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "diamond": "Diamond"
-    },
-    "GrillGrade": {
-      "name": "Squid Grill grade",
-      "help": "The shop's grade in game. It sets the number of shelves (bronze/silver 2, gold 3, diamond 4) and shelf capacity (bronze 5, others 6).",
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "diamond": "Diamond"
-    },
-    "JuuCoffeeGrade": {
-      "name": "Juu Coffee grade",
-      "help": "The shop's grade in game. It sets the number of shelves (bronze/silver 2, gold 3, diamond 4) and shelf capacity (bronze 5, others 6).",
-      "bronze": "Bronze",
-      "silver": "Silver",
-      "gold": "Gold",
-      "diamond": "Diamond"
+      "name": "Newsprout Nursery Efficiency",
+      "help": "See character collecting reward for your value",
+      "0": "0",
+      "0.04": "0.04",
+      "0.12": "0.12"
     }
   },
   "AutoEquip": {
@@ -7585,7 +5103,7 @@
     },
     "RestartIntervalHours": {
       "name": "How often to restart (hours)",
-      "help": "How many hours between emulator restarts."
+      "help": "How many hours between emulator restarts. Decimals are converted to minutes (e.g. 0.5 = 30 min, 1.1 = 66 min)."
     },
     "DeepRestartAfterFailures": {
       "name": "Deep restart after N failures",

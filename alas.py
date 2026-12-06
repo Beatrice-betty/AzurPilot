@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import sys
@@ -685,21 +686,19 @@ class AzurLaneAutoScript:
                 except Exception:
                     sensitive = False
                 if not sensitive:
-                    # 检查是否到了重启间隔
-                    try:
-                        interval = int(self.config.EmulatorManagement_RestartIntervalHours)
-                    except Exception:
-                        interval = EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT
-                    elapsed_hours = (time.monotonic() - self.last_emulator_restart_time) / 3600
-                    if elapsed_hours >= interval:
+                    # 检查是否到了重启间隔（支持小数小时按分钟换算）
+                    interval = self._get_emulator_restart_interval_hours()
+                    elapsed_seconds = time.monotonic() - self.last_emulator_restart_time
+                    if elapsed_seconds >= round(interval * 3600, 6):
+                        elapsed_hours = elapsed_seconds / 3600
                         logger.info(
-                            f'[AzurPilot][监护] 模拟器已运行 {elapsed_hours:.1f} 小时'
-                            f'（超过 {interval} 小时），开启强制定时重启，'
+                            f'[AzurPilot][监护] 模拟器已运行 {self._format_hours_and_minutes(elapsed_hours)}'
+                            f'（超过 {self._format_hours_and_minutes(interval)}），开启强制定时重启，'
                             f'当前任务 `{self._watchdog_task_name}` 为非敏感任务，'
                             f'停止模拟器进程以中断任务并执行定时重启'
                         )
                         self._watchdog_recover(
-                            elapsed_hours * 3600,
+                            elapsed_seconds,
                             reason='force_scheduled_restart',
                             task_name=self._watchdog_task_name,
                         )
@@ -728,6 +727,23 @@ class AzurLaneAutoScript:
                             reason='task_timeout',
                             task_name=self._watchdog_task_name,
                         )
+
+    def _get_emulator_restart_interval_hours(self) -> float:
+        """读取定时重启模拟器的间隔小时数（支持小数按分钟换算，异常或非正值回退默认值）。"""
+        try:
+            interval = float(self.config.EmulatorManagement_RestartIntervalHours)
+        except (TypeError, ValueError, AttributeError):
+            return float(EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT)
+        if not math.isfinite(interval) or interval <= 0:
+            return float(EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT)
+        return interval
+
+    @staticmethod
+    def _format_hours_and_minutes(hours: float) -> str:
+        """将小时数格式化为小时与分钟文本（如 0.5 -> '0.5 小时（30 分钟）'）。"""
+        hours_text = f'{round(hours, 2):g}'
+        minutes_text = f'{round(hours * 60, 1):g}'
+        return f'{hours_text} 小时（{minutes_text} 分钟）'
 
     def _get_scheduled_restart_lock(self):
         lock = self.__dict__.get('_scheduled_restart_lock')
@@ -2013,81 +2029,41 @@ class AzurLaneAutoScript:
         from module.private_quarters.private_quarters import PrivateQuarters
         PrivateQuarters(config=self.config, device=self.device).run()
 
-    def island(self):
-        from module.island.island import Island
-        Island(config=self.config, device=self.device).run()
+    def island_production(self):
+        from module.island.production import IslandProduction
+        IslandProduction(config=self.config, device=self.device).run()
 
-    def island_mine_forest(self):
-        from module.island.island_mine_forest import IslandMineForest
-        IslandMineForest(config=self.config, device=self.device).run()
+    def island_order(self):
+        from module.island.order import IslandOrder
+        IslandOrder(config=self.config, device=self.device).run()
 
-    def island_farm(self):
-        from module.island.island_farm import IslandFarm
-        IslandFarm(config=self.config, device=self.device).run()
+    def island_transport(self):
+        from module.island.transport import IslandTransport
+        IslandTransport(config=self.config, device=self.device).run()
 
-    def island_rancher(self):
-        from module.island.island_rancher import IslandRancher
-        IslandRancher(config=self.config, device=self.device).run()
-
-    def island_fishery(self):
-        from module.island.island_fishery import IslandFishery
-        IslandFishery(config=self.config, device=self.device).run()
-
-    def island_grill(self):
-        from module.island.island_grill import IslandGrill
-        IslandGrill(config=self.config, device=self.device).run()
-
-    def island_teahouse(self):
-        from module.island.island_teahouse import IslandTeahouse
-        IslandTeahouse(config=self.config, device=self.device).run()
-
-    def island_restaurant(self):
-        from module.island.island_restaurant import IslandRestaurant
-        IslandRestaurant(config=self.config, device=self.device).run()
-
-    def island_juu_coffee(self):
-        from module.island.island_juu_coffee import IslandJuuCoffee
-        IslandJuuCoffee(config=self.config, device=self.device).run()
-
-    def island_juu_eatery(self):
-        from module.island.island_juu_eatery import IslandJuuEatery
-        IslandJuuEatery(config=self.config, device=self.device).run()
-
-    def island_daily_gather(self):
-        from module.island.island_daily_gather import IslandDailyGather
-        IslandDailyGather(config=self.config, device=self.device).run()
-
-    def island_manufacture(self):
-        from module.island.island_manufacture import IslandManufacture
-        IslandManufacture(config=self.config, device=self.device).run()
-
-    def island_air_drop(self):
-        from module.island.island_air_drop import IslandAirDrop
-        IslandAirDrop(config=self.config, device=self.device).run()
-
-    def island_plan(self):
-        from module.island.island_plan import IslandPlan
-        IslandPlan(config=self.config, device=self.device).run()
-
-    def island_cargo_preparation(self):
-        from module.island.island_cargo_preparation import IslandCargoPreparation
-        IslandCargoPreparation(config=self.config, device=self.device).run()
-
-    def island_business(self):
-        from module.island.island_business import IslandBusiness
-        IslandBusiness(config=self.config, device=self.device).run()
-
-    def island_daily_order(self):
-        from module.island.island_daily_order import IslandDailyOrder
-        IslandDailyOrder(config=self.config, device=self.device).run()
+    def island_freebie(self):
+        from module.island.freebie import IslandFreebie
+        IslandFreebie(config=self.config, device=self.device).run()
 
     def island_daily_interact(self):
-        from module.island.island_daily_interact import IslandDailyInteract
+        from module.island.daily_interact import IslandDailyInteract
         IslandDailyInteract(config=self.config, device=self.device).run()
 
     def island_pearl_sell(self):
-        from module.island.island_pearl_sell import IslandPearlSell
+        from module.island.pearl_sell import IslandPearlSell
         IslandPearlSell(config=self.config, device=self.device).run()
+
+    def island_collect(self):
+        from module.island.collect import IslandCollect
+        IslandCollect(config=self.config, device=self.device).run()
+
+    def island_season_task(self):
+        from module.island.season_task import IslandSeasonTask
+        IslandSeasonTask(config=self.config, device=self.device).run()
+
+    def island_business(self):
+        from module.island.business import IslandBusiness
+        IslandBusiness(config=self.config, device=self.device).run()
 
     def daily(self):
         from module.daily.daily import Daily
@@ -2338,7 +2314,7 @@ class AzurLaneAutoScript:
         run_meowfficer_score(config=self.config, device=self.device)
 
     def island_production_planner(self):
-        from module.island_planner.planner import IslandProductionPlanner
+        from module.island_handler.production_planner import IslandProductionPlanner
         IslandProductionPlanner(config=self.config, device=self.device, task="IslandProductionPlanner").run()
 
     def fleet_scan(self):
@@ -2896,12 +2872,15 @@ class AzurLaneAutoScript:
                     continue
                 # 检查计划的模拟器重启（在任务之间，不会中断正在运行的任务）
                 if self.config.EmulatorManagement_ScheduledEmulatorRestart:
-                    elapsed_hours = (time.monotonic() - self.last_emulator_restart_time) / 3600
-                    interval = self.config.EmulatorManagement_RestartIntervalHours
-                    if elapsed_hours >= interval:
+                    elapsed_seconds = time.monotonic() - self.last_emulator_restart_time
+                    interval = self._get_emulator_restart_interval_hours()
+                    if elapsed_seconds >= round(interval * 3600, 6):
+                        elapsed_hours = elapsed_seconds / 3600
                         logger.hr('[AzurPilot] 计划的模拟器重启', level=1)
-                        logger.info(f'[AzurPilot] 模拟器已运行 {elapsed_hours:.1f} 小时, '
-                                    f'计划重启间隔为 {interval} 小时')
+                        logger.info(
+                            f'[AzurPilot] 模拟器已运行 {self._format_hours_and_minutes(elapsed_hours)}, '
+                            f'计划重启间隔为 {self._format_hours_and_minutes(interval)}'
+                        )
                         if self._try_restart_emulator(planned=True):
                             self.last_emulator_restart_time = time.monotonic()
                             self.is_first_task = False
