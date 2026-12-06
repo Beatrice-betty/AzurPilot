@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,6 +8,7 @@ import module.base.timer as timer_module
 from module.config.config import AzurLaneConfig, TaskEnd
 from module.island.data import DIC_ISLAND_PRODUCTION_PLACE
 from module.island.production import IslandProduction
+from module.island.ui import IslandUI
 from module.ui.page import page_island_manage
 
 
@@ -152,6 +154,59 @@ def test_swipe_recovers_on_the_same_page_after_release(monkeypatch, reverse, con
     assert options['hold_duration'] == hold
     assert state.clicks == ['ISLAND_CLICK_SAFE_AREA']
     assert main.production_grid.origin[1] == 145
+
+
+@pytest.mark.parametrize('pitch, distance', [(183.5, 275), (180, 270), (149, 223)])
+@pytest.mark.parametrize('direction', [-1, 1])
+def test_android_lists_hold_the_last_touch_before_releasing(pitch, distance, direction):
+    events = []
+
+    @contextmanager
+    def live_drag(name):
+        assert name == 'LIST_SWIPE'
+        yield SimpleNamespace(down=lambda p: events.append(('down', tuple(p))),
+                              move=lambda p: events.append(('move', tuple(p))))
+        events.append(('up', None))
+
+    main = object.__new__(IslandUI)
+    main.device = SimpleNamespace(config=SimpleNamespace(Emulator_ControlMethod='azurpilot_android'),
+                                  live_drag=live_drag, sleep=lambda seconds: events.append(('wait', seconds)))
+    grid = SimpleNamespace(grid_shape=(2, 3), origin=(0, 120), delta=(0, pitch), button_shape=(100, 130))
+    main.island_list_drag(grid, (0, 69, 800, 650), (690, 70, 720, 650), direction * 490, 'LIST_SWIPE', 465)
+
+    assert [action for action, _ in events] == ['down', 'move', 'move', 'move', 'move', 'wait', 'up']
+    assert events[-2] == ('wait', 0.55)
+    start, stop = events[0][1], events[-3][1]
+    assert start[0] == stop[0]
+    assert stop[1] - start[1] == direction * distance
+
+
+@pytest.mark.parametrize('method, requested, hold', [
+    ('ADB', 465, 0),
+    ('Hermit', 465, 0),
+    ('MaaTouch', 490, 0.55),
+    ('minitouch', 490, 0.55),
+    ('uiautomator2', 490, 0.55),
+    ('scrcpy', 490, 0.55),
+    ('nemu_ipc', 490, 0.55),
+])
+@pytest.mark.parametrize('direction', [-1, 1])
+def test_other_touch_methods_keep_the_original_drag(method, requested, hold, direction):
+    calls = []
+    main = object.__new__(IslandUI)
+    main.device = SimpleNamespace(
+        config=SimpleNamespace(Emulator_ControlMethod=method),
+        drag=lambda start, end, **options: calls.append((start, end, options)),
+    )
+    grid = SimpleNamespace(grid_shape=(2, 3), origin=(0, 120), delta=(0, 180), button_shape=(100, 130))
+
+    main.island_list_drag(grid, (0, 69, 800, 650), (690, 70, 720, 650), direction * 490, 'LIST_SWIPE', 465)
+
+    (start, stop, options), = calls
+    assert start[0] == stop[0]
+    assert stop[1] - start[1] == direction * requested
+    assert options == {'point_random': (0, 0, 0, 0), 'shake': (0, 0), 'shake_random': (0, 0, 0, 0),
+                       'hold_duration': hold, 'name': 'LIST_SWIPE'}
 
 
 def test_unreadable_buildings_defer_the_task_without_swiping(monkeypatch):
