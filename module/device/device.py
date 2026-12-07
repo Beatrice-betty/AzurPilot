@@ -501,7 +501,7 @@ class Device(Screenshot, Control, AppControl, Input):
         self._stuck_image_timer.clear()
 
     @contextmanager
-    def stuck_timeout_override(self, image_stuck=None, long_wait=None):
+    def stuck_timeout_override(self, image_stuck=None, long_wait=None, *, short_wait=None):
         """临时覆盖卡死检测的超时阈值，退出上下文后自动恢复。
 
         用于登录等待等已知会长时间保持静态画面的场景（如后台模拟器慢启动），
@@ -510,6 +510,7 @@ class Device(Screenshot, Control, AppControl, Input):
         Args:
             image_stuck (int | float, optional): 截图无变化判卡死的时间上限，None 表示不修改。
             long_wait (int | float, optional): 长等待判卡死的时间上限，None 表示不修改。
+            short_wait (int | float, optional): 普通等待判卡死的时间上限，None 表示不修改。
 
         Yields:
             None
@@ -521,6 +522,9 @@ class Device(Screenshot, Control, AppControl, Input):
         if long_wait is not None:
             overrides.append((self.stuck_timer_long, self.stuck_timer_long.limit))
             self.stuck_timer_long.limit = long_wait
+        if short_wait is not None:
+            overrides.append((self.stuck_timer, self.stuck_timer.limit))
+            self.stuck_timer.limit = short_wait
         try:
             yield
         finally:
