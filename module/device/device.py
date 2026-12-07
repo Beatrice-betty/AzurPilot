@@ -28,7 +28,7 @@ from module.device.platform import Platform
 from module.device.screenshot import Screenshot
 from module.exception import (EmulatorNotRunningError, EmulatorOpBusy, GameLoggedInElsewhereError,
                               GameNotRunningError, GameStuckError, GameTooManyClickError, RequestHumanTakeover)
-from module.handler.assets import GET_MISSION
+from module.handler.assets import GET_MISSION, LOGIN_SETTINGS_GEAR
 from module.logger import logger
 
 
@@ -312,11 +312,40 @@ class Device(Screenshot, Control, AppControl, Input):
         '他の端末',
         '別の端末',
         '別端末',
+        '別の場所',
     )
     LOGGED_IN_ELSEWHERE_EN_KEYWORDS = (
         'logged in elsewhere',
         'logged in on another',
         'another device',
+    )
+    LOGGED_IN_ELSEWHERE_NON_KICK_CJK_KEYWORDS = (
+        '服务器维护',
+        '伺服器維護',
+        'メンテナンス',
+        '网络异常',
+        '網路異常',
+        '通信エラー',
+        'ネットワーク',
+        '离线时间过长',
+        '離線時間過長',
+        '连接已断开',
+        '連接已斷開',
+        '接続が切れ',
+        '数据验证失败',
+        '數據驗證失敗',
+        '登录数据失效',
+        '登錄數據失效',
+        '登入資料失效',
+    )
+    LOGGED_IN_ELSEWHERE_NON_KICK_EN_KEYWORDS = (
+        'maintenance',
+        'network error',
+        'connection lost',
+        'disconnected from server',
+        'offline for too long',
+        'verification failed',
+        'login data expired',
     )
 
     @classmethod
@@ -329,6 +358,89 @@ class Device(Screenshot, Control, AppControl, Input):
             return True
         normalized_en = ' '.join(str(text).lower().split())
         return any(keyword in normalized_en for keyword in cls.LOGGED_IN_ELSEWHERE_EN_KEYWORDS)
+
+    @classmethod
+    def _is_non_elsewhere_disconnect_text(cls, text):
+        """判断弹窗正文是否为维护、网络异常等非别处登录断线提示。"""
+        if not text:
+            return False
+        compact = re.sub(r'\s+', '', str(text)).lower()
+        if any(keyword in compact for keyword in cls.LOGGED_IN_ELSEWHERE_NON_KICK_CJK_KEYWORDS):
+            return True
+        normalized_en = ' '.join(str(text).lower().split())
+        return any(keyword in normalized_en for keyword in cls.LOGGED_IN_ELSEWHERE_NON_KICK_EN_KEYWORDS)
+
+    def mark_logged_in(self):
+        """标记当前会话已确认进入游戏内界面，允许启用登录页兜底检测。"""
+        self._logged_in_confirmed = True
+        for name in (
+            '_logged_in_elsewhere_login_screen_timer',
+            '_logged_in_elsewhere_non_kick_timer',
+        ):
+            timer = self.__dict__.get(name)
+            if timer is not None:
+                timer.clear()
+
+    def reset_logged_in_state(self):
+        """重置登录态与别处登录检测缓存（应用启停或重新登录前调用）。"""
+        self._logged_in_confirmed = False
+        self._logged_in_elsewhere_checked_seq = None
+        for name in (
+            '_logged_in_elsewhere_ocr_timer',
+            '_logged_in_elsewhere_empty_defer_timer',
+            '_logged_in_elsewhere_login_screen_timer',
+            '_logged_in_elsewhere_non_kick_timer',
+        ):
+            timer = self.__dict__.get(name)
+            if timer is not None:
+                timer.clear()
+
+    @contextmanager
+    def suppress_login_screen_elsewhere_check(self):
+        """在主动登录/重启流程中抑制登录页齿轮兜底误判（弹窗 OCR 仍保持生效）。"""
+        self._suppress_login_screen_check = self.__dict__.get('_suppress_login_screen_check', 0) + 1
+        self._logged_in_confirmed = False
+        login_timer = self.__dict__.get('_logged_in_elsewhere_login_screen_timer')
+        if login_timer is not None:
+            login_timer.clear()
+        try:
+            yield
+        finally:
+            self._suppress_login_screen_check = max(
+                0, self.__dict__.get('_suppress_login_screen_check', 1) - 1
+            )
+
+    def is_login_screen_elsewhere_suppressed(self):
+        """当前是否处于主动登录流程（允许停留在登录界面）。"""
+        return self.__dict__.get('_suppress_login_screen_check', 0) > 0
+
+    def has_non_elsewhere_disconnect(self):
+        """近期是否已识别到维护或网络断线等非别处登录弹窗。"""
+        timer = self.__dict__.get('_logged_in_elsewhere_non_kick_timer')
+        return timer is not None and timer.started() and not timer.reached()
+
+    def is_on_login_screen(self, image=None):
+        """通过登录页右上角固定设置齿轮判断是否位于登录主界面（兼容半透明弹窗遮罩）。"""
+        img = self.image if image is None else image
+        if img is None or getattr(img, 'shape', (0, 0))[:2] != (720, 1280):
+            return False
+        return bool(LOGIN_SETTINGS_GEAR.match(img, offset=(20, 20)))
+
+    def should_defer_get_mission_click(self):
+        """判断当前帧是否应延后点击 GET_MISSION，避免把别处登录弹窗误点为紧急委托。
+
+        当开启别处登录冷却、不在主动登录流程且非已知维护/网络断线时：
+        1. 若背景已是登录界面（右上角设置齿轮），绝不是局内紧急委托，必须拒绝点击；
+        2. 若弹窗刚淡入导致首帧 OCR 为空且仍在短暂等待窗内，先等下一帧弹窗稳定再判定。
+        """
+        if not getattr(self.config, 'EmulatorManagement_LoggedInElsewhereEnable', False):
+            return False
+        if self.is_login_screen_elsewhere_suppressed() or self.has_non_elsewhere_disconnect():
+            return False
+        if self.is_on_login_screen(self.image):
+            return True
+        empty_defer = self.__dict__.get('_logged_in_elsewhere_empty_defer_timer')
+        return empty_defer is not None and empty_defer.started() and not empty_defer.reached()
 
     def _ocr_logged_in_elsewhere_text(self, image):
         """对单按钮信息弹窗正文区域执行白色文字 OCR。"""
@@ -351,17 +463,23 @@ class Device(Screenshot, Control, AppControl, Input):
         ocr.SHOW_LOG = False
         return ocr.ocr(image)
 
-    def handle_logged_in_elsewhere(self):
-        """检测「您在别处登录」弹窗；开启功能时抛出异常以关闭模拟器并等待重启。
+    def handle_logged_in_elsewhere(self, force=False):
+        """检测「您在别处登录」弹窗及被踢回登录页状态；开启功能时抛出异常以关闭模拟器并等待重启。
 
-        仅在当前画面出现单按钮信息弹窗（匹配 GET_MISSION）时才执行局部 OCR，
-        常规画面不触发 OCR，不影响截图性能。
+        两层检测：
+        1. 单按钮信息弹窗（GET_MISSION）出现时执行局部 OCR，命中别处登录关键字立即抛出；
+           OCR 为空（如弹窗淡入动画帧）时不进入 1 秒节流，避免锁死后续帧识别。
+        2. 已确认进入游戏内且非主动登录流程时，若画面稳定停留在登录界面（右上角设置齿轮
+           LOGIN_SETTINGS_GEAR），且非维护/网络异常等已知断线，同样抛出异常进入冷却等待。
+
+        Args:
+            force (bool): 为 True 时跳过 1 秒 OCR 节流（用于点击 GET_MISSION 前的强制复核）。
 
         Returns:
             bool: 未命中或功能未开启时返回 False。
 
         Raises:
-            GameLoggedInElsewhereError: 确认当前弹窗为别处登录提示时抛出。
+            GameLoggedInElsewhereError: 确认当前为别处登录弹窗或被踢回登录界面时抛出。
         """
         if not getattr(self.config, 'EmulatorManagement_LoggedInElsewhereEnable', False):
             return False
@@ -369,34 +487,96 @@ class Device(Screenshot, Control, AppControl, Input):
             return False
 
         timer = self.__dict__.get('_logged_in_elsewhere_ocr_timer')
-        if not GET_MISSION.match(self.image, offset=(30, 30)):
+        empty_defer = self.__dict__.get('_logged_in_elsewhere_empty_defer_timer')
+        current_seq = self.__dict__.get('_screenshot_seq')
+
+        if GET_MISSION.match(self.image, offset=(30, 30)):
+            already_checked = (
+                current_seq is not None
+                and self.__dict__.get('_logged_in_elsewhere_checked_seq') == current_seq
+            )
+            throttled = (
+                not force
+                and timer is not None
+                and timer.started()
+                and not timer.reached()
+            )
+            if not already_checked and not throttled:
+                try:
+                    text = self._ocr_logged_in_elsewhere_text(self.image)
+                except Exception as e:
+                    logger.warning(f'[设备-别处登录] 弹窗文本 OCR 识别失败，已跳过本次检测: {e}')
+                    if timer is None:
+                        timer = Timer(1.0)
+                        self._logged_in_elsewhere_ocr_timer = timer
+                    timer.reset()
+                    text = None
+
+                if text is not None:
+                    if self._is_logged_in_elsewhere_text(text):
+                        if timer is not None:
+                            timer.clear()
+                        if empty_defer is not None:
+                            empty_defer.clear()
+                        self._logged_in_elsewhere_checked_seq = None
+                        logger.warning(f'[设备-别处登录] 检测到别处登录弹窗: {text!r}')
+                        raise GameLoggedInElsewhereError(text)
+
+                    compact = re.sub(r'\s+', '', str(text))
+                    if compact:
+                        if empty_defer is not None:
+                            empty_defer.clear()
+                        if self._is_non_elsewhere_disconnect_text(text):
+                            non_kick = self.__dict__.get('_logged_in_elsewhere_non_kick_timer')
+                            if non_kick is None:
+                                non_kick = Timer(15.0)
+                                self._logged_in_elsewhere_non_kick_timer = non_kick
+                            non_kick.reset()
+                            login_timer = self.__dict__.get('_logged_in_elsewhere_login_screen_timer')
+                            if login_timer is not None:
+                                login_timer.clear()
+                        if timer is None:
+                            timer = Timer(1.0)
+                            self._logged_in_elsewhere_ocr_timer = timer
+                        timer.reset()
+                        if current_seq is not None:
+                            self._logged_in_elsewhere_checked_seq = current_seq
+                    else:
+                        # 弹窗淡入首帧可能读出空字符串：不节流，并短暂阻止 GET_MISSION 被误点为紧急委托。
+                        if timer is not None:
+                            timer.clear()
+                        if empty_defer is None:
+                            empty_defer = Timer(1.5)
+                            self._logged_in_elsewhere_empty_defer_timer = empty_defer
+                        if not empty_defer.started():
+                            empty_defer.start()
+        else:
             if timer is not None:
                 timer.clear()
-            return False
+            if empty_defer is not None:
+                empty_defer.clear()
+            self._logged_in_elsewhere_checked_seq = None
 
-        if timer is not None and timer.started() and not timer.reached():
-            return False
+        if (self.__dict__.get('_logged_in_confirmed', False)
+                and not self.is_login_screen_elsewhere_suppressed()
+                and not self.has_non_elsewhere_disconnect()):
+            login_timer = self.__dict__.get('_logged_in_elsewhere_login_screen_timer')
+            if self.is_on_login_screen(self.image):
+                if login_timer is None:
+                    login_timer = Timer(2.0, count=3)
+                    self._logged_in_elsewhere_login_screen_timer = login_timer
+                login_timer.start()
+                if login_timer.reached():
+                    login_timer.clear()
+                    logger.warning('[设备-别处登录] 检测到账号已返回登录界面（右上角设置齿轮）')
+                    raise GameLoggedInElsewhereError('账号已返回登录界面')
+            elif login_timer is not None:
+                login_timer.clear()
+        else:
+            login_timer = self.__dict__.get('_logged_in_elsewhere_login_screen_timer')
+            if login_timer is not None:
+                login_timer.clear()
 
-        try:
-            text = self._ocr_logged_in_elsewhere_text(self.image)
-        except Exception as e:
-            logger.warning(f'[设备-别处登录] 弹窗文本 OCR 识别失败，已跳过本次检测: {e}')
-            if timer is None:
-                timer = Timer(1.0)
-                self._logged_in_elsewhere_ocr_timer = timer
-            timer.reset()
-            return False
-
-        if self._is_logged_in_elsewhere_text(text):
-            if timer is not None:
-                timer.clear()
-            logger.warning(f'[设备-别处登录] 检测到别处登录弹窗: {text!r}')
-            raise GameLoggedInElsewhereError(text)
-
-        if timer is None:
-            timer = Timer(1.0)
-            self._logged_in_elsewhere_ocr_timer = timer
-        timer.reset()
         return False
 
     def handle_night_commission(self, daily_trigger='21:00', threshold=30):
@@ -414,6 +594,9 @@ class Device(Screenshot, Control, AppControl, Input):
         now = current_time()
         diff = (update.timestamp() - now.timestamp()) % 86400
         if threshold < diff < 86400 - threshold:
+            return False
+
+        if self.should_defer_get_mission_click():
             return False
 
         if GET_MISSION.match(self.image, offset=True):
@@ -444,10 +627,12 @@ class Device(Screenshot, Control, AppControl, Input):
             else:
                 raise
 
+        self._screenshot_seq = self.__dict__.get('_screenshot_seq', 0) + 1
         self.handle_logged_in_elsewhere()
 
         if self.handle_night_commission():
             super().screenshot()
+            self._screenshot_seq = self.__dict__.get('_screenshot_seq', 0) + 1
             self.handle_logged_in_elsewhere()
 
         self._check_image_stuck()

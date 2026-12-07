@@ -98,8 +98,13 @@ class UI(InfoHandler):
         Returns:
             bool: 是否在主界面。
         """
-        return (self.ui_page_appear(page_main, offset=offset, interval=interval)
-                or self.ui_page_appear(page_main_white, offset=offset, interval=interval))
+        in_main = (self.ui_page_appear(page_main, offset=offset, interval=interval)
+                   or self.ui_page_appear(page_main_white, offset=offset, interval=interval))
+        if in_main:
+            mark = getattr(self.device, 'mark_logged_in', None)
+            if callable(mark):
+                mark()
+        return in_main
 
     def ui_main_appear_then_click(self, page, offset=(30, 30), interval=3):
         """检测主界面是否出现，若出现则点击前往目标页面的按钮。
@@ -263,6 +268,9 @@ class UI(InfoHandler):
                 if self.ui_page_appear(page=page):
                     logger.attr("UI", page.name)
                     self.ui_current = page
+                    mark = getattr(self.device, 'mark_logged_in', None)
+                    if callable(mark):
+                        mark()
                     return page
 
             # 未知页面但可以处理
@@ -782,7 +790,15 @@ class UI(InfoHandler):
         # 登录相关
         if self.handle_bilibili_login_record():
             return True
-        if self.appear_then_click(LOGIN_CHECK, offset=(30, 30), interval=3):
+        # 已在游戏内且开启别处登录冷却时，遇到登录页不得盲点 LOGIN_CHECK 挤回游戏，
+        # 交由 Device.handle_logged_in_elsewhere() 确认后关闭模拟器进入冷却。
+        block_relogin = (
+            getattr(self.config, 'EmulatorManagement_LoggedInElsewhereEnable', False)
+            and getattr(self.device, '_logged_in_confirmed', False)
+            and not getattr(self.device, 'is_login_screen_elsewhere_suppressed', lambda: False)()
+            and not getattr(self.device, 'has_non_elsewhere_disconnect', lambda: False)()
+        )
+        if not block_relogin and self.appear_then_click(LOGIN_CHECK, offset=(30, 30), interval=3):
             return True
         if self.appear_then_click(MAINTENANCE_ANNOUNCE, offset=(30, 30), interval=3):
             return True

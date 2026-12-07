@@ -152,7 +152,12 @@ class EnemySearchingHandler(InfoHandler):
         Returns:
             bool: 是否在地图中。
         """
-        return self.appear(IN_MAP)
+        in_map = self.appear(IN_MAP)
+        if in_map:
+            mark = getattr(self.device, 'mark_logged_in', None)
+            if callable(mark):
+                mark()
+        return in_map
 
     def is_event_animation(self):
         """检查是否有活动中的动画（击败敌人后的动画）。

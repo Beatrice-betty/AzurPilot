@@ -41,7 +41,13 @@ from module.config.utils import (
     is_os_reset_cycle,
 )
 
-from module.exception import GameStuckError, GameTooManyClickError, RequestHumanTakeover, ScriptError
+from module.exception import (
+    GameLoggedInElsewhereError,
+    GameStuckError,
+    GameTooManyClickError,
+    RequestHumanTakeover,
+    ScriptError,
+)
 from module.logger import logger
 from module.os.map import OSMap
 from module.os.tasks.task_context import TaskDelayRequest, current_opsi_context, opsi_task_context
@@ -1301,8 +1307,8 @@ class OpsiScheduling(SmartExploreMixin, CoinTaskMixin, OSMap):
         except CoinReplenishRequired:
             logger.info('[大世界-智能调度] 本轮计划作战已退出，下一轮立即执行补黄币决策')
             return
-        except (GameStuckError, GameTooManyClickError, RequestHumanTakeover):
-            # 已进入设备恢复流程，不再追加界面操作干扰原异常。
+        except (GameLoggedInElsewhereError, GameStuckError, GameTooManyClickError, RequestHumanTakeover):
+            # 已进入别处登录冷却或设备恢复流程，不再追加界面操作干扰原异常。
             self._scheduling_ap_panel_open = False
             raise
         finally:

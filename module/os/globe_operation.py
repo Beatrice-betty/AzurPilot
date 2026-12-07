@@ -127,7 +127,12 @@ class GlobeOperation(ActionPointHandler):
         Returns:
             bool: 处于全球地图返回 True，否则返回 False。
         """
-        return self.appear(GLOBE_GOTO_MAP, offset=(20, 20), similarity=0.75)
+        in_globe = self.appear(GLOBE_GOTO_MAP, offset=(20, 20), similarity=0.75)
+        if in_globe:
+            mark = getattr(self.device, 'mark_logged_in', None)
+            if callable(mark):
+                mark()
+        return in_globe
 
     def get_zone_pinned(self):
         """获取当前固定的海域按钮。

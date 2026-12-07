@@ -183,6 +183,8 @@ class Camera(MapOperation):
                 self.ensure_no_story(skip_first_screenshot=False)
                 return False
             elif self.appear(GET_MISSION, offset=(20, 20)):
+                if self._guard_get_mission_against_logged_in_elsewhere():
+                    return False
                 logger.warning('[地图-摄像机] 任务弹窗导致透视错误')
                 self.device.click(GET_MISSION)
                 return False

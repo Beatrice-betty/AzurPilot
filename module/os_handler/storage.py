@@ -124,6 +124,8 @@ class StorageHandler(GlobeOperation, ZoneManager):
 
             # 误点击物品弹出信息说明
             if self.appear(GET_MISSION, offset=True, interval=2):
+                if self._guard_get_mission_against_logged_in_elsewhere():
+                    continue
                 logger.info(f'[大世界-仓库] 使用物品信息 -> {GET_MISSION}')
                 self.device.click(GET_MISSION)
                 self.interval_reset(STORAGE_CHECK)

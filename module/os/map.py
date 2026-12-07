@@ -35,6 +35,7 @@ from module.config.config import TaskEnd
 from module.config.utils import get_os_reset_remain
 from module.exception import (
     CampaignEnd,
+    GameLoggedInElsewhereError,
     GameTooManyClickError,
     GameStuckError,
     MapDetectionError,
@@ -1546,6 +1547,8 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
                 grid = self.radar.predict_question(
                     self.device.image, in_port=self.zone.is_port
                 )
+            except GameLoggedInElsewhereError:
+                raise
             except Exception as e:
                 if cleanup:
                     raise
@@ -1574,6 +1577,7 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
             except (
                 CoinReplenishRequired,
                 TaskEnd,
+                GameLoggedInElsewhereError,
                 GameStuckError,
                 GameTooManyClickError,
                 RequestHumanTakeover,
@@ -1714,11 +1718,12 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
             except (
                 CoinReplenishRequired,
                 TaskEnd,
+                GameLoggedInElsewhereError,
                 GameStuckError,
                 GameTooManyClickError,
                 RequestHumanTakeover,
             ):
-                # 任务切换和恢复型异常必须交给上层调度器处理。
+                # 任务切换、别处登录和恢复型异常必须交给上层调度器处理。
                 raise
             except Exception as e:
                 logger.warning(f"[大世界-搜索] 策略搜索中断: {e}")
@@ -2507,6 +2512,7 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
                     self.map_rescan(rescan_mode="full")
                 except (
                     TaskEnd,
+                    GameLoggedInElsewhereError,
                     GameStuckError,
                     GameTooManyClickError,
                     RequestHumanTakeover,
