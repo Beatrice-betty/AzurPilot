@@ -34,7 +34,7 @@ from module.exercise.assets import EXERCISE_PREPARATION
 from module.handler.assets import (AUTO_SEARCH_MENU_EXIT, BATTLE_PASS_NEW_SEASON, BATTLE_PASS_NOTICE,
                                    BILIBILI_LOGIN_BUTTON, BILIBILI_LOGIN_RECORD, GAME_TIPS,
                                    LOGIN_ANNOUNCE, LOGIN_ANNOUNCE_2, LOGIN_CHECK, LOGIN_RETURN_SIGN,
-                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE)
+                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE, OPENGL_WARNING_POPUP)
 from module.handler.info_handler import InfoHandler
 from module.logger import logger
 from module.map.assets import (FLEET_PREPARATION, MAP_PREPARATION,
@@ -617,6 +617,10 @@ class UI(InfoHandler):
         # 邮箱已满弹窗
         if self.handle_popup_single_white():
             return True
+        # OpenGL 渲染警告弹窗
+        if self.appear(OPENGL_WARNING_POPUP, offset=(20, 20), interval=3):
+            if self.handle_popup_cancel('OPENGL_WARING'):
+                return True
         # 从确认点击误入的页面
         if self.appear(SHIPYARD_CHECK, offset=(30, 30), interval=5):
             logger.info(f'[UI-额外] {SHIPYARD_CHECK} -> {GOTO_MAIN}')

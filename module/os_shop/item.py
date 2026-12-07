@@ -4,6 +4,7 @@
 OCR 错误）、计数器 OCR 识别器以及商品价格区域的识别逻辑，
 为商店购买决策提供准确的价格和数量信息。
 """
+import re
 from typing import List
 import module.config.server as server
 from module.logger import logger
@@ -63,6 +64,23 @@ class CounterOcr(Ocr):
         result = result.replace('B', '8')
         return result
 
+    @staticmethod
+    def format_result(result):
+        """将单条计数器 OCR 结果格式化为 [当前值, 总值]。
+
+        Args:
+            result (str): OCR 原始文本，如 `14/15`。
+
+        Returns:
+            list[int]: [当前值, 总值]；格式无效时返回 [0, 0]。
+        """
+        match = re.search(r'(\d+)/(\d+)', result)
+        if not match:
+            logger.warning(f'计数器 OCR 结果格式无效: {result}')
+            return [0, 0]
+
+        return [int(digit) for digit in match.groups()]
+
     def ocr(self, image, direct_ocr=False):
         """识别计数器文本，如 `14/15`，返回 [当前值, 总值]。
 
@@ -75,32 +93,8 @@ class CounterOcr(Ocr):
         """
         result_list = super().ocr(image, direct_ocr=direct_ocr)
         if isinstance(result_list, list):
-            parsed = []
-            for i in result_list:
-                if not i or '/' not in i:
-                    logger.warning(f'计数器 OCR 结果格式无效: {i}')
-                    parsed.append([0, 0])
-                    continue
-
-                parts = i.split('/')
-                if len(parts) != 2:
-                    logger.warning(f'计数器格式无效: {i}')
-                    parsed.append([0, 0])
-                    continue
-                parsed.append([int(j) for j in parts])
-
-            return parsed
-        else:
-            if not result_list or '/' not in result_list:
-                logger.warning(f'计数器 OCR 结果无效: {result_list}')
-                return [0, 0]
-
-            parts = result_list.split('/')
-            if len(parts) != 2:
-                logger.warning(f'计数器格式无效: {result_list}')
-                return [0, 0]
-
-            return [int(i) for i in parts]
+            return [self.format_result(result) for result in result_list]
+        return self.format_result(result_list)
 
 
 # 根据服务器选择不同的价格 OCR 配置
