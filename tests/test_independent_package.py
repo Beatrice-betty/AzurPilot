@@ -31,36 +31,32 @@ class TestIndependentPackage(unittest.TestCase):
         }
         independent.write_json(self.root / independent.RECEIPT, self.current)
 
-    def test_matching_official_source_does_not_reinstall_or_downgrade(self):
-        for revision in (self.current['revision'], '2' * 40):
-            with (
-                self.subTest(revision=revision),
-                patch.object(independent, '_remote_revisions', return_value=(revision, None)) as remote,
-                patch.object(independent, '_includes_installed', return_value=False),
-            ):
-                self.assertIsNone(independent.check(self.root))
-            self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+    def test_matching_official_source_skips_same_revision_and_follows_rewritten_github_head(self):
+        with patch.object(independent, '_remote_revisions', return_value=(self.current['revision'], None)) as remote:
+            self.assertIsNone(independent.check(self.root))
+        self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+
+        rewritten = '2' * 40
+        with patch.object(independent, '_remote_revisions', return_value=(rewritten, None)) as remote:
+            offer = independent.check(self.root)
+        self.assertIsNotNone(offer)
+        self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+        self.assertEqual(offer.source, CNB_REPOSITORY)
+        self.assertEqual(offer.release['revision'], rewritten)
 
     def test_switching_from_other_branch_to_default_branch_allows_update(self):
         self.current['branch'] = 'feat/unified-event'
         independent.write_json(self.root / independent.RECEIPT, self.current)
         revision = '2' * 40
-        with (
-            patch.object(independent, '_remote_revisions', return_value=(revision, None)),
-            patch.object(independent, '_includes_installed', return_value=False) as includes_installed,
-        ):
+        with patch.object(independent, '_remote_revisions', return_value=(revision, None)):
             offer = independent.check(self.root)
         self.assertIsNotNone(offer)
         self.assertEqual(offer.branch, independent.DEFAULT_BRANCH)
         self.assertEqual(offer.release['revision'], revision)
-        includes_installed.assert_not_called()
 
     def test_cnb_download_failure_falls_back_to_the_same_commit(self):
         revision = '2' * 40
-        with (
-            patch.object(independent, '_remote_revisions', return_value=(revision, None)) as remote,
-            patch.object(independent, '_includes_installed', return_value=True),
-        ):
+        with patch.object(independent, '_remote_revisions', return_value=(revision, None)) as remote:
             offer = independent.check(self.root)
         self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
         self.assertEqual(offer.source, CNB_REPOSITORY)
@@ -84,7 +80,6 @@ class TestIndependentPackage(unittest.TestCase):
                 patch.object(independent, '_remote_revisions', side_effect=[
                     (revision, None), (stale, None), TimeoutError, (gitlink_revision, None),
                 ]) as remote,
-                patch.object(independent, '_includes_installed', return_value=True),
             ):
                 offer = independent.check(self.root)
                 self.assertEqual([call.args[1] for call in remote.call_args_list],
@@ -98,11 +93,8 @@ class TestIndependentPackage(unittest.TestCase):
 
     def test_missing_dependency_release_skips_cnb_even_when_the_branch_matches(self):
         base, candidate = '2' * 40, '3' * 40
-        with (
-            patch.object(independent, '_remote_revisions',
-                         side_effect=[(base, candidate), (base, None), (base, candidate)]),
-            patch.object(independent, '_includes_installed', return_value=True),
-        ):
+        with patch.object(independent, '_remote_revisions',
+                          side_effect=[(base, candidate), (base, None), (base, candidate)]):
             offer = independent.check(self.root)
         self.assertEqual(offer.source, GITCODE_REPOSITORY)
         with patch.object(independent, 'git') as git:
@@ -325,9 +317,6 @@ class TestIndependentPackage(unittest.TestCase):
             self.assertLess(added, downloaded // 10)
             self.assertEqual(build.call_count, 1)
             self.assertEqual((self.root / index).read_bytes(), webui_root + b'first webui')
-            run_git(self.root, upstream, 'config', 'uploadpack.allowFilter', 'true')
-            self.assertFalse(independent._includes_installed(self.root, upstream.as_uri(), second, first))
-            self.assertTrue(independent._includes_installed(self.root, upstream.as_uri(), first, second))
 
             (upstream / 'frontend/src/index.ts').write_bytes(b'second webui')
             (upstream / 'assets/obsolete.txt').write_bytes(b'remove me later')

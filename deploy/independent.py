@@ -309,11 +309,6 @@ def check(root=None, *, hot_reload=False):
             revision = candidate or base
             if revision == current['revision']:
                 return None
-            installed_branch = current.get('branch') or DEFAULT_BRANCH
-            if expected is not None and branch == DEFAULT_BRANCH and installed_branch == branch and current['revision']:
-                if not _includes_installed(root, mirror, current['revision'], revision):
-                    logging.getLogger(__name__).info('更新源尚未包含当前提交，继续使用本地版本')
-                    return None
         except UpdateBranchNotFound:
             if expected is None:
                 raise
@@ -388,24 +383,6 @@ def _has_commit(root, checkout, revision, timeout=5):
 def _fetch_history(root, checkout, repository, revision, timeout):
     git(root, checkout, '-c', 'protocol.version=2', 'fetch', '--no-tags', '--filter=tree:0',
         '--no-write-fetch-head', repository, f'{revision}:refs/azurpilot/history/{revision}', timeout=timeout)
-
-
-def _includes_installed(root, repository, installed, revision):
-    if not re.fullmatch('[0-9a-f]{40}', installed):
-        raise ValueError('当前版本的提交记录无效')
-    with _history_checkout(root) as cache:
-        # 先用提交历史判定镜像是否已经同步，避免下载旧镜像的游戏资源。
-        if not _has_commit(root, cache, revision):
-            _fetch_history(root, cache, repository, revision, timeout=15)
-        if not _has_commit(root, cache, installed):
-            return False
-        try:
-            git(root, cache, '--no-lazy-fetch', 'merge-base', '--is-ancestor', installed, revision, timeout=5)
-        except subprocess.CalledProcessError as exc:
-            if exc.returncode == 1:
-                return False
-            raise
-        return True
 
 
 def history_refs(root, revisions):
