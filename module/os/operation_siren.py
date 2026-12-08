@@ -27,7 +27,12 @@ from datetime import timedelta
 from module.config.time_source import now as current_time
 from module.config.utils import get_os_next_reset, get_server_last_update
 from module.logger import logger
-from module.os_handler.assets import TARGET_ENTER, TARGET_ALL_ON, TARGET_RED_DOT
+from module.os_handler.assets import (
+    TARGET_ALL_ON,
+    TARGET_ENTER,
+    TARGET_RED_DOT,
+    TARGET_UNFINISHED_ON,
+)
 from module.os_handler.target import OSTargetHandler
 from module.os.tasks.daily import OpsiDaily
 from module.os.tasks.shop import OpsiShop
@@ -54,15 +59,22 @@ class OperationSiren(
 ):
     """大世界（Operation Siren）主类，组合所有任务模块。"""
 
+    def _is_in_os_target(self):
+        """检查当前是否位于大世界海域探索（目标与成就）界面。"""
+        return (
+            self.appear(TARGET_ALL_ON, offset=(200, 20))
+            or self.appear(TARGET_UNFINISHED_ON, offset=(200, 20))
+        )
+
     def _os_target_enter(self):
         """进入大世界海域目标与成就界面。"""
         self.os_map_goto_globe(unpin=False)
-        self.ui_click(click_button=TARGET_ENTER, check_button=TARGET_ALL_ON,
+        self.ui_click(click_button=TARGET_ENTER, check_button=self._is_in_os_target,
                       offset=(200, 20), retry_wait=3, skip_first_screenshot=True)
 
     def _os_target_exit(self):
         """退出大世界海域目标界面并返回海域地图。"""
-        self.ui_back(check_button=TARGET_ENTER, appear_button=TARGET_ALL_ON,
+        self.ui_back(check_button=TARGET_ENTER, appear_button=self._is_in_os_target,
                      offset=(200, 20), retry_wait=3, skip_first_screenshot=True)
         self.os_globe_goto_map()
 
