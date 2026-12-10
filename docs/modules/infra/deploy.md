@@ -61,7 +61,7 @@ deploy/
 
 ### 源码与依赖镜像
 
-默认先从 GitHub 查询配置分支的提交号，再按 CNB → GitCode → GitLink → GitHub 的顺序下载该提交。国内镜像不可用、版本落后或下载失败时，会尝试下一源。独立版的候选依赖发布也须匹配 GitHub 上的对应标签。GitHub 暂时无法查询时，已安装的程序继续运行。配置 `global` 可直接使用 GitHub，也可以保留自己的自定义仓库地址。
+默认先以较短超时（6 秒）从 GitHub 查询配置分支的提交号，再按 CNB → GitCode → GitLink → GitHub 的顺序核对并下载同一提交；若 GitHub 明确不存在该分支则保留本地版本。若因国内网络等原因暂时无法连接 GitHub，则降级直接按 CNB → GitCode → GitLink 顺序查询并使用首个可达的国内镜像（预构建前端也同步允许从当前国内镜像读取对应 `independent-windows` 提交并校对修订号与 SHA-256）；仅当全部候选源均不可达时才跳过本次更新并继续运行已安装版本。配置 `global` 可直接使用 GitHub，也可以保留自己的自定义仓库地址。
 
 CNB、GitCode 和 GitLink 通过仓库的 GitHub Actions 工作流同步全部分支和标签并逐项比对，分别使用仓库 Secrets 中的 `CNB_TOKEN`、`GITCODE_TOKEN` 和 `GITLINK_TOKEN`。镜像侧出现独有或分叉引用时，工作流会报告不一致并保留这些引用。
 

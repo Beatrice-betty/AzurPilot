@@ -102,13 +102,46 @@ class TestDeployLocation(unittest.TestCase):
                          [[GITCODE_REPOSITORY, revision], [GITLINK_REPOSITORY, revision], [GITHUB_REPOSITORY, revision]])
         self.assertEqual(commands[-1], ['update-ref', 'refs/remotes/origin/preview/test', revision])
 
-    def test_github_lookup_failure_leaves_tracking_ref_untouched(self):
-        with patch.object(deploy_git.subprocess, 'run', side_effect=subprocess.TimeoutExpired('ls-remote', 1)) as run:
+    def test_github_lookup_failure_falls_back_to_domestic_mirror(self):
+        revision = 'c' * 40
+        mirror_head = subprocess.CompletedProcess([], 0, stdout=f'{revision}\trefs/heads/dev\n'.encode())
+        with patch.object(deploy_git.subprocess, 'run', side_effect=[
+            subprocess.TimeoutExpired('ls-remote', 6),
+            subprocess.TimeoutExpired('ls-remote', 15),
+            mirror_head,
+            None,
+            None,
+        ]) as run:
+            self.assertTrue(deploy_git.fetch_verified_branch(
+                'git', 'origin', 'dev', repository_candidates(CNB_REPOSITORY),
+                user_agent=lambda: 'git/test', max_retry=1, delay=0, log=Mock(),
+            ))
+        commands = [call.args[0][3:] for call in run.call_args_list]
+        self.assertEqual([parts[-2] for parts in commands if parts[0] == 'ls-remote'],
+                         [GITHUB_REPOSITORY, CNB_REPOSITORY, GITCODE_REPOSITORY])
+        self.assertEqual([parts[-2:] for parts in commands if parts[0] == 'fetch'],
+                         [[GITCODE_REPOSITORY, revision]])
+        self.assertEqual(commands[-1], ['update-ref', 'refs/remotes/origin/dev', revision])
+
+    def test_github_missing_branch_leaves_tracking_ref_untouched(self):
+        with patch.object(
+            deploy_git.subprocess, 'run',
+            side_effect=subprocess.CalledProcessError(2, 'ls-remote'),
+        ) as run:
             self.assertFalse(deploy_git.fetch_verified_branch(
                 'git', 'origin', 'dev', repository_candidates(CNB_REPOSITORY),
                 user_agent=lambda: 'git/test', max_retry=3, delay=0, log=Mock(),
             ))
         run.assert_called_once()
+
+    def test_all_sources_unavailable_leaves_tracking_ref_untouched(self):
+        with patch.object(deploy_git.subprocess, 'run', side_effect=subprocess.TimeoutExpired('ls-remote', 1)) as run:
+            self.assertFalse(deploy_git.fetch_verified_branch(
+                'git', 'origin', 'dev', repository_candidates(CNB_REPOSITORY),
+                user_agent=lambda: 'git/test', max_retry=3, delay=0, log=Mock(),
+            ))
+        ls_remotes = [call.args[0][3:][-2] for call in run.call_args_list]
+        self.assertEqual(ls_remotes, [GITHUB_REPOSITORY, CNB_REPOSITORY, GITCODE_REPOSITORY, GITLINK_REPOSITORY])
 
 
 if __name__ == '__main__':

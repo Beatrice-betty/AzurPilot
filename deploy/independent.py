@@ -37,6 +37,7 @@ if __name__ != '__main__':
 GITHUB_RAW = 'https://raw.githubusercontent.com/Beatrice-betty/AzurPilot/'
 RELEASE_BRANCH = 'independent-windows'
 DEFAULT_BRANCH = 'dev'
+GITHUB_CHECK_TIMEOUT = 6
 MAX_MANIFEST_SIZE = 64 * 1024
 MAX_FRONTEND_SIZE = 40 * 1024 * 1024
 APP_DIRS = ('assets', 'bin', 'campaign', 'deploy', 'module', 'submodule', 'licenses')
@@ -247,7 +248,7 @@ def update_source(root):
     return repository.rstrip('/'), branch
 
 
-def _remote_revisions(root, repository, branch, *, dependency_releases):
+def _remote_revisions(root, repository, branch, *, dependency_releases, timeout=15):
     ref = f'refs/heads/{branch}'
     patterns = [ref]
     if dependency_releases:
@@ -256,7 +257,7 @@ def _remote_revisions(root, repository, branch, *, dependency_releases):
     args = ('ls-remote', '--exit-code', '--refs', repository, *patterns)
     for options in ((), ('-c', 'http.version=HTTP/1.1')):
         try:
-            listing = git(root, checkout, *options, *args, stdout=subprocess.PIPE, timeout=15).stdout
+            listing = git(root, checkout, *options, *args, stdout=subprocess.PIPE, timeout=timeout).stdout
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             if getattr(error, 'returncode', None) == 2:
                 raise UpdateBranchNotFound('没有找到配置的更新分支') from error
@@ -289,13 +290,27 @@ def check(root=None, *, hot_reload=False):
 
         dependency_releases = supports_hot_reload()
     expected = None
+    github_error = None
     if len(mirrors) > 1:
         try:
-            expected = _remote_revisions(root, GITHUB_REPOSITORY, branch, dependency_releases=dependency_releases)
+            expected = _remote_revisions(
+                root, GITHUB_REPOSITORY, branch,
+                dependency_releases=dependency_releases,
+                timeout=GITHUB_CHECK_TIMEOUT,
+            )
+        except UpdateBranchNotFound:
+            raise
         except (OSError, subprocess.SubprocessError) as error:
-            raise UpdateSourceUnavailable(repository, branch) from error
-    transport_error = None
+            github_error = error
+            logging.getLogger(__name__).warning(
+                '无法连接 GitHub 校验上游版本，降级使用国内镜像源 [%s]',
+                type(error).__name__,
+            )
+    transport_error = github_error
+    missing_branch = None
     for mirror in mirrors:
+        if mirror == GITHUB_REPOSITORY and github_error is not None:
+            continue
         try:
             if mirror == GITHUB_REPOSITORY and expected is not None:
                 base, candidate = expected
@@ -309,9 +324,10 @@ def check(root=None, *, hot_reload=False):
             revision = candidate or base
             if revision == current['revision']:
                 return None
-        except UpdateBranchNotFound:
-            if expected is None:
+        except UpdateBranchNotFound as error:
+            if len(mirrors) == 1:
                 raise
+            missing_branch = error
         except (OSError, subprocess.SubprocessError) as error:
             transport_error = error
             logging.getLogger(__name__).warning('独立版读取上游版本失败 [%s] %s',
@@ -321,6 +337,8 @@ def check(root=None, *, hot_reload=False):
             if candidate is not None:
                 release[DEPENDENCY_BASE_KEY] = base
             return GitOffer(release, repository, branch, mirror)
+    if missing_branch is not None and transport_error is None:
+        raise missing_branch
     raise UpdateSourceUnavailable(repository, branch) from transport_error
 
 
@@ -758,15 +776,29 @@ def _released_frontend(root, repo, revision, temp, staged, *, previous=None):
         frontend = temp / 'frontend.zip'
         mirrors = repository_candidates(repo)
         release_commit = None
+        github_failed = False
         if len(mirrors) > 1:
             try:
-                release_commit, _ = _remote_revisions(root, GITHUB_REPOSITORY, RELEASE_BRANCH, dependency_releases=False)
-            except (OSError, UpdateBranchNotFound, subprocess.SubprocessError):
-                pass
+                release_commit, _ = _remote_revisions(
+                    root, GITHUB_REPOSITORY, RELEASE_BRANCH,
+                    dependency_releases=False,
+                    timeout=GITHUB_CHECK_TIMEOUT,
+                )
+            except UpdateBranchNotFound:
+                return None
+            except (OSError, subprocess.SubprocessError):
+                github_failed = True
         for mirror in mirrors:
+            if mirror == GITHUB_REPOSITORY and github_failed:
+                continue
             try:
-                matched = _matching_frontend(root, mirror, revision, frontend, release_commit=release_commit)
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+                target_release = release_commit
+                if target_release is None and mirror != GITHUB_REPOSITORY:
+                    target_release, _ = _remote_revisions(
+                        root, mirror, RELEASE_BRANCH, dependency_releases=False,
+                    )
+                matched = _matching_frontend(root, mirror, revision, frontend, release_commit=target_release)
+            except (OSError, UpdateBranchNotFound, ValueError, KeyError, subprocess.SubprocessError):
                 continue
             if matched:
                 return unpack(frontend, staged, frontend=True, previous=previous)

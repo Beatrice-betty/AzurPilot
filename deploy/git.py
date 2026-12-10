@@ -10,8 +10,11 @@ from deploy.logger import logger
 from deploy.utils import *
 
 
+GITHUB_CHECK_TIMEOUT = 6
+
+
 def fetch_verified_branch(git, source, branch, repositories, *, user_agent, max_retry, delay, log):
-    """先确认 GitHub 分支，再向本地发布已取到的同一提交。"""
+    """优先确认 GitHub 分支提交，GitHub 不可达时降级使用可用国内镜像。"""
     ref = f'refs/heads/{branch}'
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
 
@@ -19,44 +22,67 @@ def fetch_verified_branch(git, source, branch, repositories, *, user_agent, max_
         return subprocess.run([git, '-c', f'http.userAgent={user_agent()}', *args],
                               env=env, capture_output=True, timeout=timeout, check=True)
 
-    def remote_head(repository):
-        result = run('ls-remote', '--refs', '--exit-code', repository, ref, timeout=15)
+    def remote_head(repository, *, timeout=15):
+        result = run('ls-remote', '--refs', '--exit-code', repository, ref, timeout=timeout)
         revision, _, name = result.stdout.strip().partition(b'\t')
         if name == ref.encode() and re.fullmatch(rb'[0-9a-f]{40}', revision):
             return revision.decode('ascii')
 
+    expected = None
+    github_failed = False
     try:
-        expected = remote_head(GITHUB_REPOSITORY)
+        expected = remote_head(GITHUB_REPOSITORY, timeout=GITHUB_CHECK_TIMEOUT)
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode == 2:
+            log.warning(f'GitHub 上不存在分支 {branch}，保留本地版本')
+            return False
+        github_failed = True
+        log.warning(f'无法连接 GitHub 校验分支 {branch}，降级使用国内镜像源')
     except (OSError, subprocess.SubprocessError):
-        expected = None
-    if expected is None:
-        log.warning(f'无法确认 GitHub 分支 {branch} 的版本，保留本地版本')
-        return False
+        github_failed = True
+        log.warning(f'无法连接 GitHub 校验分支 {branch}，降级使用国内镜像源')
+    else:
+        if expected is None:
+            log.warning(f'无法解析 GitHub 分支 {branch} 的版本，保留本地版本')
+            return False
 
     for repository in repositories:
-        if repository != GITHUB_REPOSITORY:
+        if repository == GITHUB_REPOSITORY and github_failed:
+            continue
+        if repository == GITHUB_REPOSITORY:
+            target = expected
+        else:
             try:
                 mirror_head = remote_head(repository)
             except (OSError, subprocess.SubprocessError):
                 mirror_head = None
-            if mirror_head != expected:
+            if mirror_head is None:
+                log.warning(f'无法读取镜像分支 {branch}，跳过 {repository}')
+                continue
+            if expected is not None and mirror_head != expected:
                 log.warning(f'镜像无法提供与 GitHub 一致的分支版本，跳过 {repository}')
                 continue
+            target = mirror_head
+        if target is None:
+            continue
         for attempt in range(max_retry):
             try:
-                run('fetch', '--no-tags', repository, expected, timeout=120)
+                run('fetch', '--no-tags', repository, target, timeout=120)
             except (OSError, subprocess.SubprocessError):
                 if attempt + 1 < max_retry:
                     time.sleep(delay * random.uniform(0.5, 1.8))
                 continue
             try:
-                run('update-ref', f'refs/remotes/{source}/{branch}', expected, timeout=10)
+                run('update-ref', f'refs/remotes/{source}/{branch}', target, timeout=10)
             except (OSError, subprocess.SubprocessError):
                 log.warning(f'无法更新本地分支引用 {source}/{branch}')
                 return False
-            log.info(f'已从 {repository} 取得 {branch} 的 GitHub 提交 {expected}')
+            if expected is not None:
+                log.info(f'已从 {repository} 取得 {branch} 的 GitHub 提交 {target}')
+            else:
+                log.info(f'已从镜像 {repository} 取得 {branch} 的提交 {target}')
             return True
-        log.warning(f'无法从 {repository} 下载提交 {expected}，尝试下一更新源')
+        log.warning(f'无法从 {repository} 下载提交 {target}，尝试下一更新源')
     return False
 
 

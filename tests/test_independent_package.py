@@ -499,11 +499,64 @@ class TestIndependentPackage(unittest.TestCase):
         )
         raw.assert_not_called()
 
+    def test_released_frontend_falls_back_to_domestic_mirror_when_github_unreachable(self):
+        release_commit = 'a' * 40
+        revision = '2' * 40
+        temp = self.root / 'temp'
+        staged = self.root / 'staged'
+        temp.mkdir()
+        staged.mkdir()
+        with (
+            patch.object(
+                independent, '_remote_revisions',
+                side_effect=[TimeoutError, (release_commit, None)],
+            ) as remote,
+            patch.object(independent, '_matching_frontend', return_value=True) as matching,
+            patch.object(independent, 'unpack', return_value={'frontend/dist/index.html': 'h'}),
+        ):
+            files = independent._released_frontend(self.root, CNB_REPOSITORY, revision, temp, staged)
+        self.assertEqual(files, {'frontend/dist/index.html': 'h'})
+        self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+        self.assertEqual(remote.call_args_list[0].kwargs.get('timeout'), independent.GITHUB_CHECK_TIMEOUT)
+        matching.assert_called_once_with(
+            self.root, CNB_REPOSITORY, revision, temp / 'frontend.zip', release_commit=release_commit,
+        )
+
+    def test_github_unreachable_falls_back_through_domestic_mirrors(self):
+        revision = '2' * 40
+        with patch.object(
+            independent, '_remote_revisions',
+            side_effect=[TimeoutError, TimeoutError, (revision, None)],
+        ) as remote:
+            offer = independent.check(self.root)
+        self.assertIsNotNone(offer)
+        self.assertEqual([call.args[1] for call in remote.call_args_list],
+                         [GITHUB_REPOSITORY, CNB_REPOSITORY, GITCODE_REPOSITORY])
+        self.assertEqual(remote.call_args_list[0].kwargs.get('timeout'), independent.GITHUB_CHECK_TIMEOUT)
+        self.assertEqual(offer.repository, CNB_REPOSITORY)
+        self.assertEqual(offer.source, GITCODE_REPOSITORY)
+        self.assertEqual(offer.release, {'revision': revision})
+
+    def test_github_missing_branch_does_not_fall_back_to_mirrors(self):
+        with patch.object(
+            independent, '_remote_revisions',
+            side_effect=independent.UpdateBranchNotFound('没有找到配置的更新分支'),
+        ) as remote:
+            with self.assertRaises(independent.UpdateBranchNotFound):
+                independent.check(self.root)
+        remote.assert_called_once_with(
+            self.root, GITHUB_REPOSITORY, 'dev',
+            dependency_releases=True, timeout=independent.GITHUB_CHECK_TIMEOUT,
+        )
+
     def test_unavailable_release_keeps_installed_receipt(self):
         with patch.object(independent, '_remote_revisions', side_effect=TimeoutError) as remote:
             with self.assertRaisesRegex(independent.UpdateSourceUnavailable, '当前版本'):
                 independent.check(self.root)
-        remote.assert_called_once_with(self.root, GITHUB_REPOSITORY, 'dev', dependency_releases=True)
+        self.assertEqual(
+            [call.args[1] for call in remote.call_args_list],
+            [GITHUB_REPOSITORY, CNB_REPOSITORY, GITCODE_REPOSITORY, GITLINK_REPOSITORY],
+        )
         self.assertEqual(self.current, independent.read_json(self.root / independent.RECEIPT))
 
     def ready(self):
