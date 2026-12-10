@@ -39,8 +39,10 @@ class Combat(Combat_, MapEventHandler):
 
     Attributes:
         battle_status_s_autoclick_delay (int): S 评价页面自动点击延迟秒数。
+        auto_search_exp_info_autoclick_delay (int): 自动搜索下 S/A/B 经验结算页兜底点击延迟秒数。
     """
     battle_status_s_autoclick_delay = 20
+    auto_search_exp_info_autoclick_delay = 10
 
     def combat_appear(self):
         """
@@ -101,6 +103,27 @@ class Combat(Combat_, MapEventHandler):
         重置 S 评价延迟计时器，在每次新的战斗状态出现时调用。
         """
         self._battle_status_s_timer().clear()
+
+    def _auto_search_exp_info_timer(self):
+        """
+        获取或重建自动搜索胜利经验结算页延迟兜底计时器。
+
+        大世界自动搜索下，S/A/B 胜利经验结算页会由游戏自动推进；
+        要求至少连续观察到两帧且持续超过延迟阈值才兜底点击，
+        避免截图/网络延迟把点击穿透到已回到地图的全屏停止自律遮罩上。
+
+        Returns:
+            Timer: 经验结算页延迟计时器实例。
+        """
+        try:
+            timer = self._os_auto_search_exp_info_timer
+        except AttributeError:
+            timer = Timer(self.auto_search_exp_info_autoclick_delay, count=1)
+            self._os_auto_search_exp_info_timer = timer
+        if timer.limit != self.auto_search_exp_info_autoclick_delay:
+            timer = Timer(self.auto_search_exp_info_autoclick_delay, count=1)
+            self._os_auto_search_exp_info_timer = timer
+        return timer
 
     def _handle_auto_battle_status_s(self, drop=None, timer=None):
         """
@@ -494,11 +517,14 @@ class Combat(Combat_, MapEventHandler):
                 return True
         return False
 
-    def handle_auto_search_exp_info(self):
+    def handle_auto_search_exp_info(self, exp_info_timer=None):
         """
         自动搜索模式下的经验结算页面处理。
 
-        依次检查 S/A/B/C/D 经验结算按钮并点击，点击后清除 S 评价计时器。
+        S/A/B 胜利经验结算页在自动搜索下会由游戏自动跳过，仅在持续停留超过
+        auto_search_exp_info_autoclick_delay 且至少连续识别两帧后才兜底点击，
+        避免滞后点击穿透到大世界地图触发“当前所选舰队自律寻敌停止”；
+        C/D 战败会停止游戏自律，仍立即按冷却确认。
         点击沿用战斗结算的点击冷却，避免同一页面被连点；页面是否关闭由调用方
         继续截图确认，不再用固定时长休眠猜测界面状态。
 
@@ -506,10 +532,30 @@ class Combat(Combat_, MapEventHandler):
             in: 经验结算页面（S/A/B/C/D 任一可见）
             out: 经验结算页面已关闭
 
+        Args:
+            exp_info_timer (Timer): 可选的外部胜利经验页延迟计时器。
+
         Returns:
             bool: 是否点击了经验结算按钮。
         """
-        for exp_info_button in [EXP_INFO_S, EXP_INFO_A, EXP_INFO_B, EXP_INFO_C, EXP_INFO_D]:
+        timer = exp_info_timer or self._auto_search_exp_info_timer()
+        matched_victory = None
+        for exp_info_button in (EXP_INFO_S, EXP_INFO_A, EXP_INFO_B):
+            if self.appear(exp_info_button):
+                matched_victory = exp_info_button
+                break
+
+        if matched_victory is not None:
+            timer.start()
+            if not timer.reached():
+                return False
+            if self.appear_then_click(matched_victory, interval=self.battle_status_click_interval):
+                self._clear_battle_status_s_timer()
+                return True
+            return False
+
+        timer.clear()
+        for exp_info_button in (EXP_INFO_C, EXP_INFO_D):
             if self.appear_then_click(exp_info_button, interval=self.battle_status_click_interval):
                 self._clear_battle_status_s_timer()
                 return True
@@ -576,6 +622,7 @@ class Combat(Combat_, MapEventHandler):
 
         success = True
         battle_status_s_timer = Timer(self.battle_status_s_autoclick_delay)
+        exp_info_timer = Timer(self.auto_search_exp_info_autoclick_delay, count=1)
         while 1:
             self.device.screenshot()
 
@@ -590,6 +637,7 @@ class Combat(Combat_, MapEventHandler):
             enable = success if success is not None else None
             if self.handle_os_auto_search_map_option(drop=drop, enable=enable):
                 battle_status_s_timer.clear()
+                exp_info_timer.clear()
                 continue
 
             # 结束
@@ -598,18 +646,21 @@ class Combat(Combat_, MapEventHandler):
                 break
             if self.is_combat_executing():
                 battle_status_s_timer.clear()
+                exp_info_timer.clear()
                 continue
             # 自律被游戏或任务中断后，经验结算页需要主动确认才能回到地图，
-            # 与是否启用自动修理无关；此前按修理阈值门控会在关闭修理时卡在结算页。
-            if self.handle_auto_search_exp_info():
+            # 与是否启用自动修理无关；胜利经验页等待兜底延迟后再点击，避免正常自律抢点穿透到地图。
+            if self.handle_auto_search_exp_info(exp_info_timer=exp_info_timer):
                 battle_status_s_timer.clear()
                 success = None
                 continue
             if self.handle_auto_search_battle_status(drop=drop, battle_status_s_timer=battle_status_s_timer):
+                exp_info_timer.clear()
                 success = None
                 continue
             if self.handle_map_event():
                 battle_status_s_timer.clear()
+                exp_info_timer.clear()
                 continue
             
         logger.info('战斗结束。')

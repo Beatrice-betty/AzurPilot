@@ -1,7 +1,7 @@
 """离线验证大世界自动搜索战斗的经验结算与自律开关过渡保护，不连接真实游戏。"""
 
 import unittest
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -313,7 +313,7 @@ class TestPreparationResultHandoff(unittest.TestCase):
 
 
 class TestAutoSearchExperienceClick(unittest.TestCase):
-    """验证经验结算页的点击冷却，避免同一页面被连点或长时间休眠。"""
+    """验证自动搜索经验结算页的延迟兜底、战败直点与点击冷却。"""
 
     def setUp(self):
         self.clock = VirtualClock()
@@ -329,14 +329,55 @@ class TestAutoSearchExperienceClick(unittest.TestCase):
         combat._clear_battle_status_s_timer = Mock()
         return combat
 
-    def test_experience_page_is_confirmed_by_click(self):
+    def test_victory_experience_page_waits_for_fallback_delay_before_clicking(self):
         combat = self.make_combat(EXPERIENCE_PAGE)
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        self.clock.now += combat.auto_search_exp_info_autoclick_delay - 0.1
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        combat.device.click.assert_not_called()
+
+        self.clock.now += 0.2
         self.assertTrue(combat.handle_auto_search_exp_info())
         combat.device.click.assert_called_once_with(EXP_INFO_S)
         combat._clear_battle_status_s_timer.assert_called_once_with()
 
+    def test_other_victory_ranks_also_wait_for_fallback_delay(self):
+        exp_buttons = (EXP_INFO_S, EXP_INFO_A, EXP_INFO_B, EXP_INFO_C, EXP_INFO_D)
+        for button in (EXP_INFO_A, EXP_INFO_B):
+            with self.subTest(button=button.name):
+                combat = self.make_combat(button)
+                with ExitStack() as stack:
+                    for candidate in exp_buttons:
+                        stack.enter_context(patch.object(
+                            candidate, 'appear_on',
+                            side_effect=lambda image, target=candidate, **kwargs: image is target,
+                        ))
+                    self.assertFalse(combat.handle_auto_search_exp_info())
+                    self.clock.now += combat.auto_search_exp_info_autoclick_delay - 0.1
+                    self.assertFalse(combat.handle_auto_search_exp_info())
+                    combat.device.click.assert_not_called()
+
+                    self.clock.now += 0.2
+                    self.assertTrue(combat.handle_auto_search_exp_info())
+                    combat.device.click.assert_called_once_with(button)
+
+    def test_leaving_experience_page_resets_fallback_timer(self):
+        combat = self.make_combat(EXPERIENCE_PAGE)
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        self.clock.now += combat.auto_search_exp_info_autoclick_delay - 1.0
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        # 切到蓝网格或地图后清空计时，下一场战斗重新计时
+        combat.device.image = BLANK_IMAGE
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        combat.device.image = EXPERIENCE_PAGE
+        self.clock.now += 2.0
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        combat.device.click.assert_not_called()
+
     def test_same_page_is_not_clicked_twice_within_cooldown(self):
         combat = self.make_combat(EXPERIENCE_PAGE)
+        self.assertFalse(combat.handle_auto_search_exp_info())
+        self.clock.now += combat.auto_search_exp_info_autoclick_delay + 0.1
         self.assertTrue(combat.handle_auto_search_exp_info())
         self.clock.now += 0.5
         self.assertFalse(combat.handle_auto_search_exp_info())
@@ -346,6 +387,23 @@ class TestAutoSearchExperienceClick(unittest.TestCase):
         self.assertTrue(combat.handle_auto_search_exp_info())
         self.assertEqual(combat.device.click.call_count, 2)
 
+    def test_defeat_experience_pages_are_clicked_immediately(self):
+        exp_buttons = (EXP_INFO_S, EXP_INFO_A, EXP_INFO_B, EXP_INFO_C, EXP_INFO_D)
+        for button in (EXP_INFO_C, EXP_INFO_D):
+            with self.subTest(button=button.name):
+                combat = self.make_combat(button)
+                with ExitStack() as stack:
+                    for candidate in exp_buttons:
+                        stack.enter_context(patch.object(
+                            candidate, 'appear_on',
+                            side_effect=lambda image, target=candidate, **kwargs: image is target,
+                        ))
+                    self.assertTrue(combat.handle_auto_search_exp_info())
+                    combat.device.click.assert_called_once_with(button)
+                    self.clock.now += 0.5
+                    self.assertFalse(combat.handle_auto_search_exp_info())
+                    self.assertEqual(combat.device.click.call_count, 1)
+
     def test_blank_frame_is_not_clicked(self):
         combat = self.make_combat(BLANK_IMAGE)
         self.assertFalse(combat.handle_auto_search_exp_info())
@@ -353,7 +411,7 @@ class TestAutoSearchExperienceClick(unittest.TestCase):
 
 
 class TestAutoSearchCombatExperienceSettlement(unittest.TestCase):
-    """验证战斗结算页在关闭自动修理时仍会被确认并回到地图。"""
+    """验证自动搜索经验页：正常自动跳过不抢点，持续停留时无论修理阈值均兜底确认。"""
 
     def setUp(self):
         self.clock = VirtualClock()
@@ -367,34 +425,66 @@ class TestAutoSearchCombatExperienceSettlement(unittest.TestCase):
         finish_timer_patch.start()
         self.addCleanup(finish_timer_patch.stop)
 
-    def make_combat(self, repair_threshold):
+    def make_combat(self, repair_threshold, frame_steps=None):
         combat = Combat.__new__(Combat)
         combat.config = SimpleNamespace(
             task=SimpleNamespace(command='OpsiHazard1Leveling'),
             OpsiGeneral_RepairThreshold=repair_threshold,
             Submarine_Fleet=0,
         )
-        frames = [BLANK_IMAGE, EXPERIENCE_PAGE, BLANK_IMAGE]
+        if frame_steps is None:
+            # 默认模拟自律中断后持续停留在经验结算页，超过兜底延迟后点回地图
+            frame_steps = [
+                (0.0, BLANK_IMAGE, False),
+                (1.0, EXPERIENCE_PAGE, False),
+                (combat.auto_search_exp_info_autoclick_delay + 0.1, EXPERIENCE_PAGE, False),
+                (1.0, BLANK_IMAGE, True),
+            ]
+        steps = list(frame_steps)
+        in_map_state = [False]
         combat.device = Mock(image=BLANK_IMAGE)
 
         def screenshot():
-            combat.device.image = frames.pop(0) if frames else BLANK_IMAGE
+            if steps:
+                delta, image, in_map = steps.pop(0)
+                self.clock.now += delta
+                combat.device.image = image
+                in_map_state[0] = in_map
+            else:
+                self.clock.now += 1.0
+                combat.device.image = BLANK_IMAGE
+                in_map_state[0] = True
 
         combat.device.screenshot.side_effect = screenshot
         combat.interval_timer = {}
         combat.handle_background_coin_interrupt = Mock(return_value=False)
         combat.handle_combat_automation_confirm = Mock(return_value=False)
-        combat.handle_os_auto_search_map_option = Mock(side_effect=[True, False, False])
+        combat.handle_os_auto_search_map_option = Mock(side_effect=[True] + [False] * 10)
         combat.handle_submarine_call = Mock(return_value=False)
         combat.submarine_call_reset = Mock()
         combat.is_combat_executing = Mock(return_value=False)
-        combat.is_in_map = Mock(side_effect=[False, True])
+        combat.is_in_map = Mock(side_effect=lambda: in_map_state[0])
         combat.handle_auto_search_battle_status = Mock(return_value=False)
         combat.handle_map_event = Mock(return_value=False)
         combat._clear_battle_status_s_timer = Mock()
         return combat
 
-    def test_experience_page_is_settled_when_repair_is_disabled(self):
+    def test_transient_victory_experience_page_is_not_clicked_and_keeps_success(self):
+        # 正常自动搜索下经验结算页仅短暂闪过即切回地图：不得抢点，且返回 True 保持胜利计数
+        combat = self.make_combat(
+            repair_threshold=0.4,
+            frame_steps=[
+                (0.0, BLANK_IMAGE, False),
+                (1.0, EXPERIENCE_PAGE, False),
+                (1.0, BLANK_IMAGE, False),
+                (1.0, BLANK_IMAGE, True),
+            ],
+        )
+        self.assertTrue(combat.auto_search_combat())
+        combat.device.click.assert_not_called()
+        self.assertIn('_os_auto_search_battle_settle_timer', combat.__dict__)
+
+    def test_stuck_experience_page_is_settled_when_repair_is_disabled(self):
         for threshold in (0, -1):
             with self.subTest(threshold=threshold):
                 combat = self.make_combat(threshold)
@@ -402,10 +492,29 @@ class TestAutoSearchCombatExperienceSettlement(unittest.TestCase):
                 combat.device.click.assert_called_once_with(EXP_INFO_S)
                 self.assertIn('_os_auto_search_battle_settle_timer', combat.__dict__)
 
-    def test_experience_page_is_still_settled_when_repair_is_enabled(self):
+    def test_stuck_experience_page_is_still_settled_when_repair_is_enabled(self):
         combat = self.make_combat(0.4)
         self.assertIsNone(combat.auto_search_combat())
         combat.device.click.assert_called_once_with(EXP_INFO_S)
+
+    def test_defeat_experience_page_is_settled_without_waiting(self):
+        exp_buttons = (EXP_INFO_S, EXP_INFO_A, EXP_INFO_B, EXP_INFO_C, EXP_INFO_D)
+        combat = self.make_combat(
+            repair_threshold=0,
+            frame_steps=[
+                (0.0, BLANK_IMAGE, False),
+                (1.0, EXP_INFO_C, False),
+                (1.0, BLANK_IMAGE, True),
+            ],
+        )
+        with ExitStack() as stack:
+            for candidate in exp_buttons:
+                stack.enter_context(patch.object(
+                    candidate, 'appear_on',
+                    side_effect=lambda image, target=candidate, **kwargs: image is target,
+                ))
+            self.assertIsNone(combat.auto_search_combat())
+        combat.device.click.assert_called_once_with(EXP_INFO_C)
 
 
 class TestPostBattleSettleWindow(unittest.TestCase):
