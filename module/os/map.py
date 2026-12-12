@@ -35,7 +35,9 @@ from module.config.config import TaskEnd
 from module.config.utils import get_os_reset_remain
 from module.exception import (
     CampaignEnd,
+    EmulatorNotRunningError,
     GameLoggedInElsewhereError,
+    GameNotRunningError,
     GameTooManyClickError,
     GameStuckError,
     MapDetectionError,
@@ -1718,6 +1720,8 @@ class OSMap(MapEventResumeMixin, OSFleet, Map, GlobeCamera, StorageHandler, Stra
             except (
                 CoinReplenishRequired,
                 TaskEnd,
+                EmulatorNotRunningError,
+                GameNotRunningError,
                 GameLoggedInElsewhereError,
                 GameStuckError,
                 GameTooManyClickError,

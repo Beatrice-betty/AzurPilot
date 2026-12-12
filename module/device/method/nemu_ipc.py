@@ -11,6 +11,9 @@ import json
 import os
 import re
 import sys
+import tempfile
+import threading
+import time
 from functools import partial
 
 import cv2
@@ -23,7 +26,7 @@ from module.config.deep import deep_get
 from module.device.env import IS_WINDOWS
 from module.device.method.retry import retry_backend, recover_unknown, retry_without_recovery
 from module.device.method.minitouch import insert_swipe, random_rectangle_point
-from module.device.method.pool import JobTimeout, WORKER_POOL
+from module.device.method.pool import JobTimeout
 from module.device.method.utils import retry_sleep
 from module.device.platform import Platform
 from module.exception import EmulatorNotRunningError, RequestHumanTakeover
@@ -39,74 +42,133 @@ class NemuIpcError(Exception):
 
 
 class CaptureStd:
-    """
-    捕获 Python 和 C 库的 stdout 和 stderr。
-    参考: https://stackoverflow.com/questions/5081657/how-do-i-prevent-a-c-shared-library-to-print-on-stdout-in-python/17954769
+    """捕获 Python 和 C 库写入进程 stdout/stderr 的输出。
 
-    ```
-    with CaptureStd() as capture:
-        # 不会实际打印
-        print('whatever')
-    # 但会捕获到 capture.stdout 中
-    print(f'Got stdout: "{capture.stdout}"')
-    print(f'Got stderr: "{capture.stderr}"')
-    ```
+    使用临时文件替代匿名管道重定向底层文件描述符，避免 Windows 4KB
+    管道缓冲区写满或子进程/其它线程继承写端导致的永久死锁；同时不关闭
+    或替换 ``sys.stdout`` / ``sys.stderr`` 对象本身，避免并发日志写入
+    抛出 ``ValueError: I/O operation on closed file``。
     """
 
     def __init__(self):
         self.stdout = b''
         self.stderr = b''
+        self._active = False
+        self._fdout = None
+        self._fderr = None
+        self._old_stdout = None
+        self._old_stderr = None
+        self._tmp_out = None
+        self._tmp_err = None
 
-    def _redirect_stdout(self, to):
-        sys.stdout.close()
-        os.dup2(to, self.fdout)
-        sys.stdout = os.fdopen(self.fdout, 'w')
+    @staticmethod
+    def _safe_flush(stream):
+        if stream is None:
+            return
+        try:
+            stream.flush()
+        except Exception:
+            pass
 
-    def _redirect_stderr(self, to):
-        sys.stderr.close()
-        os.dup2(to, self.fderr)
-        sys.stderr = os.fdopen(self.fderr, 'w')
+    @staticmethod
+    def _safe_fileno(stream):
+        if stream is None:
+            return None
+        try:
+            fd = stream.fileno()
+        except Exception:
+            return None
+        return fd if isinstance(fd, int) and fd >= 0 else None
+
+    def _restore_fds(self):
+        if self._old_stdout is not None:
+            try:
+                os.dup2(self._old_stdout, self._fdout)
+            except OSError:
+                pass
+            try:
+                os.close(self._old_stdout)
+            except OSError:
+                pass
+            self._old_stdout = None
+        if self._old_stderr is not None:
+            try:
+                os.dup2(self._old_stderr, self._fderr)
+            except OSError:
+                pass
+            try:
+                os.close(self._old_stderr)
+            except OSError:
+                pass
+            self._old_stderr = None
+
+    def _close_temp_files(self):
+        for attr in ('_tmp_out', '_tmp_err'):
+            handle = getattr(self, attr, None)
+            if handle is not None:
+                try:
+                    handle.close()
+                except OSError:
+                    pass
+                setattr(self, attr, None)
 
     def __enter__(self):
-        self.fdout = sys.stdout.fileno()
-        self.fderr = sys.stderr.fileno()
-        self.reader_out, self.writer_out = os.pipe()
-        self.reader_err, self.writer_err = os.pipe()
-        self.old_stdout = os.dup(self.fdout)
-        self.old_stderr = os.dup(self.fderr)
-
-        file_out = os.fdopen(self.writer_out, 'w')
-        file_err = os.fdopen(self.writer_err, 'w')
-        self._redirect_stdout(to=file_out.fileno())
-        self._redirect_stderr(to=file_err.fileno())
+        self.stdout = b''
+        self.stderr = b''
+        fdout = self._safe_fileno(sys.stdout)
+        fderr = self._safe_fileno(sys.stderr)
+        if fdout is None or fderr is None:
+            # 无控制台或自定义内存流环境没有底层文件描述符，安全跳过 C 层捕获
+            return self
+        self._fdout = fdout
+        self._fderr = fderr
+        try:
+            self._safe_flush(sys.stdout)
+            self._safe_flush(sys.stderr)
+            self._tmp_out = tempfile.TemporaryFile()
+            self._tmp_err = tempfile.TemporaryFile()
+            self._old_stdout = os.dup(fdout)
+            self._old_stderr = os.dup(fderr)
+            os.dup2(self._tmp_out.fileno(), fdout)
+            os.dup2(self._tmp_err.fileno(), fderr)
+            self._active = True
+        except OSError:
+            self._restore_fds()
+            self._close_temp_files()
+            self._active = False
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        self._redirect_stdout(to=self.old_stdout)
-        self._redirect_stderr(to=self.old_stderr)
-        os.close(self.old_stdout)
-        os.close(self.old_stderr)
-
-        self.stdout = self.recvall(self.reader_out)
-        self.stderr = self.recvall(self.reader_err)
-        os.close(self.reader_out)
-        os.close(self.reader_err)
-
-    @staticmethod
-    def recvall(reader, length=1024) -> bytes:
-        fragments = []
-        while 1:
-            chunk = os.read(reader, length)
-            if chunk:
-                fragments.append(chunk)
-            else:
-                break
-        output = b''.join(fragments)
-        return output
+        if not self._active:
+            return
+        try:
+            self._safe_flush(sys.stdout)
+            self._safe_flush(sys.stderr)
+        finally:
+            self._restore_fds()
+            if self._tmp_out is not None:
+                try:
+                    self._tmp_out.seek(0)
+                    self.stdout = self._tmp_out.read()
+                except OSError:
+                    self.stdout = b''
+            if self._tmp_err is not None:
+                try:
+                    self._tmp_err.seek(0)
+                    self.stderr = self._tmp_err.read()
+                except OSError:
+                    self.stderr = b''
+            self._close_temp_files()
+            self._active = False
 
 
 class CaptureNemuIpc(CaptureStd):
     instance = None
+    _lock = threading.Lock()
+
+    def __init__(self):
+        super().__init__()
+        self._owns_lock = False
 
     def is_capturing(self):
         """
@@ -117,22 +179,34 @@ class CaptureNemuIpc(CaptureStd):
         return isinstance(cls.instance, cls) and cls.instance != self
 
     def __enter__(self):
-        if self.is_capturing():
+        # 非阻塞获取全局捕获锁：避免并发线程或嵌套进入时互相覆盖全局 fd 1/2
+        if not self._lock.acquire(blocking=False):
             return self
-
-        super().__enter__()
-        CaptureNemuIpc.instance = self
-        return self
+        self._owns_lock = True
+        try:
+            super().__enter__()
+            CaptureNemuIpc.instance = self
+            return self
+        except BaseException:
+            CaptureNemuIpc.instance = None
+            self._owns_lock = False
+            self._lock.release()
+            raise
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if self.is_capturing():
+        if not self._owns_lock:
             return
+        try:
+            super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            # 必须先完成 fd 还原再清空 instance 与释放锁，消除并发竞态窗口
+            CaptureNemuIpc.instance = None
+            self._owns_lock = False
+            self._lock.release()
 
-        CaptureNemuIpc.instance = None
-        super().__exit__(exc_type, exc_val, exc_tb)
-
-        self.check_stdout()
-        self.check_stderr()
+        if exc_type is None:
+            self.check_stdout()
+            self.check_stderr()
 
     def check_stdout(self):
         if not self.stdout:
@@ -163,6 +237,132 @@ class CaptureNemuIpc(CaptureStd):
         # 暂无已知处理方式
         if b'error: 1722' in self.stderr or b'error: 1726' in self.stderr:
             raise NemuIpcError('Emulator instance is probably dead')
+
+
+class _NemuSerialExecutor:
+    """单个 NemuIpcImpl 实例专属的串行调用执行器。
+
+    保证同一时刻最多只有 1 个线程进入 MuMu 原生 C DLL，绝不使用
+    ``PyThreadState_SetAsyncExc`` 异步强杀正在执行 C 调用或清理资源的线程。
+    正常路径复用单个后台 daemon 线程（空闲后自动退出）；若某次调用在 C 层
+    阻塞超时，后续调用在获取串行锁时直接按自身预算超时抛出 ``JobTimeout``，
+    既不并发重入 C DLL，也不耗尽全局线程池。
+    """
+
+    IDLE_TIMEOUT = 10.0
+
+    def __init__(self):
+        self._call_lock = threading.Lock()
+        self._state_lock = threading.Lock()
+        self._wakeup = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._pending = None
+        self._pending_disconnects: list[tuple] = []
+
+    def _ensure_worker_locked(self):
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._wakeup.clear()
+        self._thread = threading.Thread(
+            target=self._loop,
+            name='NemuIpc worker',
+            daemon=True,
+        )
+        self._thread.start()
+
+    def _dispatch_locked(self, func, args):
+        """调用方必须已持有 ``_call_lock``，并由后台线程在结束后统一释放。"""
+        done = threading.Event()
+        outcome = [None, None]
+        try:
+            with self._state_lock:
+                self._ensure_worker_locked()
+                self._pending = (func, args, done, outcome)
+                self._wakeup.set()
+        except BaseException:
+            self._call_lock.release()
+            raise
+        return done, outcome
+
+    def _drain_pending_disconnects_and_release(self):
+        """排空延迟断开队列并原子释放串行锁，消除登记与释放之间的并发空窗。"""
+        while True:
+            with self._state_lock:
+                if self._pending_disconnects:
+                    disconnect_fn, connect_id = self._pending_disconnects.pop(0)
+                else:
+                    self._call_lock.release()
+                    return
+            try:
+                disconnect_fn(connect_id)
+            except Exception as exc:
+                logger.warning(
+                    f'[设备-NemuIpc] 延迟断开旧连接 {connect_id} 失败，已忽略: {exc}'
+                )
+
+    def _loop(self):
+        while True:
+            if not self._wakeup.wait(timeout=self.IDLE_TIMEOUT):
+                with self._state_lock:
+                    if self._pending is None and not self._pending_disconnects:
+                        self._thread = None
+                        return
+                continue
+            with self._state_lock:
+                item = self._pending
+                self._pending = None
+                self._wakeup.clear()
+            if item is None:
+                continue
+            func, args, done, outcome = item
+            try:
+                outcome[0] = func(*args)
+            except BaseException as exc:
+                outcome[1] = exc
+            finally:
+                self._drain_pending_disconnects_and_release()
+                done.set()
+
+    def schedule_disconnect(self, disconnect_fn, connect_id):
+        """登记待释放连接，若串行锁恰好空闲则立刻在后台执行断开。"""
+        with self._state_lock:
+            self._pending_disconnects.append((disconnect_fn, connect_id))
+        if self._call_lock.acquire(blocking=False):
+            self._dispatch_locked(lambda: None, ())
+
+    def submit(self, func, *args, timeout=0.5):
+        budget = max(float(timeout), 0.0)
+        deadline = time.monotonic() + budget
+        if not self._call_lock.acquire(timeout=budget):
+            raise JobTimeout
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            self._drain_pending_disconnects_and_release()
+            raise JobTimeout
+
+        done, outcome = self._dispatch_locked(func, args)
+        if not done.wait(timeout=remaining):
+            raise JobTimeout
+        if outcome[1] is not None:
+            raise outcome[1]
+        return outcome[0]
+
+    def disconnect(self, disconnect_fn, connect_id, timeout=0.5):
+        """串行断开连接；若上一笔 C 调用仍在阻塞，则延后至其返回后安全断开。"""
+        budget = max(float(timeout), 0.0)
+        deadline = time.monotonic() + budget
+        if not self._call_lock.acquire(timeout=budget):
+            self.schedule_disconnect(disconnect_fn, connect_id)
+            logger.warning(
+                f'[设备-NemuIpc] 上一次 IPC 调用尚未返回，已登记延迟断开连接 {connect_id}'
+            )
+            return
+        remaining = deadline - time.monotonic()
+        done, outcome = self._dispatch_locked(disconnect_fn, (connect_id,))
+        if remaining <= 0 or not done.wait(timeout=remaining):
+            raise JobTimeout
+        if outcome[1] is not None:
+            raise outcome[1]
 
 
 def _retry_recover(self, error, trial):
@@ -265,6 +465,15 @@ class NemuIpcImpl:
         self.connect_id: int = 0
         self.width = 0
         self.height = 0
+        self._executor = _NemuSerialExecutor()
+        self._compatibility_verified: bool = False
+
+    def _get_executor(self) -> _NemuSerialExecutor:
+        executor = self.__dict__.get('_executor')
+        if executor is None:
+            executor = _NemuSerialExecutor()
+            self._executor = executor
+        return executor
 
     @staticmethod
     def detect_version(nemu_folder: str, instance_id: int):
@@ -310,17 +519,22 @@ class NemuIpcImpl:
     def connect_with_retry(self, on_thread=True):
         self.connect(on_thread=on_thread)
 
-    def disconnect(self):
+    def disconnect(self, timeout=0.5):
         if self.connect_id == 0:
             return
 
-        self.run_func(
-            self.lib.nemu_disconnect,
-            self.connect_id
-        )
-
-        # logger.info(f'NemuIpc disconnected: {self.connect_id}')
+        connect_id = self.connect_id
         self.connect_id = 0
+        try:
+            self._get_executor().disconnect(
+                self.lib.nemu_disconnect,
+                connect_id,
+                timeout=timeout,
+            )
+        except JobTimeout:
+            logger.warning(
+                f'[设备-NemuIpc] 断开连接 {connect_id} 超时，已在后台继续清理'
+            )
 
     def reconnect(self):
         self.disconnect()
@@ -333,13 +547,35 @@ class NemuIpcImpl:
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.disconnect()
 
-    @staticmethod
-    def run_func(func, *args, on_thread=True, timeout=0.5):
+    def _invoke_with_error_check(self, func, *args):
+        result = func(*args)
+        err = False
+        func_name = getattr(func, '__name__', '')
+        if func_name == '_screenshot':
+            pass
+        elif func_name == 'nemu_connect':
+            if result == 0:
+                err = True
+        else:
+            if result > 0:
+                err = True
+        # 获取标准输出中实际的错误信息：
+        # 仅在尚未确认 MuMu 版本兼容前使用 CaptureNemuIpc 探测（区分旧版 1783/1745）；
+        # 已正常通信过的会话断连后无需重复调用 C 接口及重定向全局 fd 1/2，
+        # 直接交由上层 NemuIpcError -> EmulatorNotRunningError 恢复。
+        if err:
+            logger.warning(f'调用失败 {func_name}, result={result}')
+            if not self.__dict__.get('_compatibility_verified', False) and func_name != 'nemu_disconnect':
+                with CaptureNemuIpc():
+                    func(*args)
+        return result
+
+    def run_func(self, func, *args, on_thread=True, timeout=0.5):
         """
         Args:
             func: 要调用的同步函数
             *args:
-            on_thread: 为 True 时在独立线程上运行 func
+            on_thread: 为 True 时在串行后台线程上运行 func
             timeout:
 
         Raises:
@@ -348,28 +584,12 @@ class NemuIpcImpl:
             NemuIpcError
         """
         if on_thread:
-            # nemu_ipc 有时会超时，因此在独立线程上运行
-            job = WORKER_POOL.start_thread_soon(func, *args)
-            result = job.get_or_kill(timeout)
-        else:
-            result = func(*args)
-
-        err = False
-        if func.__name__ == '_screenshot':
-            pass
-        elif func.__name__ == 'nemu_connect':
-            if result == 0:
-                err = True
-        else:
-            if result > 0:
-                err = True
-        # 获取标准输出中实际的错误信息
-        if err:
-            logger.warning(f'调用失败 {func.__name__}, result={result}')
-            with CaptureNemuIpc():
-                func(*args)
-
-        return result
+            # nemu_ipc 在模拟器关闭/卡死时可能阻塞，通过实例专属串行执行器限时等待，
+            # 既防止主线程卡死，又杜绝异步强杀与并发重入同一 C DLL 连接句柄。
+            return self._get_executor().submit(
+                self._invoke_with_error_check, func, *args, timeout=timeout
+            )
+        return self._invoke_with_error_check(func, *args)
 
     def get_resolution(self, on_thread=True):
         """
@@ -389,8 +609,13 @@ class NemuIpcImpl:
         )
         if ret > 0:
             raise NemuIpcError('nemu_capture_display failed during get_resolution()')
-        self.width = width_ptr.contents.value
-        self.height = height_ptr.contents.value
+        width = width_ptr.contents.value
+        height = height_ptr.contents.value
+        if width <= 0 or height <= 0:
+            raise NemuIpcError(f'nemu_capture_display returned invalid resolution: {width}x{height}')
+        self.width = width
+        self.height = height
+        self._compatibility_verified = True
 
     def _screenshot(self):
         if self.connect_id == 0:
@@ -455,6 +680,7 @@ class NemuIpcImpl:
         )
         if ret > 0:
             raise NemuIpcError('nemu_input_event_touch_down failed')
+        self._compatibility_verified = True
 
     @retry(on_exhausted=EmulatorNotRunningError,
            passthrough=(ctypes.ArgumentError, TypeError, ValueError, OverflowError))
@@ -471,6 +697,7 @@ class NemuIpcImpl:
         )
         if ret > 0:
             raise NemuIpcError('nemu_input_event_touch_up failed')
+        self._compatibility_verified = True
 
     @staticmethod
     def serial_to_id(serial: str):
@@ -620,10 +847,14 @@ class NemuIpc(Platform):
         return False
 
     def nemu_ipc_release(self):
-        if has_cached_property(self, 'nemu_ipc'):
-            self.nemu_ipc.disconnect()
-        del_cached_property(self, 'nemu_ipc')
-        logger.info('[设备-NemuIpc] nemu_ipc已释放')
+        try:
+            if has_cached_property(self, 'nemu_ipc'):
+                self.nemu_ipc.disconnect()
+        except Exception as e:
+            logger.warning(f'[设备-NemuIpc] 释放 nemu_ipc 失败，已忽略: {e}')
+        finally:
+            del_cached_property(self, 'nemu_ipc')
+            logger.info('[设备-NemuIpc] nemu_ipc已释放')
 
     def screenshot_nemu_ipc(self):
         """

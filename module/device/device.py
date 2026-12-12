@@ -17,6 +17,7 @@ from module.device.pkg_resources import get_distribution
 # 防止被导入优化器移除
 _ = get_distribution
 
+from module.base.decorator import has_cached_property
 from module.base.timer import Timer
 from module.base.utils import limit_in
 from module.config.time_source import now as current_time
@@ -648,6 +649,12 @@ class Device(Screenshot, Control, AppControl, Input):
         """
         self.stuck_record_check()
         return super().dump_hierarchy()
+
+    def release_resource(self):
+        """释放当前设备会话占用的连接、监听与原生 IPC 句柄。"""
+        super().release_resource()
+        if has_cached_property(self, 'nemu_ipc'):
+            self.nemu_ipc_release()
 
     def release_during_wait(self):
         """等待期间释放截图资源，避免后台持续占用。"""
