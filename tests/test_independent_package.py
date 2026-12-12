@@ -736,10 +736,12 @@ class TestIndependentPackage(unittest.TestCase):
         ready = self.ready()
         database = self.root / 'config/azurpilot.db'
         database.write_bytes(b'corrupted sqlite content')
+        (self.root / 'config/.azurpilot-install.json.lock').write_bytes(b'1')
         independent.apply(ready, self.root)
         self.assertEqual('new', (self.root / 'gui.py').read_text(encoding='utf-8'))
         self.assertEqual(b'corrupted sqlite content', database.read_bytes())
         self.assertFalse((ready / 'previous/config/azurpilot.db').exists())
+        self.assertFalse((ready / 'previous/config/.azurpilot-install.json.lock').exists())
 
     def test_update_manifest_cannot_remove_business_database(self):
         ready = self.ready()

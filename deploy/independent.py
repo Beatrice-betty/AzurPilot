@@ -1109,7 +1109,10 @@ def backup_config(config, destination):
     had_database = database.is_file()
 
     def ignore_database(directory, names):
-        return database_files.intersection(names) if Path(directory) == config else ()
+        skipped = {name for name in names if name.endswith('.lock')}
+        if Path(directory) == config:
+            skipped.update(database_files.intersection(names))
+        return skipped
 
     shutil.copytree(config, destination, ignore=ignore_database)
     if not had_database and not database.is_file():
