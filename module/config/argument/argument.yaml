@@ -243,6 +243,9 @@ Watchdog:
   DailySummaryCheckInterval:
     value: 1
     validate: [1, 60]
+  WorkerHeartbeatTimeout:
+    value: 300
+    validate: [0, 3600]
 Reboot:
   Tries:
     value: 3
@@ -2037,6 +2040,16 @@ EmulatorManagement:
   LoggedInElsewhereWaitMinutes:
     value: 30
     validate: [1, 1440]
+  MemoryRestartEnable: false
+  EmulatorMemoryLimitMB:
+    value: 0
+    validate: [0, 65536]
+  SystemMemoryLimitPercent:
+    value: 90
+    validate: [0, 99]
+  MemoryOverLimitDuration:
+    value: 60
+    validate: [10, 600]
 EmulatorManager:
   EnableRemoteSSH:
     type: checkbox

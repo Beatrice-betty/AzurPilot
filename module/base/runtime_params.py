@@ -27,6 +27,8 @@ DAILY_SUMMARY_CHECK_INTERVAL = 1
 EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT = 4
 # Error.WatchdogTaskTimeout 读取失败时的兜底分钟数（0 表示禁用）
 WATCHDOG_TASK_TIMEOUT_DEFAULT = 120
+# 父进程监测 worker 活跃态心跳停滞超时（秒，0 表示禁用）
+WORKER_HEARTBEAT_TIMEOUT = 300
 
 # ==================== 配置兜底：登录与重启（RunParams.Reboot） ====================
 
@@ -203,6 +205,18 @@ SSH_RECONNECT_MAX_DELAY = 30
 UPDATE_RESTART_TTL = 1800
 # 资源统计拉取外部资源时的单请求超时（秒）
 DOWNLOAD_TIMEOUT = 10
+# 父进程 worker 监督恢复退避阶梯（秒）
+SUPERVISOR_BACKOFF_SCHEDULE = (15, 30, 60, 120)
+# worker 连续稳定运行超过该秒数后，重置监督连续失败计数
+SUPERVISOR_STABLE_RUNTIME = 300
+# 父进程监督触发独立子进程强停模拟器的超时（秒）
+SUPERVISOR_EMULATOR_STOP_TIMEOUT = 60
+# 父进程内存水位巡检间隔（秒）
+MEMORY_MONITOR_CHECK_INTERVAL = 15
+# 内存预警触发重启后的冷却时间（秒）
+MEMORY_RESTART_COOLDOWN = 300
+# 向 worker 发出计划内存重启信号后等待其响应的宽限时间（秒），超时则强杀兜底
+MEMORY_RESTART_GRACE_SECONDS = 90
 
 # ==================== 进程级：统计与清理（module/statistics/、module/base/） ====================
 

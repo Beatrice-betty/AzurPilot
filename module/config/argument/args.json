@@ -932,6 +932,34 @@
           1,
           1440
         ]
+      },
+      "MemoryRestartEnable": {
+        "type": "checkbox",
+        "value": false
+      },
+      "EmulatorMemoryLimitMB": {
+        "type": "input",
+        "value": 0,
+        "validate": [
+          0,
+          65536
+        ]
+      },
+      "SystemMemoryLimitPercent": {
+        "type": "input",
+        "value": 90,
+        "validate": [
+          0,
+          99
+        ]
+      },
+      "MemoryOverLimitDuration": {
+        "type": "input",
+        "value": 60,
+        "validate": [
+          10,
+          600
+        ]
       }
     },
     "Storage": {
@@ -18410,6 +18438,14 @@
         "validate": [
           1,
           60
+        ]
+      },
+      "WorkerHeartbeatTimeout": {
+        "type": "input",
+        "value": 300,
+        "validate": [
+          0,
+          3600
         ]
       }
     },

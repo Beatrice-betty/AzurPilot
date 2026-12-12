@@ -141,6 +141,7 @@ class GeneratedConfig:
     # 配置组 `Watchdog`
     Watchdog_CheckInterval = 30
     Watchdog_DailySummaryCheckInterval = 1
+    Watchdog_WorkerHeartbeatTimeout = 300
 
     # 配置组 `Reboot`
     Reboot_Tries = 3
@@ -1023,6 +1024,10 @@ class GeneratedConfig:
     EmulatorManagement_DeepRestartAfterFailures = 0
     EmulatorManagement_LoggedInElsewhereEnable = False
     EmulatorManagement_LoggedInElsewhereWaitMinutes = 30
+    EmulatorManagement_MemoryRestartEnable = False
+    EmulatorManagement_EmulatorMemoryLimitMB = 0
+    EmulatorManagement_SystemMemoryLimitPercent = 90
+    EmulatorManagement_MemoryOverLimitDuration = 60
 
     # 配置组 `EmulatorManager`
     EmulatorManager_EnableRemoteSSH = False  # True, False

@@ -28,6 +28,7 @@ from module.device.platform.platform_base import PlatformBase
 from module.device.platform.emulator_windows import Emulator, EmulatorInstance, EmulatorManager
 from module.exception import EmulatorOpBusy
 from module.logger import logger
+from module.runtime.worker_events import WorkerHeartbeatMode, heartbeat
 
 
 class EmulatorUnknown(Exception):
@@ -61,6 +62,18 @@ MUMU12_DEEP_PROCESS_NAMES = (
     'mumuplayer.exe', 'mumunxmain.exe', 'mumumultiplayer.exe', 'mumumanager.exe',
     'mumuplayerservice.exe', 'mumuvmmheadless.exe', 'mumuvmmsvc.exe',
     'nemuplayer.exe', 'nemuheadless.exe',
+)
+
+# MuMu12 单实例精准硬杀允许匹配的单实例进程名（小写）。
+# 刻意排除 MuMuNxMain.exe / MuMuVMMSVC.exe / MuMuPlayerService.exe /
+# MuMuMultiPlayer.exe / MuMuManager.exe 等多开共享进程，防止误伤其它实例。
+MUMU12_INSTANCE_PROCESS_NAMES = (
+    'mumuvmmheadless.exe', 'mumuplayer.exe', 'nemuheadless.exe',
+)
+
+# 任何多开隔离硬杀均严禁终止的共享后台服务/管理器进程名（小写）。
+MUMU12_SHARED_SERVICE_NAMES = (
+    'mumuvmmsvc.exe', 'mumuplayerservice.exe', 'mumumultiplayer.exe', 'mumumanager.exe',
 )
 
 
@@ -462,11 +475,17 @@ class PlatformWindows(PlatformBase, EmulatorManager):
             if instance.MuMuPlayer12_id is None:
                 logger.warning(f'[设备-Windows] 无法从名称 {instance.name} 获取MuMu实例索引')
             logger.info('[设备-Windows] MuMuPlayer12 关闭: 使用同步执行')
-            self.execute(
+            result = self.execute(
                 f'"{Emulator.single_to_console(exe)}" api -v {instance.MuMuPlayer12_id} shutdown_player',
                 wait=True,
                 timeout=30
             )
+            if result is None or getattr(result, 'returncode', 0) != 0:
+                logger.warning(
+                    f'[设备-Windows] MuMuPlayer12 实例 {instance.MuMuPlayer12_id} '
+                    f'shutdown_player 超时或返回异常，触发单实例精准硬杀兜底'
+                )
+                self._force_kill_mumu12_instance(exe, instance.MuMuPlayer12_id)
         elif instance == Emulator.LDPlayerFamily:
             # ldconsole.exe quit --index 0
             self.execute(f'"{Emulator.single_to_console(exe)}" quit --index {instance.LDPlayer_id}')
@@ -520,21 +539,18 @@ class PlatformWindows(PlatformBase, EmulatorManager):
         logger.error(f'[设备-Windows] 模拟器函数 {func.__name__}() 失败')
         return False
 
-    def _mumu12_instances(self, exe):
-        """查询 MuMu12 全部实例的信息。
-
-        MuMuManager 的 info 子命令返回 JSON，字段包括 is_process_started、
-        is_android_started、player_state、pid、headless_pid 等，用于按实例
-        精确判断状态，而不是靠进程名猜测。
+    @staticmethod
+    def _query_mumu12_instances(exe, timeout=15):
+        """查询 MuMu12 全部实例的信息（静态入口，供父进程内存监控复用）。
 
         Args:
             exe (str): MuMu 主程序路径。
+            timeout (int): 命令超时秒数。
 
         Returns:
-            dict | None: {实例号: 信息}；命令不可用或输出无法解析时返回 None
-                （旧版 MuMu 没有 info 子命令，调用方需回退旧逻辑）。
+            dict | None: {实例号: 信息}；命令不可用或输出无法解析时返回 None。
         """
-        text = run_mumu_manager(exe, 'info -v all')
+        text = run_mumu_manager(exe, 'info -v all', timeout=timeout)
         start = text.find('{')
         if start < 0:
             return None
@@ -549,6 +565,198 @@ class PlatformWindows(PlatformBase, EmulatorManager):
         if 'index' in data:
             return {str(data['index']): data}
         return data
+
+    def _mumu12_instances(self, exe):
+        """查询 MuMu12 全部实例的信息。
+
+        MuMuManager 的 info 子命令返回 JSON，字段包括 is_process_started、
+        is_android_started、player_state、pid、headless_pid 等，用于按实例
+        精确判断状态，而不是靠进程名猜测。
+
+        Args:
+            exe (str): MuMu 主程序路径。
+
+        Returns:
+            dict | None: {实例号: 信息}；命令不可用或输出无法解析时返回 None
+                （旧版 MuMu 没有 info 子命令，调用方需回退旧逻辑）。
+        """
+        return self._query_mumu12_instances(exe)
+
+    @staticmethod
+    def _cmdline_matches_mumu12_index(cmdline, index: int, instance_name: str = '') -> bool:
+        """精确判断进程命令行是否唯一归属指定 MuMu12 实例号（防止 1 误命中 10/11）。"""
+        if not cmdline:
+            return False
+        if isinstance(cmdline, (list, tuple)):
+            tokens = [str(item) for item in cmdline if item]
+            joined = ' '.join(tokens)
+            for i, token in enumerate(tokens[:-1]):
+                if token == '-v' and tokens[i + 1] == str(index):
+                    return True
+        else:
+            joined = str(cmdline)
+            if re.search(rf'(?<!\S)-v\s+{index}(?!\S)', joined):
+                return True
+
+        patterns = [
+            rf'(?<![0-9A-Za-z_-])MuMuPlayer(?:Global)?-12\.0-{index}(?![0-9])',
+        ]
+        if instance_name:
+            patterns.append(rf'(?<![0-9A-Za-z_-]){re.escape(instance_name)}(?![0-9])')
+        return any(re.search(pat, joined, flags=re.IGNORECASE) for pat in patterns)
+
+    @classmethod
+    def _mumu12_instance_pids(
+        cls,
+        exe: str,
+        index: int | None,
+        info: dict | None = None,
+        instance_name: str = '',
+    ) -> tuple[set[int], set[int]]:
+        """解析仅归属指定 MuMu12 实例的进程 PID 集合与需排除的其它实例/共享 PID 集合。
+
+        多开安全原则：
+        1. 收集所有其它运行中实例的 pid / headless_pid / main_wnd_pid 作为排除集；
+        2. 优先使用 info 中的 headless_pid（独立虚拟机进程）和非共享 pid；
+        3. 若 info 缺失、超时或未返回有效 PID，则使用 psutil 按严格命令行边界匹配
+           MuMuVMMHeadless.exe / MuMuPlayer.exe / NemuHeadless.exe；
+        4. 永远排除共享后台服务进程，且在存在其它实例或信息未知时绝不纳入 MuMuNxMain.exe。
+
+        Returns:
+            tuple[set[int], set[int]]: (归属本实例的可操作 PID 集合, 排除的其它/共享 PID 集合)。
+        """
+        if index is None:
+            return set(), set()
+
+        import psutil
+
+        other_pids: set[int] = set()
+        has_other_running = False
+        target_pids: set[int] = set()
+
+        if isinstance(info, dict):
+            for key, entry in info.items():
+                if not isinstance(entry, dict):
+                    continue
+                if str(key) == str(index):
+                    continue
+                if entry.get('is_process_started'):
+                    has_other_running = True
+                for field in ('pid', 'headless_pid', 'main_wnd_pid'):
+                    try:
+                        val = int(entry.get(field) or 0)
+                    except (TypeError, ValueError):
+                        val = 0
+                    if val > 0:
+                        other_pids.add(val)
+
+            entry = info.get(str(index))
+            if isinstance(entry, dict):
+                for field in ('headless_pid', 'pid'):
+                    try:
+                        pid = int(entry.get(field) or 0)
+                    except (TypeError, ValueError):
+                        pid = 0
+                    if pid <= 0 or pid in other_pids:
+                        continue
+                    try:
+                        proc_name = (psutil.Process(pid).name() or '').lower()
+                    except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                        continue
+                    if proc_name in MUMU12_SHARED_SERVICE_NAMES:
+                        continue
+                    if proc_name == 'mumunxmain.exe' and (has_other_running or field == 'pid'):
+                        # MuMu12 5.0 的 MuMuNxMain.exe 是多开共享宿主窗口，绝不按单实例强杀。
+                        continue
+                    if proc_name in MUMU12_INSTANCE_PROCESS_NAMES:
+                        target_pids.add(pid)
+
+        # info 不可用（OOM 时 RPC 超时）或未拿到全部进程时，用低开销 psutil 命令行精确兜底
+        if info is None or not target_pids:
+            for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
+                try:
+                    pid = proc.info.get('pid') or proc.pid
+                    if pid in other_pids or pid in target_pids:
+                        continue
+                    name = (proc.info.get('name') or '').lower()
+                    if name not in MUMU12_INSTANCE_PROCESS_NAMES:
+                        continue
+                    cmdline = proc.info.get('cmdline')
+                    if cls._cmdline_matches_mumu12_index(cmdline, index, instance_name=instance_name):
+                        target_pids.add(pid)
+                except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                    continue
+
+        return target_pids, other_pids
+
+    def _force_kill_mumu12_instance(self, exe, index, info=None) -> int:
+        """按实例号精确强制终止卡死/OOM 的单个 MuMu12 实例进程（不误伤多开）。
+
+        直接使用 psutil.Process.kill()（Win32 TerminateProcess），避免在 OOM 临界态
+        额外派生 cmd.exe / taskkill 子进程。
+
+        Args:
+            exe (str): MuMu 主程序路径。
+            index (int | None): 目标 MuMu12 实例号。
+            info (dict | None): 可选的已查询 MuMuManager info 字典。
+
+        Returns:
+            int: 实际终止的进程数量。
+        """
+        if index is None:
+            logger.warning('[设备-Windows] 缺少 MuMu12 实例号，拒绝执行单实例硬杀以避免误伤')
+            return 0
+
+        import psutil
+
+        if info is None:
+            info = self._query_mumu12_instances(exe, timeout=10)
+        instance_name = getattr(getattr(self, 'emulator_instance', None), 'name', '') or ''
+        target_pids, other_pids = self._mumu12_instance_pids(
+            exe=exe,
+            index=index,
+            info=info,
+            instance_name=instance_name,
+        )
+        if not target_pids:
+            logger.info(f'[设备-Windows] MuMuPlayer12 实例 {index} 未发现可精准终止的独占进程')
+            return 0
+
+        killed_procs = []
+        for pid in sorted(target_pids):
+            if pid in other_pids:
+                continue
+            try:
+                proc = psutil.Process(pid)
+                name = proc.name()
+                logger.warning(
+                    f'[设备-Windows] MuMuPlayer12 实例 {index} 单实例精准硬杀: {name} (PID={pid})'
+                )
+                proc.kill()
+                killed_procs.append(proc)
+            except psutil.NoSuchProcess:
+                continue
+            except (psutil.AccessDenied, OSError) as exc:
+                logger.warning(
+                    f'[设备-Windows] MuMuPlayer12 实例 {index} 无法终止进程 PID={pid}: {exc}'
+                )
+
+        if killed_procs:
+            deadline = time.monotonic() + 5.0
+            while time.monotonic() < deadline:
+                still_alive = False
+                for proc in killed_procs:
+                    try:
+                        if proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE:
+                            still_alive = True
+                            break
+                    except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                        continue
+                if not still_alive:
+                    break
+                time.sleep(0.2)
+
+        return len(killed_procs)
 
     def _mumu12_other_instance_running(self, exe, index):
         """判断除本实例外是否还有其他 MuMu 实例正在运行。
@@ -704,6 +912,7 @@ class PlatformWindows(PlatformBase, EmulatorManager):
             self.config, 'Device_Mumu12StatePollInterval', MUMU12_STATE_POLL_INTERVAL, 1, 30)
         deadline = time.monotonic() + stop_wait
         while 1:
+            heartbeat(WorkerHeartbeatMode.ACTIVE, 'mumu12_wait_stopped', min_interval=10.0)
             info = self._mumu12_instances(exe)
             if info is None:
                 # 查询不可用（旧版 MuMu / 命令失败）：保持旧行为，短暂等待即可
@@ -855,6 +1064,7 @@ class PlatformWindows(PlatformBase, EmulatorManager):
         while 1:
             interval.wait()
             interval.reset()
+            heartbeat(WorkerHeartbeatMode.ACTIVE, 'emulator_start_watch', min_interval=10.0)
             if timeout_timer.reached():
                 logger.warning(
                     f'[设备-Windows] 模拟器启动超时'
@@ -990,7 +1200,14 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                 self._clean_mumu12_residue(exe, index)
             # shutdown 是异步的，必须确认实例真的停了再启动，
             # 否则启动请求会被吞掉（命令报成功、实例起不来）
-            self._mumu12_wait_stopped(exe, index)
+            if not self._mumu12_wait_stopped(exe, index) and not deep:
+                logger.warning(
+                    f'[设备-Windows] MuMuPlayer12 实例 {index} 常规关闭超时仍存活，'
+                    f'执行单实例精准硬杀兜底（不影响其它多开实例）'
+                )
+                killed = self._force_kill_mumu12_instance(exe, index)
+                if killed > 0:
+                    self._mumu12_wait_stopped(exe, index)
 
         # 再启动
         if not self._emulator_function_wrapper(self._emulator_start):

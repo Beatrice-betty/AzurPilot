@@ -167,7 +167,11 @@
       "RestartIntervalHours": 4,
       "DeepRestartAfterFailures": 0,
       "LoggedInElsewhereEnable": false,
-      "LoggedInElsewhereWaitMinutes": 30
+      "LoggedInElsewhereWaitMinutes": 30,
+      "MemoryRestartEnable": false,
+      "EmulatorMemoryLimitMB": 0,
+      "SystemMemoryLimitPercent": 90,
+      "MemoryOverLimitDuration": 60
     },
     "Storage": {
       "Storage": {}
@@ -3549,7 +3553,8 @@
   "RunParams": {
     "Watchdog": {
       "CheckInterval": 30,
-      "DailySummaryCheckInterval": 1
+      "DailySummaryCheckInterval": 1,
+      "WorkerHeartbeatTimeout": 300
     },
     "Reboot": {
       "Tries": 3,

@@ -3,12 +3,14 @@
 管理与界面会话解耦的后端服务生命周期，包含定时任务处理器、OCR 进程、SSH 隧道以及调度器工作进程的启动与清理。
 """
 
+from module.base.runtime_params import MEMORY_MONITOR_CHECK_INTERVAL
 from module.logger import logger
 from module.ocr.rpc import stop_ocr_server_process
 from module.runtime.process_manager import ProcessManager
 from module.runtime.remote_access import RemoteAccess
 from module.runtime.setting import State
 from module.runtime.startup_memory import record_running
+from module.runtime.supervisor import memory_monitor
 from module.runtime.task_handler import TaskHandler
 
 task_handler = TaskHandler()
@@ -30,6 +32,7 @@ def startup(runs=None, *, start_workers=True):
     if updater.delay > 0:
         task_handler.add(updater.check_update_loop(), 1)
     task_handler.add(updater.schedule_update(), 86400)
+    task_handler.add(memory_monitor.check_all, MEMORY_MONITOR_CHECK_INTERVAL)
     task_handler.start()
     if State.deploy_config.StartOcrServer:
         from module.ocr.rpc import start_ocr_server_process
@@ -52,6 +55,7 @@ def clearup():
     with State.cleanup_lock:
         if State._clearup:
             return True
+        ProcessManager.cancel_all_supervisors()
         actions = [task_handler.stop, stop_ocr_server_process, RemoteAccess.kill_ssh_process]
         success = True
         try:

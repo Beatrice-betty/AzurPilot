@@ -639,6 +639,8 @@ class Device(Screenshot, Control, AppControl, Input):
         self._check_image_stuck()
         from module.statistics.resource_flow import reward_frame
         reward_frame(self.config, self.image)
+        from module.runtime.worker_events import WorkerHeartbeatMode, heartbeat
+        heartbeat(WorkerHeartbeatMode.ACTIVE, 'screenshot', min_interval=5.0)
         return self.image
 
     def dump_hierarchy(self) -> etree._Element:

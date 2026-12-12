@@ -842,6 +842,10 @@
     "DailySummaryCheckInterval": {
       "name": "Daily summary check interval (seconds)",
       "help": "How often the daily summary timer thread checks its trigger time. Smaller values trigger more precisely at slightly higher cost.\nDefault 1."
+    },
+    "WorkerHeartbeatTimeout": {
+      "name": "Worker Heartbeat Freeze Timeout (s)",
+      "help": "Timeout in seconds for the parent supervisor to detect a frozen worker while active. If no heartbeat or log output arrives within this duration, the worker process tree is forcibly terminated and restarted.\nIdle waits (wait_until, server maintenance, and logged-in-elsewhere cooldown) are exempt and will not be killed.\n0 disables heartbeat freeze detection. Default: 300s."
     }
   },
   "Reboot": {
@@ -4565,9 +4569,7 @@
     },
     "WeeklyPhoto": {
       "name": "Weekly photo task",
-      "help": "Start and complete the weekly photo tasks from Development Plan.",
-      "True": "Enabled",
-      "False": "Disabled"
+      "help": "Start and complete the weekly photo tasks from Development Plan."
     }
   },
   "IslandPearlSell": {
@@ -5116,6 +5118,22 @@
     "LoggedInElsewhereWaitMinutes": {
       "name": "Wait Time After Login Elsewhere (Minutes)",
       "help": "How many minutes to wait after closing the emulator on a Logged in elsewhere popup before restarting the emulator and entering the game. Default: 30 minutes."
+    },
+    "MemoryRestartEnable": {
+      "name": "Proactive Restart on High Memory",
+      "help": "When enabled, the parent process monitors per-instance emulator memory and system memory usage. If thresholds are exceeded continuously for the configured duration, a clean planned emulator restart is triggered on non-sensitive tasks (without counting as an error) to prevent OOM hangs; if wedged, the instance is hard-killed without affecting other instances. Default: false."
+    },
+    "EmulatorMemoryLimitMB": {
+      "name": "Per-Instance Emulator Memory Limit (MB)",
+      "help": "Trigger proactive restart when the target MuMu12 instance's dedicated process memory reaches this limit in MB (e.g., 4096 for 4 GB).\nShared GUI host processes are excluded in multi-instance setups.\n0 disables per-instance limit. Default: 0."
+    },
+    "SystemMemoryLimitPercent": {
+      "name": "System Memory Usage Limit (%)",
+      "help": "Trigger proactive restart when overall physical memory usage reaches this percentage continuously.\n0 disables system memory threshold. Default: 90%."
+    },
+    "MemoryOverLimitDuration": {
+      "name": "Sustained Over-Limit Duration (s)",
+      "help": "Memory usage must remain above the threshold continuously for this many seconds before triggering a restart, preventing false triggers from brief spikes. Default: 60s."
     }
   },
   "EmulatorManager": {
