@@ -76,6 +76,9 @@ MUMU12_SHARED_SERVICE_NAMES = (
     'mumuvmmsvc.exe', 'mumuplayerservice.exe', 'mumumultiplayer.exe', 'mumumanager.exe',
 )
 
+# MuMuManager shutdown_player 在实例本已关闭时返回的退出码（-2 / 无符号 32 位 4294967294）。
+MUMU12_ALREADY_STOPPED_RETURN_CODES = (-2, 4294967294)
+
 
 def run_mumu_manager(exe, args, timeout=15):
     """执行 MuMuManager 命令并返回其标准输出。
@@ -480,10 +483,33 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                 wait=True,
                 timeout=30
             )
-            if result is None or getattr(result, 'returncode', 0) != 0:
+            returncode = getattr(result, 'returncode', 0) if result is not None else None
+            if result is None:
                 logger.warning(
                     f'[设备-Windows] MuMuPlayer12 实例 {instance.MuMuPlayer12_id} '
-                    f'shutdown_player 超时或返回异常，触发单实例精准硬杀兜底'
+                    f'shutdown_player 超时，触发单实例精准硬杀兜底'
+                )
+                self._force_kill_mumu12_instance(exe, instance.MuMuPlayer12_id)
+            elif returncode in MUMU12_ALREADY_STOPPED_RETURN_CODES:
+                # 实例本已关闭时 MuMuManager 返回 -2（无符号 32 位为 4294967294）。
+                # 仅在安全核验确认该实例实际上仍在运行时才兜底硬杀，避免误报告警。
+                info = self._mumu12_instances(exe) if instance.MuMuPlayer12_id is not None else None
+                entry = info.get(str(instance.MuMuPlayer12_id)) if isinstance(info, dict) else None
+                if isinstance(entry, dict) and entry.get('is_process_started'):
+                    logger.warning(
+                        f'[设备-Windows] MuMuPlayer12 实例 {instance.MuMuPlayer12_id} '
+                        f'shutdown_player 返回 {returncode} 但实例仍在运行，触发单实例精准硬杀兜底'
+                    )
+                    self._force_kill_mumu12_instance(exe, instance.MuMuPlayer12_id, info=info)
+                else:
+                    logger.info(
+                        f'[设备-Windows] MuMuPlayer12 实例 {instance.MuMuPlayer12_id} '
+                        f'本已处于关闭状态（shutdown_player 返回码 {returncode}），无需硬杀'
+                    )
+            elif returncode != 0:
+                logger.warning(
+                    f'[设备-Windows] MuMuPlayer12 实例 {instance.MuMuPlayer12_id} '
+                    f'shutdown_player 返回异常（返回码 {returncode}），触发单实例精准硬杀兜底'
                 )
                 self._force_kill_mumu12_instance(exe, instance.MuMuPlayer12_id)
         elif instance == Emulator.LDPlayerFamily:
@@ -599,7 +625,7 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                 return True
 
         patterns = [
-            rf'(?<![0-9A-Za-z_-])MuMuPlayer(?:Global)?-12\.0-{index}(?![0-9])',
+            rf'(?<![0-9A-Za-z_-])MuMuPlayer(?:Global)?-\d+(?:\.\d+)?-{index}(?![0-9])',
         ]
         if instance_name:
             patterns.append(rf'(?<![0-9A-Za-z_-]){re.escape(instance_name)}(?![0-9])')

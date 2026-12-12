@@ -475,6 +475,95 @@ class TestMumu12SingleInstanceHardKill(unittest.TestCase):
             "F:/mumu/shell/MuMuPlayer.exe", 2
         )
 
+    def test_mumu12_stop_already_stopped_return_codes_do_not_trigger_hard_kill(self):
+        """实例本已关闭时 shutdown_player 返回 4294967294 / -2 不误触发硬杀。"""
+        for code in (4294967294, -2):
+            with self.subTest(returncode=code):
+                platform = PlatformWindows.__new__(PlatformWindows)
+                platform.config = Mock()
+                platform.execute = Mock(return_value=SimpleNamespace(returncode=code))
+                platform._mumu12_instances = Mock(
+                    return_value={"6": {"is_process_started": False}}
+                )
+                platform._force_kill_mumu12_instance = Mock(return_value=0)
+
+                instance = Mock()
+                instance.__eq__ = lambda self, other: other == Emulator.MuMuPlayer12
+                instance.emulator.path = "D:/MuMu Player 12/nx_main/MuMuNxMain.exe"
+                instance.MuMuPlayer12_id = 6
+                instance.name = "MuMuPlayer-12.0-6"
+
+                platform._emulator_stop(instance)
+
+                platform._force_kill_mumu12_instance.assert_not_called()
+
+    def test_mumu12_stop_already_stopped_code_still_hard_kills_if_info_shows_running(self):
+        """即便返回 4294967294，若 info 安全核验确认实例仍在运行，仍执行单实例硬杀兜底。"""
+        platform = PlatformWindows.__new__(PlatformWindows)
+        platform.config = Mock()
+        platform.execute = Mock(return_value=SimpleNamespace(returncode=4294967294))
+        info = {"6": {"is_process_started": True, "headless_pid": 999}}
+        platform._mumu12_instances = Mock(return_value=info)
+        platform._force_kill_mumu12_instance = Mock(return_value=1)
+
+        instance = Mock()
+        instance.__eq__ = lambda self, other: other == Emulator.MuMuPlayer12
+        instance.emulator.path = "D:/MuMu Player 12/nx_main/MuMuNxMain.exe"
+        instance.MuMuPlayer12_id = 6
+        instance.name = "MuMuPlayer-12.0-6"
+
+        platform._emulator_stop(instance)
+
+        platform._force_kill_mumu12_instance.assert_called_once_with(
+            "D:/MuMu Player 12/nx_main/MuMuNxMain.exe", 6, info=info
+        )
+
+    def test_mumu12_stop_other_nonzero_return_code_triggers_hard_kill(self):
+        platform = PlatformWindows.__new__(PlatformWindows)
+        platform.config = Mock()
+        platform.execute = Mock(return_value=SimpleNamespace(returncode=1))
+        platform._force_kill_mumu12_instance = Mock(return_value=1)
+
+        instance = Mock()
+        instance.__eq__ = lambda self, other: other == Emulator.MuMuPlayer12
+        instance.emulator.path = "D:/MuMu Player 12/nx_main/MuMuNxMain.exe"
+        instance.MuMuPlayer12_id = 6
+        instance.name = "MuMuPlayer-12.0-6"
+
+        platform._emulator_stop(instance)
+
+        platform._force_kill_mumu12_instance.assert_called_once_with(
+            "D:/MuMu Player 12/nx_main/MuMuNxMain.exe", 6
+        )
+
+    def test_cmdline_matches_android15_mumu_instances_with_strict_right_boundary(self):
+        """单实例硬杀命令行兜底原生兼容 MuMuPlayer-15.0-* 且严守右边界防误伤多开。"""
+        self.assertTrue(
+            PlatformWindows._cmdline_matches_mumu12_index(
+                ["MuMuVMMHeadless.exe", "--comment", "MuMuPlayer-15.0-2", "--startvm", "uuid"],
+                2,
+            )
+        )
+        self.assertTrue(
+            PlatformWindows._cmdline_matches_mumu12_index(
+                "MuMuVMMHeadless.exe --comment MuMuPlayerGlobal-15.0-1 --startvm uuid",
+                1,
+            )
+        )
+        # 实例 1 绝不可误匹配 10 / 15
+        self.assertFalse(
+            PlatformWindows._cmdline_matches_mumu12_index(
+                ["MuMuVMMHeadless.exe", "--comment", "MuMuPlayer-15.0-10", "--startvm", "uuid"],
+                1,
+            )
+        )
+        self.assertFalse(
+            PlatformWindows._cmdline_matches_mumu12_index(
+                "MuMuVMMHeadless.exe --comment MuMuPlayer-15.0-15 --startvm uuid",
+                1,
+            )
+        )
+
     def test_mumu12_wait_stopped_timeout_triggers_hard_kill_in_emulator_start(self):
         platform = PlatformWindows.__new__(PlatformWindows)
         platform.config = Mock(EmulatorInfo_Emulator="MuMuPlayer12")
