@@ -328,6 +328,18 @@ class LiveLoopTests(unittest.TestCase):
         self.assertEqual('native', self.runtime.mode)
         self.assertIsNone(self.runtime.engine)
 
+    def test_native_mode_dispatches_restart_when_database_unavailable(self):
+        import sqlite3
+        config = self.script.config
+        config.data['Restart']['Scheduler']['Enable'] = True
+        config.data['Restart']['Scheduler']['NextRun'] = self.time
+        config.write_file('testpilot', config.data)
+        error = sqlite3.OperationalError('unable to open database file')
+        with patch.object(self.runtime.store, 'exists', side_effect=error):
+            self.assertEqual('Restart', self.script.get_next_task())
+            self.assertEqual('native', self.runtime.mode)
+            self.assertEqual('', self.runtime.fault)
+
 
 class SchedulerSocketTests(unittest.TestCase):
     def test_socket_save_apply_disconnect_and_real_host_selection(self):

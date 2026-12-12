@@ -1120,12 +1120,38 @@ def backup_config(config, destination):
 
     snapshot = destination / database.name
     # 使用 SQLite 的一致快照，以便包含已经提交到 WAL 的数据。
-    with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as source:
-        with closing(sqlite3.connect(snapshot)) as backup:
-            source.backup(backup)
-            if backup.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
-                raise RuntimeError('业务数据库快照未通过完整性检查，本次更新已取消')
-    return snapshot
+    try:
+        with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as source:
+            with closing(sqlite3.connect(snapshot)) as backup:
+                source.backup(backup)
+                if backup.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+                    raise RuntimeError('业务数据库快照未通过完整性检查，本次更新已取消')
+        return snapshot
+    except (sqlite3.Error, OSError, RuntimeError) as error:
+        snapshot.unlink(missing_ok=True)
+        if not database.is_file():
+            raise
+        # 若仅 WAL/SHM 辅助文件受阻且 WAL 为空，尝试以 immutable 只读方式备份主库文件。
+        wal = config / 'azurpilot.db-wal'
+        try:
+            wal_empty = not wal.exists() or wal.stat().st_size == 0
+        except OSError:
+            wal_empty = False
+        if wal_empty:
+            try:
+                with closing(sqlite3.connect(database.as_uri() + '?mode=ro&immutable=1', uri=True)) as source:
+                    with closing(sqlite3.connect(snapshot)) as backup:
+                        source.backup(backup)
+                        if backup.execute('PRAGMA quick_check').fetchall() == [('ok',)]:
+                            return snapshot
+            except (sqlite3.Error, OSError):
+                pass
+            snapshot.unlink(missing_ok=True)
+        logging.getLogger('alas').warning(
+            '业务数据库暂不可读，已跳过更新前数据库快照并保留原文件继续更新：%s',
+            error,
+        )
+        return None
 
 
 def _preserve_database_snapshot(root, snapshot):

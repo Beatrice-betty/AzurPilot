@@ -72,10 +72,7 @@ def create_app(*, root: Path = ROOT, password=None, manage_runtime=True, mount_m
                 try:
                     await asyncio.to_thread(initialize, configs.directory, recover_missing=recover_missing)
                 except Exception:
-                    if not recover_missing:
-                        raise
-                    logger.exception('普通业务存储暂未就绪，继续启动独立版 WebUI')
-                    start_workers = False
+                    logger.exception('普通业务存储暂未就绪，继续启动 WebUI 与主调度，统计与数据库功能暂不可用')
                 else:
                     if recover_missing:
                         from module.persistence.recovery import current_recovery

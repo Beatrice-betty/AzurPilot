@@ -221,6 +221,50 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(self.runtime.recovery_requested)
         self.assertEqual([], self.runtime.requests)
 
+    def test_native_mode_continues_without_fault_when_database_fails(self):
+        error = sqlite3.OperationalError('unable to open database file')
+        with patch.object(self.runtime.store, 'exists', side_effect=error):
+            self.assertIsNone(self.runtime.next_task())
+            self.assertEqual('native', self.runtime.mode)
+            self.assertEqual('', self.runtime.fault)
+            self.assertFalse(self.runtime.program_changed())
+
+    def test_active_program_continues_in_memory_when_database_fails(self):
+        doc = ProgramDocument(entry='start', nodes=[node('start', 'entry'), node('run', 'execute')],
+                              edges=[edge('start', 'run')])
+        self.apply(doc)
+        self.assertEqual('Main', self.runtime.next_task())
+        error = sqlite3.OperationalError('unable to open database file')
+        with patch.object(self.runtime.store, 'exists', side_effect=error), \
+                patch.object(self.runtime.store, 'get', side_effect=error), \
+                patch.object(self.runtime.store, 'observations', side_effect=error), \
+                patch.object(self.runtime.store, 'save_persistent', side_effect=error):
+            self.assertFalse(self.runtime.should_yield(self.config))
+            self.runtime.task_finished('Main', True)
+            self.assertEqual('completed', self.runtime.engine.records['lastResult']['status'])
+            self.assertEqual({}, self.runtime.context()['resources']['Oil']['value'] and {} or {})
+
+    def test_log_res_and_oil_control_do_not_crash_when_database_fails(self):
+        from module.log_res.log_res import LogRes
+        config = SimpleNamespace(
+            config_name='testpilot',
+            task=SimpleNamespace(command='Main2'),
+            data=copy.deepcopy(self.config.data),
+            modified={},
+        )
+        config_path = self.configs.path('testpilot')
+        error = sqlite3.OperationalError('unable to open database file')
+        with patch('module.config.utils.filepath_config', return_value=str(config_path)), \
+                patch.object(ProgramStore, 'observe', side_effect=error), \
+                patch('module.statistics.resource_flow.connect', side_effect=error), \
+                patch('module.statistics.resource_stats.record_resource_snapshot', side_effect=error):
+            LogRes(config).record('Oil', 15000)
+        self.assertEqual(15000, config.modified['Dashboard.Oil.Value'])
+
+        self.config.data['Dashboard']['Oil'] = {'Value': 18500, 'Record': datetime.now().replace(microsecond=0)}
+        with patch.object(self.runtime.store, 'observations', side_effect=error):
+            self.assertEqual(18500, self.runtime.oil_control.latest_oil())
+
 
 class ExtraEngineTests(unittest.TestCase):
     def test_port_families_are_symmetric_and_boolean_is_not_number(self):

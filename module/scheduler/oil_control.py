@@ -1,10 +1,14 @@
 """原调度的石油控制：临时优先刷图，冷却时购粮，并恢复受阻领奖。"""
+import sqlite3
 import time
 from datetime import datetime, timedelta
 
 from module.config.schedule_time import schedule_utc
 from module.config.time_source import now
 from module.logger import logger
+from module.persistence.migration import MigrationError
+
+STORAGE_ERRORS = (OSError, sqlite3.Error, ValueError, TimeoutError, MigrationError)
 
 
 FARM_TASKS = ('Main', 'Main2', 'Main3', 'Event', 'Event2', 'Event3')
@@ -46,12 +50,20 @@ class NativeOilControl:
         return self.runtime.mode == 'native' and self.active and self.running_task == config.task.command
 
     def latest_oil(self):
-        row = self.runtime.store.observations(self.runtime.script.config_name).get('Oil', {})
         try:
-            age = (now() - datetime.fromisoformat(row['observedAt'])).total_seconds()
+            row = self.runtime.store.observations(self.runtime.script.config_name).get('Oil', {})
+            observed_at = row.get('observedAt')
+            value = row.get('Value')
+        except STORAGE_ERRORS as exc:
+            self.runtime._warn_storage('oil_observations', f'读取石油观察数据库失败，回退配置缓存：{exc}')
+            dashboard = self.config.data.get('Dashboard', {}).get('Oil', {})
+            observed_at = dashboard.get('Record') if isinstance(dashboard, dict) else None
+            value = dashboard.get('Value') if isinstance(dashboard, dict) else None
+        try:
+            stamp = observed_at if isinstance(observed_at, datetime) else datetime.fromisoformat(str(observed_at))
+            age = (now() - stamp).total_seconds()
         except (KeyError, ValueError, TypeError):
             return None
-        value = row.get('Value')
         return value if type(value) is int and 0 <= value <= 25000 and 0 <= age <= 300 else None
 
     def recovery_due(self):

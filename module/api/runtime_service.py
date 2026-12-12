@@ -18,7 +18,7 @@ from module.runtime.process_manager import ProcessManager
 
 STATES = {1: 'running', 2: 'stopped', 3: 'error', 4: 'updating'}
 STORAGE_ERRORS = (OSError, sqlite3.Error, ValueError, MigrationError)
-STORAGE_UNAVAILABLE = '普通业务数据库暂不可用。请停止其他正在运行的实例后重试。如数据库文件损坏或版本不兼容，请退出后放回有效备份。'
+STORAGE_UNAVAILABLE = '普通业务数据库暂不可用，主调度可继续运行，统计与数据库相关功能暂不可用。如数据库文件损坏或版本不兼容，请退出后放回有效备份。'
 
 
 def timeline_latest(timeline: list[dict], field: str) -> dict:
@@ -203,10 +203,8 @@ class RuntimeService:
         try:
             resources.extend(monthly_statistics_resources(instance))
         except STORAGE_ERRORS as exc:
-            if not independent.enabled():
-                raise
             if isinstance(exc, MissingBusinessDatabase):
-                storage_notice = '普通业务数据库缺失。启动调度器或重启独立版时会尝试恢复。'
+                storage_notice = '普通业务数据库缺失，主调度可继续运行。启动调度器或重启独立版时会尝试恢复。'
             else:
                 storage_notice = STORAGE_UNAVAILABLE
         else:
@@ -253,16 +251,21 @@ class RuntimeService:
                 if task not in get_available_func():
                     raise ApiError('INVALID_PARAMS', '该任务不支持单独运行')
             from module.runtime.updater import updater
+            storage_ready = True
             if independent.enabled():
                 try:
                     self.database.ensure_ready(recover_missing=True)
                 except STORAGE_ERRORS as exc:
-                    logger.warning('[%s] 启动调度器前无法准备普通业务存储：%s', instance, exc)
-                    raise ApiError('STORAGE_UNAVAILABLE', STORAGE_UNAVAILABLE) from exc
+                    storage_ready = False
+                    logger.warning(
+                        '[%s] 启动调度器前普通业务数据库暂不可用，主进程继续启动（统计与持久化将降级）：%s',
+                        instance,
+                        exc,
+                    )
             manager.start(task or 'alas', ev=updater.event)
             if not manager.alive:
                 raise ApiError('START_FAILED', '任务未启动，请检查服务是否正在重启')
-            if independent.enabled() and task is None:
+            if independent.enabled() and task is None and storage_ready:
                 from module.persistence.recovery import record_manual_start
                 try:
                     record_manual_start(self.database)

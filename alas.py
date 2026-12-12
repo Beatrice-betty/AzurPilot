@@ -3193,8 +3193,14 @@ if __name__ == '__main__':
         exit(2)
 
     alas = AzurLaneAutoScript(config_name=config_name)
-    # 迁移成功后才能启动业务，失败保留旧源并退出。
-    from module.persistence.database import initialize
-    initialize()
+    # 业务数据库异常不得阻断主调度进程启动，仅降级统计与持久化功能。
+    try:
+        from module.persistence.database import initialize
+        initialize()
+    except Exception as error:
+        logger.warning(
+            f'[存储] 普通业务数据库初始化失败，主调度继续启动（统计与持久化暂不可用）：'
+            f'{type(error).__name__}: {error}'
+        )
 
     alas.loop()

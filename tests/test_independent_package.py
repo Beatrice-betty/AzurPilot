@@ -710,6 +710,37 @@ class TestIndependentPackage(unittest.TestCase):
         self.assertEqual(self.current, independent.read_json(self.root / independent.RECEIPT))
         self.assertFalse(independent.trial_pending(self.root))
 
+    def test_update_falls_back_to_immutable_backup_when_wal_sidecar_is_unreadable(self):
+        ready = self.ready()
+        database = self.root / 'config/azurpilot.db'
+        with closing(sqlite3.connect(database)) as connection:
+            connection.execute('PRAGMA journal_mode=WAL')
+            connection.execute('CREATE TABLE history (value TEXT)')
+            connection.execute('INSERT INTO history VALUES (?)', ('kept',))
+            connection.commit()
+        (self.root / 'config/azurpilot.db-wal').write_bytes(b'')
+        real_connect = sqlite3.connect
+
+        def fail_normal_ro(target, *args, **kwargs):
+            if target == database.as_uri() + '?mode=ro':
+                raise sqlite3.OperationalError('unable to open database file')
+            return real_connect(target, *args, **kwargs)
+
+        with patch.object(independent.sqlite3, 'connect', side_effect=fail_normal_ro):
+            independent.apply(ready, self.root)
+        self.assertEqual('new', (self.root / 'gui.py').read_text(encoding='utf-8'))
+        with closing(sqlite3.connect(ready / 'previous/config/azurpilot.db')) as backup:
+            self.assertEqual([('kept',)], backup.execute('SELECT value FROM history').fetchall())
+
+    def test_update_continues_and_preserves_corrupted_database(self):
+        ready = self.ready()
+        database = self.root / 'config/azurpilot.db'
+        database.write_bytes(b'corrupted sqlite content')
+        independent.apply(ready, self.root)
+        self.assertEqual('new', (self.root / 'gui.py').read_text(encoding='utf-8'))
+        self.assertEqual(b'corrupted sqlite content', database.read_bytes())
+        self.assertFalse((ready / 'previous/config/azurpilot.db').exists())
+
     def test_update_manifest_cannot_remove_business_database(self):
         ready = self.ready()
         name = 'config/azurpilot.db'

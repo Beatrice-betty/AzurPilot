@@ -56,10 +56,21 @@ def memory_governs(instance: str) -> bool:
         return False
 
 
-def prepare_statistics(config_directory=None) -> None:
-    """迁移普通总库；失败中止 worker 启动并保留旧源。"""
+def prepare_statistics(config_directory=None) -> bool:
+    """尝试准备普通总库；数据库不可用时记录告警并降级，不阻断主进程启动。"""
+    import sqlite3
     from module.persistence.database import initialize
-    initialize(config_directory)
+    from module.persistence.migration import MigrationError
+    try:
+        initialize(config_directory)
+        return True
+    except (OSError, sqlite3.Error, ValueError, MigrationError) as exc:
+        logger.warning(
+            '[存储] 普通业务数据库暂不可用，主进程将继续启动（统计与数据库持久化将降级）：%s: %s',
+            type(exc).__name__,
+            exc,
+        )
+        return False
 
 
 class ProcessManager:
@@ -809,7 +820,15 @@ class ProcessManager:
             if account_key is not None:
                 from module.runtime.account_vault import vault
                 vault.keys[config_name] = account_key
-            prepare_statistics(business_directory)
+            try:
+                prepare_statistics(business_directory)
+            except Exception as exc:
+                logger.warning(
+                    '[%s] 普通业务数据库初始化失败，主进程继续启动（统计与数据库持久化将降级）：%s: %s',
+                    config_name,
+                    type(exc).__name__,
+                    exc,
+                )
             result = ProcessManager._run_process(config_name, func, q, e, preview_queue, run_id)
         except SystemExit as exc:
             if exc.code in (None, 0):

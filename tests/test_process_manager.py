@@ -33,25 +33,33 @@ class TestProcessManagerRegistry(unittest.TestCase):
         ProcessManager._processes = self.original_processes
         ProcessManager._lifecycle_locks = self.original_lifecycle_locks
 
-    def test_storage_initialization_failure_is_logged_before_any_task_runs(self):
+    def test_storage_initialization_failure_is_logged_and_worker_continues(self):
         queue = Mock()
         calls = Mock()
         module = 'module.runtime.process_manager'
         with patch(f'{module}.set_file_logger', calls.file), \
                 patch(f'{module}.set_func_logger', calls.queue), \
                 patch(f'{module}.prepare_statistics', calls.storage), \
-                patch(f'{module}.logger.exception', calls.error), \
+                patch(f'{module}.logger.warning', calls.warn), \
                 patch('module.runtime.worker_events.initialize'), \
                 patch('module.scheduler.state_channel.initialize'), \
-                patch.object(ProcessManager, '_run_process') as run:
+                patch.object(ProcessManager, '_run_process', return_value=WorkerResult.FINISHED) as run:
             error = FileNotFoundError('缺少总库')
             calls.storage.side_effect = error
             ProcessManager.run_process('example', 'alas', queue, run_id='run', business_directory='config')
 
-        self.assertEqual([call[0] for call in calls.mock_calls], ['queue', 'file', 'storage', 'error'])
-        calls.error.assert_called_once_with(error)
-        queue.put.assert_called_once_with(ExitEvent('run', WorkerResult.ERROR))
-        run.assert_not_called()
+        self.assertEqual([call[0] for call in calls.mock_calls], ['queue', 'file', 'storage', 'warn'])
+        run.assert_called_once()
+        queue.put.assert_called_once_with(ExitEvent('run', WorkerResult.FINISHED))
+
+    def test_prepare_statistics_degrades_instead_of_raising_on_database_error(self):
+        import sqlite3
+        from module.runtime.process_manager import prepare_statistics
+        with patch(
+            'module.persistence.database.initialize',
+            side_effect=sqlite3.OperationalError('unable to open database file'),
+        ):
+            self.assertFalse(prepare_statistics('config'))
 
     def test_restart_skips_blocked_instance_and_continues_without_logging_secrets(self):
         from module.api.protocol import ApiError

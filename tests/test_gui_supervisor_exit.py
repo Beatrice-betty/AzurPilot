@@ -20,7 +20,7 @@ from module.persistence.migration import MigrationError
 
 
 class TestGuiStartup(unittest.TestCase):
-    def test_migration_failure_is_logged_and_does_not_start_webui(self):
+    def test_migration_failure_is_logged_and_continues_starting_webui(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'gui.txt'
             handler = logging.FileHandler(path, encoding='utf-8')
@@ -30,10 +30,14 @@ class TestGuiStartup(unittest.TestCase):
                 ) as bind, patch(
                     'module.persistence.database.initialize',
                     side_effect=MigrationError('旧 daily 数据库的表结构不符合迁移约定'),
-                ), patch('gui.run_webui_supervisor') as supervisor, patch('gui.func') as service:
-                    self.assertEqual(main(), EXIT_STARTUP_FAILURE)
+                ), patch('gui.set_start_method'), patch(
+                    'gui.State', deploy_config=SimpleNamespace(EnableReload=True)
+                ), patch('gui.run_webui_supervisor', return_value=0) as supervisor, patch(
+                    'gui.func'
+                ) as service, patch.object(sys, 'argv', ['gui.py', '-q']):
+                    self.assertEqual(main(), 0)
                     bind.assert_called_once_with('gui-launcher')
-                    supervisor.assert_not_called()
+                    supervisor.assert_called_once_with(watch_sources=False)
                     service.assert_not_called()
             finally:
                 handler.close()
