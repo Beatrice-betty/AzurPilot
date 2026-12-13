@@ -2,7 +2,7 @@
 
 from module.base.timer import Timer
 from module.island.ui import IslandUI
-from module.island.walk import ISLAND_WALK_ROUTES, parse_walk_rule
+from module.island.walk import ISLAND_WALK_ROUTES, own_air_drop_rule, parse_walk_rule
 from module.island_navigation.assets import (
     AIR_DROP_RUN_AWAY,
     CANT_ACCESS,
@@ -196,6 +196,8 @@ class IslandNavigation(IslandUI):
     def island_walk_steps(self, route):
         default = ISLAND_WALK_ROUTES[route]
         rule = self.config.cross_get(f'IslandGeneral.IslandWalk.{route}', default='')
+        if route == 'OwnAirDrop' and rule:
+            rule = own_air_drop_rule(rule)
         if not rule:
             return default
         steps = parse_walk_rule(rule)

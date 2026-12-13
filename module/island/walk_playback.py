@@ -7,7 +7,7 @@ from module.island.freebie import IslandFreebie
 from module.island.walk import ISLAND_WALK_ROUTES
 from module.logger import logger
 from module.runtime.preview import set_task
-from module.ui.page import page_island, page_island_map, page_island_visit
+from module.ui.page import page_island, page_island_manage, page_island_map, page_island_visit
 from module.ui_white.assets import BACK_ARROW_WHITE
 
 
@@ -23,14 +23,16 @@ class IslandWalkPlayback(IslandFreebie):
     def run(self, route):
         logger.hr('岛屿走位播放', level=1)
         logger.attr('走位规则', route)
-        if route not in ROUTE_DESTINATIONS and route not in FRIEND_ROUTES:
+        if route != 'OwnAirDrop' and route not in ROUTE_DESTINATIONS and route not in FRIEND_ROUTES:
             logger.warning(f'没有为走位规则 {route} 设置出发位置')
             return False
         self.device.screenshot()
         if not self._prepare_from_current_scene():
             return False
 
-        if route in FRIEND_ROUTES:
+        if route == 'OwnAirDrop':
+            walked = self._play_own_freebie_route()
+        elif route in FRIEND_ROUTES:
             walked = self._play_friend_route(route)
         else:
             self.ui_ensure(page_island, recover_unknown=False)
@@ -57,6 +59,12 @@ class IslandWalkPlayback(IslandFreebie):
                 return False
         # Re-enter a friend's island to start at its spawn even on a replay.
         return not self.is_in_friend_island() or self.exit_friend_island()
+
+    def _play_own_freebie_route(self):
+        self.ui_ensure(page_island_manage, recover_unknown=False)
+        if not self.freebie_move_to():
+            return False
+        return self.island_walk_route('OwnAirDrop')
 
     def _play_friend_route(self, route):
         self.ui_ensure(page_island_visit, recover_unknown=False)

@@ -1736,6 +1736,7 @@ IslandGeneral:
     value: ''
     option: []
 IslandWalk:
+  OwnAirDrop: 'down 1200, left 150'
   AirDrop: 'up 3000, right 800, up 2000, jump, up 1200, right 2000, up 6500, right 1000, up 2300, right 2000, up 4000, right 2600, up 500, jump, up 1300'
   AirDropRetry: 'up 500, right 500, down 500'
   DailyLakeniya: 'up 2000, right 1800, up 500'

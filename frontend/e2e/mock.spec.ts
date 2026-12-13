@@ -14,19 +14,21 @@ test('岛屿走位逐条播放并先保存当前规则', async ({page}, testInfo
   })
   await page.goto('/#/i/demo-main/task/IslandGeneral')
   const rules = page.locator('#group-IslandWalk')
-  await expect(rules.getByRole('button', {name: /^播放 /})).toHaveCount(16)
-  const value = 'right 4700, up 5000, right 1200'
-  await rules.getByRole('textbox', {name: '奥布莱恩路线'}).fill(value)
-  const play = rules.getByRole('button', {name: '播放 奥布莱恩路线'})
+  await expect(rules.getByRole('button', {name: /^播放 /})).toHaveCount(17)
+  const value = 'down 1000, left 200'
+  const ownAirDrop = rules.getByRole('textbox', {name: '每日补给路线（自家岛）'})
+  await expect(ownAirDrop).toHaveValue('down 1200, left 150')
+  await ownAirDrop.fill(value)
+  const play = rules.getByRole('button', {name: '播放 每日补给路线（自家岛）'})
   await play.click()
   await expect(page.getByText('任务已启动', {exact: true})).toBeVisible()
   const save = requests.findIndex(request => request.method === 'config.patch' && request.params.changes?.some(
-    change => change.path === 'IslandGeneral.IslandWalk.DailyAobulaien' && change.value === value,
+    change => change.path === 'IslandGeneral.IslandWalk.OwnAirDrop' && change.value === value,
   ))
   const run = requests.findIndex(request => request.method === 'islandWalk.play')
   expect(save).toBeGreaterThanOrEqual(0)
   expect(run).toBeGreaterThan(save)
-  expect(requests[run]?.params).toEqual({instance: 'demo-main', route: 'DailyAobulaien'})
+  expect(requests[run]?.params).toEqual({instance: 'demo-main', route: 'OwnAirDrop'})
 
   await page.setViewportSize({width: 390, height: 844})
   await play.scrollIntoViewIfNeeded()

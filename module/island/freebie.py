@@ -25,6 +25,7 @@ from module.island_freebie_visit.assets import (
 )
 from module.logger import logger
 from module.ocr.ocr import DigitCounter
+from module.ui.assets import ISLAND_PHONE_GOTO_ISLAND
 from module.ui.page import page_island, page_island_manage, page_island_phone, page_island_visit
 from module.ui.scroll import Scroll
 
@@ -57,22 +58,35 @@ class IslandFreebie(IslandNavigation):
         return False
 
     def freebie_move_to(self):
-        """
-        Page:
+        """Follow the management shortcut even when its notice is grey.
+
+        Pages:
             in: page_island_manage
             out: page_island
         """
-        for _ in self.loop(timeout=30):
-            if self.appear_then_click(ISLAND_FREEBIE_AVAILABLE, offset=(20, 20), interval=3):
+        ISLAND_FREEBIE_AVAILABLE.clear_offset()
+        ISLAND_PHONE_GOTO_ISLAND.clear_offset()
+        shortcut_retry = Timer(3)
+        phone_retry = Timer(3)
+        tapped_shortcut = False
+        for _ in self.loop(timeout=30, skip_first=False):
+            if self.ui_page_appear(page_island_manage):
+                if shortcut_retry.reached_and_reset():
+                    self.device.click(ISLAND_FREEBIE_AVAILABLE)
+                    tapped_shortcut = True
                 continue
 
+            if not tapped_shortcut:
+                continue
             if self.ui_page_appear(page_island_phone):
+                if phone_retry.reached_and_reset():
+                    self.device.click(ISLAND_PHONE_GOTO_ISLAND)
+                continue
+            if self.ui_page_appear(page_island):
                 logger.info('Moved to location of freebie')
-                self.ui_goto(page_island)
-                break
-        else:
-            logger.warning('Failed to move to location of freebie after 30 seconds')
-            raise GameStuckError('Failed to move to location of freebie after 30 seconds')
+                return True
+        logger.warning('Failed to move to location of freebie after 30 seconds')
+        return False
 
     def freebie_claim(self):
         if not self.appear(ISLAND_FREEBIE_CLAIM, offset=(20, 20)):
@@ -98,15 +112,15 @@ class IslandFreebie(IslandNavigation):
             return False
 
     def freebie_receive(self):
-        p1 = (217, 507)
-        p2 = (217 - 8, 507 + 36)
-        self.device.drag(p1, p2, point_random=(0, 0, 0, 0), shake_random=(0, 0, 0, 0), hold_duration=1.05)
+        if not self.island_walk_route('OwnAirDrop'):
+            logger.warning('Own-island freebie walk did not finish')
+            return False
         self.device.screenshot()
         if not self.appear(ISLAND_FREEBIE_RECEIVE, offset=(20, 20)):
             logger.warning('Failed to receive freebie')
             return False
         confirm_timer = Timer(3, count=5).reset()
-        for _ in self.loop(timeout=30, skip_first=False):
+        for _ in self.loop(timeout=30, skip_first=True):
             if self.appear_then_click(ISLAND_FREEBIE_RECEIVE, offset=(20, 20), interval=3):
                 confirm_timer.reset()
                 continue
@@ -275,14 +289,12 @@ class IslandFreebie(IslandNavigation):
     def run(self):
         self.ui_ensure(page_island_manage)
 
-        if self.island_freebie_notice_appear():
-            self.freebie_move_to()
-            self.freebie_claim()
-            self.freebie_receive()
-            if self.config.IslandFreebie_Share:
-                self.freebie_share()
-        else:
-            logger.info('No freebie notice')
+        if not self.freebie_move_to():
+            raise GameStuckError('Failed to move to location of freebie after 30 seconds')
+        self.freebie_claim()
+        self.freebie_receive()
+        if self.config.IslandFreebie_Share:
+            self.freebie_share()
 
         if self.config.IslandFreebie_VisitOtherIsland:
             server = self.config.SERVER

@@ -865,6 +865,7 @@ class GeneratedConfig:
     IslandGeneral_Season = 'season_20261105_cn'  # season_20261105_cn
 
     # 配置组 `IslandWalk`
+    IslandWalk_OwnAirDrop = 'down 1200, left 150'
     IslandWalk_AirDrop = 'up 3000, right 800, up 2000, jump, up 1200, right 2000, up 6500, right 1000, up 2300, right 2000, up 4000, right 2600, up 500, jump, up 1300'
     IslandWalk_AirDropRetry = 'up 500, right 500, down 500'
     IslandWalk_DailyLakeniya = 'up 2000, right 1800, up 500'

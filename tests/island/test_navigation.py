@@ -8,6 +8,7 @@ from module.base import timer
 from module.combat.assets import GET_ITEMS_1
 from module.device.control import Control
 from module.device.device import Device
+from module.device.method.azurpilot_android import AzurPilotAndroid
 from module.exception import RequestHumanTakeover
 from module.island import navigation
 from module.island.assets import ISLAND_CLICK_SAFE_AREA
@@ -226,6 +227,18 @@ def test_switch_failure_stops_remaining_delivery_walk(island):
     island.device.island_swipe_hold.assert_called_once_with((218, 507), (282, 507), 700)
 
 
+@pytest.mark.parametrize('rule', ['', 'down 1.2s, left 150ms', 'down-left 1050'])
+def test_own_supply_uses_standard_down_then_left_steps(island, rule):
+    island.config.cross_get.return_value = rule
+
+    assert island.island_walk_route('OwnAirDrop') is True
+
+    assert island.device.island_swipe_hold.call_args_list == [
+        call((218, 507), (218, 572), 1200),
+        call((218, 507), (152, 507), 150),
+    ]
+
+
 def test_misdirected_pickup_retry_uses_default_steps(island):
     island.config.cross_get.return_value = 'right 800, up 750, down 700'
 
@@ -246,6 +259,22 @@ def test_island_walk_backend_respects_duration_units(method):
     else:
         backend = getattr(device, 'island_swipe_hold_' + method.lower())
         backend.assert_called_once_with([10, 10], [10, 30], 2000)
+
+
+def test_own_supply_uses_standard_bridge_conversion_for_both_steps(island):
+    island.config.cross_get.return_value = 'down 1200, left 150'
+    device = island.device
+    device.config.Emulator_ControlMethod = 'azurpilot_android'
+    device.swipe_azurpilot_android = partial(AzurPilotAndroid.swipe_azurpilot_android, device)
+    device.island_swipe_hold = partial(Control.island_swipe_hold, device)
+
+    assert island.island_walk_route('OwnAirDrop') is True
+
+    assert device._azurpilot_android_call_ok.call_args_list == [
+        call({'method': 'swipe', 'x1': 218, 'y1': 507, 'x2': 218, 'y2': 572, 'duration': 1349}),
+        call({'method': 'swipe', 'x1': 218, 'y1': 507, 'x2': 152, 'y2': 507, 'duration': 168}),
+    ]
+    device.drag.assert_not_called()
 
 
 def test_unsupported_walk_backend_does_not_inject_input():
