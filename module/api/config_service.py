@@ -34,6 +34,7 @@ from module.config.schedule_time import (
 )
 from module.config.time_source import now as current_time
 from module.config.transaction import config_transaction
+from module.island.walk import own_air_drop_rule
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = 'template'
@@ -93,6 +94,12 @@ def accepts_name(value):
         return validate_name(value) == value
     except ApiError:
         return False
+
+
+def display_own_air_drop_rule(data):
+    walk = data.get('IslandGeneral', {}).get('IslandWalk', {})
+    if 'OwnAirDrop' in walk:
+        walk['OwnAirDrop'] = own_air_drop_rule(walk['OwnAirDrop'])
 
 
 class ConfigService:
@@ -341,6 +348,7 @@ class ConfigService:
                 logger.warning(f'{task}：{reason}，已暂停任务，请检查购买配置后重新启用')
         refresh_campaign_events(merged, self.args)
         if localize_schedule:
+            display_own_air_drop_rule(merged)
             map_next_runs(merged, display_next_run)
         return merged, hashlib.sha256(raw).hexdigest()
 
@@ -642,6 +650,7 @@ class ConfigService:
                         elif any(prefix + suffix in args for suffix in ('Recover', 'Oath', 'Onsen')):
                             fields[prefix + 'RecoveryState'] = None
             if dry_run:
+                display_own_air_drop_rule(data)
                 map_next_runs(data, display_next_run)
                 return {'instance': name, 'revision': current, 'values': data,
                         'options': self._dynamic_options(data)}

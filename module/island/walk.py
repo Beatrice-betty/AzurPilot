@@ -35,6 +35,7 @@ ISLAND_WALK_DIRECTIONS = ('up', 'down', 'left', 'right') + ISLAND_WALK_ACTIONS
 
 # 与 WebUI 的岛屿走位规则对应。
 ISLAND_WALK_ROUTES: Dict[str, WalkRoute] = {
+    'OwnAirDrop': (('down', 1200), ('left', 150)),
     # 好友岛每日补给（J 为点击跳跃按钮）
     'AirDrop': (
         ('up', 3000), ('right', 800), ('up', 2000),
@@ -111,7 +112,7 @@ def parse_walk_duration(value: str) -> Optional[int]:
     return max(ISLAND_WALK_MIN_HOLD, min(ISLAND_WALK_MAX_HOLD, hold))
 
 
-def parse_walk_rule(text: str) -> Optional[WalkRoute]:
+def parse_walk_rule(text: str, *, directions=ISLAND_WALK_DIRECTIONS) -> Optional[WalkRoute]:
     """把规则字符串解析成走位步骤。
 
     Args:
@@ -130,7 +131,7 @@ def parse_walk_rule(text: str) -> Optional[WalkRoute]:
             continue
         parts = token.split()
         direction = parts[0].lower()
-        if direction not in ISLAND_WALK_DIRECTIONS:
+        if direction not in directions:
             return None
         if direction in ISLAND_WALK_ACTIONS:
             # 固定动作保留可选数字参数；遗漏逗号的后续方向不能被静默忽略。
@@ -145,3 +146,24 @@ def parse_walk_rule(text: str) -> Optional[WalkRoute]:
             return None
         steps.append((direction, hold))
     return tuple(steps) if steps else None
+
+
+def own_air_drop_rule(rule: str) -> str:
+    """Display and run old own-island rules in the ordinary walk syntax."""
+    if not rule:
+        return format_walk_rule(ISLAND_WALK_ROUTES['OwnAirDrop'])
+    if not isinstance(rule, str) or 'down-left' not in rule.lower():
+        return rule
+    steps = parse_walk_rule(rule, directions=(*ISLAND_WALK_DIRECTIONS, 'down-left'))
+    if steps is None:
+        return rule
+
+    updated = []
+    for direction, duration in steps:
+        if direction != 'down-left':
+            updated.append((direction, duration))
+            continue
+        for axis, default_duration in ISLAND_WALK_ROUTES['OwnAirDrop']:
+            duration_ms = round(default_duration * duration / 1050)
+            updated.append((axis, max(ISLAND_WALK_MIN_HOLD, min(ISLAND_WALK_MAX_HOLD, duration_ms))))
+    return format_walk_rule(tuple(updated))

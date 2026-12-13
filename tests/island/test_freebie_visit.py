@@ -23,6 +23,7 @@ def test_run_claims_and_shares_own_supplies_before_optional_visits(task, visit_e
     task.config.SERVER = server
     visits_supported = visit_enabled and server in ('cn', 'en')
     actions = Mock()
+    actions.move.return_value = True
     task.ui_ensure = actions.ensure
     task.island_freebie_notice_appear = actions.notice
     task.freebie_move_to = actions.move
@@ -34,12 +35,88 @@ def test_run_claims_and_shares_own_supplies_before_optional_visits(task, visit_e
     task.run()
 
     assert actions.mock_calls == [
-        call.ensure(freebie.page_island_manage), call.notice(), call.move(), call.claim(), call.receive(), call.share()
+        call.ensure(freebie.page_island_manage), call.move(), call.claim(), call.receive(), call.share()
     ] + ([call.visit()] if visits_supported else [])
     if visits_supported:
         task.config.task_delay.assert_not_called()
     else:
         task.config.task_delay.assert_called_once_with(server_update=True)
+
+
+def test_own_supply_shortcut_taps_the_management_button_without_checking_its_notice(task, monkeypatch):
+    pages = iter((freebie.page_island_manage, freebie.page_island_phone, freebie.page_island))
+    current_page = None
+
+    def frames(**kwargs):
+        nonlocal current_page
+        for current_page in pages:
+            yield None
+
+    task.loop = Mock(side_effect=frames)
+    task.ui_page_appear = Mock(side_effect=lambda page: page is current_page)
+    task.island_freebie_notice_appear = Mock(return_value=False)
+    monkeypatch.setattr(freebie, 'Timer', Mock())
+    freebie.Timer.return_value.reached_and_reset.return_value = True
+
+    assert task.freebie_move_to() is True
+    task.island_freebie_notice_appear.assert_not_called()
+    task.loop.assert_called_once_with(timeout=30, skip_first=False)
+    assert task.device.click.call_args_list == [
+        call(freebie.ISLAND_FREEBIE_AVAILABLE), call(freebie.ISLAND_PHONE_GOTO_ISLAND),
+    ]
+
+
+@pytest.mark.parametrize(
+    ('route', 'down_ms', 'left_ms'),
+    [
+        ('', 1200, 150),
+        ('invalid', 1200, 150),
+        ('down 800, left 100', 800, 100),
+        ('down 800ms, left 0.1s', 800, 100),
+        ('down-left 800', 914, 114),
+        ('down-left 1050', 1200, 150),
+    ],
+)
+def test_own_supply_moves_then_checks_the_fresh_frame_before_clicking(task, route, down_ms, left_ms):
+    task.config.cross_get.return_value = route
+    task.appear = Mock(return_value=False)
+    task.appear_then_click = Mock()
+
+    assert task.freebie_receive() is False
+
+    task.config.cross_get.assert_called_once_with('IslandGeneral.IslandWalk.OwnAirDrop', default='')
+    assert task.device.mock_calls == [
+        call.island_swipe_hold((218, 507), (218, 572), down_ms),
+        call.island_swipe_hold((218, 507), (152, 507), left_ms),
+        call.screenshot(),
+    ]
+    task.appear.assert_called_once_with(freebie.ISLAND_FREEBIE_RECEIVE, offset=(20, 20))
+    task.appear_then_click.assert_not_called()
+
+
+def test_own_supply_clicks_receive_after_the_prompt_is_visible(task, monkeypatch):
+    actions = Mock()
+    task.island_walk_route = actions.walk
+    task.device.screenshot = actions.screenshot
+    task.appear = actions.appear
+    task.appear_then_click = actions.click
+    task.handle_island_additional = Mock(return_value=False)
+    task.loop = Mock(return_value=iter([0, 1]))
+    actions.walk.return_value = True
+    actions.appear.return_value = True
+    actions.click.side_effect = [True, False]
+    monkeypatch.setattr(freebie, 'Timer', Mock())
+    freebie.Timer.return_value.reset.return_value.reached.return_value = True
+
+    assert task.freebie_receive() is True
+
+    assert actions.mock_calls == [
+        call.walk('OwnAirDrop'), call.screenshot(), call.appear(freebie.ISLAND_FREEBIE_RECEIVE, offset=(20, 20)),
+        call.click(freebie.ISLAND_FREEBIE_RECEIVE, offset=(20, 20), interval=3),
+        call.click(freebie.ISLAND_FREEBIE_RECEIVE, offset=(20, 20), interval=3),
+        call.appear(freebie.ISLAND_FREEBIE_SHARE, offset=(20, 20)),
+    ]
+    task.loop.assert_called_once_with(timeout=30, skip_first=True)
 
 
 @pytest.mark.parametrize(

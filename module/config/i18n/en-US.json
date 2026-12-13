@@ -4435,6 +4435,10 @@
       "name": "Island walk rules",
       "help": "Separate steps with commas. up 3000 holds up for 3000 ms, and 1.5s means 1.5 seconds. Use jump to jump and switch to enter Café Manjuu. Invalid rules use the default route."
     },
+    "OwnAirDrop": {
+      "name": "AirDrop run (own island)",
+      "help": "Start from Daily Supply on the island management page. The default moves down for 1200 ms, then left for 150 ms. Playback tests movement."
+    },
     "AirDrop": {
       "name": "AirDrop run (visit island)",
       "help": "Friend island air drop route; the two jumps tap the jump button."
