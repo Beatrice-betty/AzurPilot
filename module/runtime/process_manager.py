@@ -17,12 +17,31 @@ import inflection
 from rich.console import ConsoleRenderable
 from rich.text import Text
 
+from module.base.runtime_params import (
+    SUPERVISOR_BACKOFF_SCHEDULE,
+    SUPERVISOR_EMULATOR_STOP_TIMEOUT,
+    SUPERVISOR_STABLE_RUNTIME,
+)
 from module.config.utils import DEFAULT_CONFIG_NAME
 from module.island.walk import IslandWalkRequest
 from module.logger import logger, set_console_logger, set_file_logger, set_func_logger
 from module.runtime.process_control import is_process_alive, stop_process, stop_process_tree
 from module.runtime.setting import State
-from module.runtime.worker_events import ExitEvent, TaskEvent, WorkerResult
+from module.runtime.supervisor import (
+    compute_backoff,
+    memory_monitor,
+    notify_supervisor_recovery,
+    read_instance_supervisor_config,
+    run_emulator_force_stop,
+)
+from module.runtime.worker_events import (
+    ExitEvent,
+    HeartbeatEvent,
+    TaskEvent,
+    WorkerHeartbeatMode,
+    WorkerResult,
+    is_policy_stop,
+)
 from module.runtime.worker_registry import (
     get_workers,
     is_current_owner,
@@ -94,6 +113,11 @@ class ProcessManager:
     _lifecycle_locks: Dict[str, threading.RLock] = {}
     _lifecycle_locks_lock = threading.Lock()
     MANUAL_STOP_ACTION_TIMEOUT = 30
+    SUPERVISOR_BACKOFF_SCHEDULE = SUPERVISOR_BACKOFF_SCHEDULE
+    SUPERVISOR_STABLE_RUNTIME = SUPERVISOR_STABLE_RUNTIME
+    SUPERVISOR_EMULATOR_STOP_TIMEOUT = SUPERVISOR_EMULATOR_STOP_TIMEOUT
+    HEARTBEAT_CHECK_INTERVAL = 5.0
+    SUPERVISOR_CONFIG_CACHE_TTL = 15.0
 
     def __init__(self, config_name: str = DEFAULT_CONFIG_NAME) -> None:
         """初始化实例进程管理器。
@@ -102,7 +126,9 @@ class ProcessManager:
             config_name: 配置实例名称。
         """
         self.config_name = config_name
-        self._renderable_queue: queue.Queue[ConsoleRenderable | TaskEvent | ExitEvent] = State.manager.Queue()
+        self._renderable_queue: queue.Queue[
+            ConsoleRenderable | TaskEvent | HeartbeatEvent | ExitEvent
+        ] = State.manager.Queue()
         self._preview_queue = None
         self._program_queue = None
         self.program_state = None
@@ -120,6 +146,20 @@ class ProcessManager:
         self.thd_log_queue_handler: threading.Thread | None = None
         self._state_override: int | None = None
         self._state_override_deadline: float | None = None
+        # 父进程监督与心跳状态
+        self._last_heartbeat_at: float = 0.0
+        self._heartbeat_mode: WorkerHeartbeatMode = WorkerHeartbeatMode.ACTIVE
+        self._heartbeat_detail: str | None = None
+        self._run_started_at: float | None = None
+        self._run_stop_event: threading.Event | None = None
+        self._memory_restart_event = None
+        self._manual_stop_requested: bool = False
+        self._supervisor_cancel: threading.Event = threading.Event()
+        self._supervisor_generation: int = 0
+        self._supervisor_failure_count: int = 0
+        self._supervisor_thread: threading.Thread | None = None
+        self._supervisor_enabled: bool = True
+        self._supervisor_config_cache: tuple[float, dict | None] | None = None
 
     @classmethod
     def _get_lifecycle_lock(cls, config_name: str) -> threading.RLock:
@@ -178,12 +218,21 @@ class ProcessManager:
             return None
         return self._state_override
 
-    def start(self, func: str | IslandWalkRequest | None, ev: threading.Event | None = None) -> None:
+    def start(
+        self,
+        func: str | IslandWalkRequest | None,
+        ev: threading.Event | None = None,
+        *,
+        _from_supervisor: bool = False,
+        _expected_generation: int | None = None,
+    ) -> None:
         """启动实例子进程运行指定任务或调度器。
 
         Args:
             func: 执行的功能或模块名称；为 None 时自动从配置获取。
             ev: 可选的通知子进程退出的同步事件对象。
+            _from_supervisor: 内部标记，表示由父进程监督自动恢复发起。
+            _expected_generation: 监督恢复期望的生命周期代数，防止与手动停止竞态。
         """
         # 更新事务持有 restart_lock；清理过程持有 cleanup_lock。请求线程不能在事务
         # 期间长期阻塞；同线程的 RLock 重入仍允许更新失败后的实例恢复。
@@ -202,6 +251,16 @@ class ProcessManager:
                             f"[{self.config_name}] WebUI 正在重启或已清理，拒绝启动 worker"
                         )
                         return
+                    if _from_supervisor:
+                        with self._runtime_lock:
+                            if self._manual_stop_requested or (
+                                _expected_generation is not None
+                                and self._supervisor_generation != _expected_generation
+                            ):
+                                logger.info(
+                                    f"[{self.config_name}] 监督恢复已被手动操作或新轮次取消，放弃重启"
+                                )
+                                return
                     if self.alive:
                         return
                     # alive 在登记不可验证时保守返回 False；
@@ -218,16 +277,35 @@ class ProcessManager:
                     from module.api.account_service import prepare_worker
                     account_key = prepare_worker(self.config_name)
                     self.started_func = 'IslandWalkPlayback' if isinstance(func, IslandWalkRequest) else func
+                    now = time.monotonic()
                     with self._runtime_lock:
+                        if not _from_supervisor:
+                            self._supervisor_failure_count = 0
+                            self._manual_stop_requested = False
+                        self._supervisor_cancel.set()
+                        self._supervisor_cancel = threading.Event()
+                        self._supervisor_generation += 1
+                        self._supervisor_config_cache = None
                         self.current_task = None
                         self.run_id = uuid.uuid4().hex
                         self.exit_result = None
                         self.program_state = None
+                        self._run_started_at = now
+                        self._last_heartbeat_at = now
+                        self._heartbeat_mode = WorkerHeartbeatMode.ACTIVE
+                        self._heartbeat_detail = "starting"
+                        self._run_stop_event = ev
                         # 每轮独立队列，旧读线程不会消费新 worker 的事件。
                         self._renderable_queue = State.manager.Queue()
                         self._queue_lock = threading.Lock()
+                    memory_monitor.reset_instance(self.config_name)
                     self._preview_queue = State.manager.Queue(maxsize=2)
                     self._program_queue = State.manager.Queue(maxsize=2)
+                    self._memory_restart_event = (
+                        State.manager.Event()
+                        if self.started_func == "alas" and hasattr(State.manager, "Event")
+                        else None
+                    )
                     from module.runtime.preview import hub
                     from module.persistence.database import current_directory
                     hub.publish(self.config_name, {"instance": self.config_name, "image": None, "capturedAt": None})
@@ -241,6 +319,7 @@ class ProcessManager:
                         account_key,
                         self._program_queue,
                         str(current_directory()),
+                        self._memory_restart_event,
                     )
                     process = Process(
                         target=ProcessManager.run_process,
@@ -275,12 +354,56 @@ class ProcessManager:
         )
         self.thd_log_queue_handler.start()
 
+    def cancel_supervisor(self, *, manual_stop: bool = False) -> None:
+        """立即取消待执行的父进程监督恢复任务，避免与手动停止/更新/清理竞态。"""
+        with self._runtime_lock:
+            if manual_stop:
+                self._manual_stop_requested = True
+                self._supervisor_failure_count = 0
+            self._supervisor_cancel.set()
+            self._supervisor_generation += 1
+        memory_monitor.reset_instance(self.config_name)
+
+    @classmethod
+    def cancel_all_supervisors(cls) -> None:
+        """取消全部实例的父进程监督恢复定时器（WebUI 清理/重启前调用）。"""
+        with cls._managers_lock:
+            managers = list(cls._processes.values())
+        for manager in managers:
+            manager.cancel_supervisor()
+
+    def request_memory_planned_restart(self, detail: str = "") -> bool:
+        """向运行中的 worker 发送计划内存重启信号（不计业务报错）。"""
+        event = self._memory_restart_event
+        if event is None:
+            return False
+        try:
+            event.set()
+        except (OSError, EOFError, BrokenPipeError):
+            return False
+        if detail:
+            self._append_renderable(
+                Text(f"[{self.config_name}] [内存预警] {detail}，已通知调度器按计划重启模拟器\n")
+            )
+        return True
+
+    def has_pending_memory_restart(self) -> bool:
+        """查询计划内存重启信号是否仍未被 worker 消费。"""
+        event = self._memory_restart_event
+        if event is None:
+            return False
+        try:
+            return bool(event.is_set())
+        except (OSError, EOFError, BrokenPipeError):
+            return False
+
     def stop(self) -> bool:
         """停止 worker 进程树，并返回是否确认全部结束。
 
         Returns:
             bool: 进程树全部退出并成功注销登记返回 True，否则返回 False。
         """
+        self.cancel_supervisor(manual_stop=True)
         with self._get_lifecycle_lock(self.config_name):
             stopped, _ = self._stop_worker_locked()
         if stopped:
@@ -311,6 +434,7 @@ class ProcessManager:
             if normalize_stop_action(action) == "stay_there":
                 return self.stop()
 
+        self.cancel_supervisor(manual_stop=True)
         with self._get_lifecycle_lock(self.config_name):
             stopped, should_run_action = self._stop_worker_locked()
             if stopped and should_run_action:
@@ -328,6 +452,7 @@ class ProcessManager:
         Returns:
             tuple[bool, bool]: (进程是否已完全停止, 是否允许触发收尾动作)。
         """
+        self.cancel_supervisor(manual_stop=True)
         process = self._process
         local_process_alive = self._is_process_alive(process)
 
@@ -611,8 +736,16 @@ class ProcessManager:
             message: 事件或日志消息对象。
             run_id: 运行轮次 ID。
         """
+        now = time.monotonic()
         with self._runtime_lock:
             if run_id != self.run_id:
+                return
+            if isinstance(message, HeartbeatEvent):
+                if message.run_id != self.run_id or self.exit_result is not None:
+                    return
+                self._last_heartbeat_at = now
+                self._heartbeat_mode = message.mode
+                self._heartbeat_detail = message.detail
                 return
             if isinstance(message, (TaskEvent, ExitEvent)):
                 if message.run_id != self.run_id:
@@ -621,11 +754,302 @@ class ProcessManager:
                     return
                 if isinstance(message, TaskEvent):
                     self.current_task = message.command
+                    self._last_heartbeat_at = now
+                    if message.command is not None:
+                        self._heartbeat_mode = WorkerHeartbeatMode.ACTIVE
                 else:
                     self.exit_result = message.result
                     self.current_task = None
                 return
+            # 普通日志输出也说明 worker 仍在存活，但不得覆盖合法的 IDLE_WAIT 阶段。
+            self._last_heartbeat_at = now
         self._append_renderable(message)
+
+    def _get_cached_supervisor_config(self) -> dict | None:
+        """短缓存读取实例配置，避免队列循环高频磁盘 I/O。"""
+        now = time.monotonic()
+        with self._runtime_lock:
+            cached = self._supervisor_config_cache
+            if cached is not None and (now - cached[0]) < self.SUPERVISOR_CONFIG_CACHE_TTL:
+                return cached[1]
+        cfg = read_instance_supervisor_config(self.config_name)
+        with self._runtime_lock:
+            self._supervisor_config_cache = (now, cfg)
+        return cfg
+
+    def _is_heartbeat_timed_out(self, run_id: str) -> bool:
+        """检查当前活跃态 worker 是否超过心跳假死阈值。
+
+        空闲等待态（IDLE_WAIT，如 wait_until / 别处登录冷却 / 维护等待）绝不误杀。
+        """
+        with self._runtime_lock:
+            if (
+                not self._supervisor_enabled
+                or run_id != self.run_id
+                or self.started_func != "alas"
+                or self.exit_result is not None
+                or self._manual_stop_requested
+                or self._heartbeat_mode != WorkerHeartbeatMode.ACTIVE
+                or self._last_heartbeat_at <= 0.0
+            ):
+                return False
+            ev = self._run_stop_event
+            last_hb = self._last_heartbeat_at
+        if os.environ.get("DEMO") == "1":
+            return False
+        if State._restart_requested or State._clearup or (ev is not None and ev.is_set()):
+            return False
+        cfg = self._get_cached_supervisor_config()
+        if not cfg or not cfg.get("handle_error", False):
+            return False
+        timeout = cfg.get("heartbeat_timeout", 0.0)
+        if timeout <= 0:
+            return False
+        return (time.monotonic() - last_hb) >= timeout
+
+    def _should_auto_recover(self, run_id: str, process) -> bool:
+        """判断已退出的 worker 是否满足父进程自动恢复条件。"""
+        with self._runtime_lock:
+            if (
+                not self._supervisor_enabled
+                or run_id != self.run_id
+                or self.started_func != "alas"
+                or self._manual_stop_requested
+            ):
+                return False
+            exit_result = self.exit_result
+            ev = self._run_stop_event
+        if os.environ.get("DEMO") == "1":
+            return False
+        if State._restart_requested or State._clearup or (ev is not None and ev.is_set()):
+            return False
+        if exit_result in (
+            WorkerResult.FINISHED,
+            WorkerResult.MANUAL_STOP,
+            WorkerResult.UPDATE,
+            WorkerResult.STOPPED_BY_POLICY,
+        ):
+            return False
+        try:
+            exitcode = getattr(process, "exitcode", None)
+        except (OSError, ValueError, AssertionError):
+            exitcode = None
+        if exit_result == WorkerResult.ERROR or exit_result is None or (
+            isinstance(exitcode, int) and exitcode != 0
+        ):
+            cfg = read_instance_supervisor_config(self.config_name)
+            return bool(cfg and cfg.get("handle_error", False))
+        return False
+
+    def trigger_supervisor_recovery(
+        self,
+        *,
+        run_id: str | None = None,
+        reason: str = "worker_crash",
+        force_kill_worker: bool = False,
+        force_stop_emulator: bool = False,
+    ) -> bool:
+        """在后台守护线程中启动一次防重入的父进程监督恢复闭环。"""
+        with self._runtime_lock:
+            if not self._supervisor_enabled or self._manual_stop_requested:
+                return False
+            target_run_id = self.run_id if run_id is None else run_id
+            if target_run_id is None or target_run_id != self.run_id:
+                return False
+            if self.started_func != "alas":
+                return False
+            if self._supervisor_thread is not None and self._supervisor_thread.is_alive():
+                return False
+            generation = self._supervisor_generation
+            cancel_event = self._supervisor_cancel
+            started_at = self._run_started_at
+            ev = self._run_stop_event
+            failed_at = time.monotonic()
+
+            thread = threading.Thread(
+                target=self._supervisor_recover_worker,
+                kwargs={
+                    "failed_run_id": target_run_id,
+                    "generation": generation,
+                    "cancel_event": cancel_event,
+                    "started_at": started_at,
+                    "failed_at": failed_at,
+                    "ev": ev,
+                    "reason": reason,
+                    "force_kill_worker": force_kill_worker,
+                    "force_stop_emulator": force_stop_emulator,
+                },
+                daemon=True,
+                name=f"supervisor-recover-{self.config_name}",
+            )
+            self._supervisor_thread = thread
+        thread.start()
+        return True
+
+    def _run_emulator_force_stop_isolated(self) -> None:
+        """在独立短命子进程中强停模拟器，避免父进程加载设备依赖。"""
+        process = Process(
+            target=run_emulator_force_stop,
+            args=(self.config_name,),
+        )
+        try:
+            process.start()
+        except Exception:
+            logger.exception(f"[监督器] [{self.config_name}] 启动独立强停模拟器子进程失败")
+            return
+        process.join(timeout=self.SUPERVISOR_EMULATOR_STOP_TIMEOUT)
+        if self._is_process_alive(process):
+            logger.warning(
+                f"[监督器] [{self.config_name}] 强停模拟器子进程超过 "
+                f"{self.SUPERVISOR_EMULATOR_STOP_TIMEOUT} 秒，正在终止"
+            )
+            stop_process_tree(process, name=f"supervisor-emu-stop {self.config_name}", timeout=1, kill_timeout=1)
+
+    def _force_kill_worker_for_recovery_locked(self, failed_run_id: str) -> bool:
+        """在生命周期锁内清理僵死或已退出的旧 worker 进程树与登记，不写 MANUAL_STOP。"""
+        if self.run_id != failed_run_id:
+            return False
+        process = self._process
+        local_alive = self._is_process_alive(process)
+        if local_alive:
+            pid, record, pid_verified = self._registered_worker(process.pid)
+        else:
+            pid, record, pid_verified = self._registered_worker()
+        if local_alive and not self._is_process_alive(self._process):
+            local_alive = False
+        stopped = pid is None and not local_alive
+        if not pid_verified:
+            logger.error(
+                f"[监督器] [{self.config_name}] worker 身份无法确认，放弃强杀并中止本次恢复"
+            )
+            return False
+        if pid is not None:
+            stopped = stop_process_tree(
+                process if local_alive else None,
+                record=record,
+                name=f"worker {self.config_name}",
+                timeout=3 if local_alive else 0,
+            )
+        if stopped:
+            self._process = None
+            stopped = self._unregister_process()
+            if stopped:
+                with self._runtime_lock:
+                    self.exit_result = WorkerResult.ERROR
+                    self.current_task = None
+        return stopped
+
+    def _supervisor_recover_worker(
+        self,
+        *,
+        failed_run_id: str,
+        generation: int,
+        cancel_event: threading.Event,
+        started_at: float | None,
+        failed_at: float,
+        ev: threading.Event | None,
+        reason: str,
+        force_kill_worker: bool,
+        force_stop_emulator: bool,
+    ) -> None:
+        """父进程监督恢复线程主体：清理旧进程树 → 退避等待 → 重新拉起干净 worker。"""
+        try:
+            if (
+                cancel_event.is_set()
+                or State._restart_requested
+                or State._clearup
+                or (ev is not None and ev.is_set())
+            ):
+                return
+
+            with self._get_lifecycle_lock(self.config_name):
+                with self._runtime_lock:
+                    if (
+                        cancel_event.is_set()
+                        or self._manual_stop_requested
+                        or self._supervisor_generation != generation
+                        or self.run_id != failed_run_id
+                    ):
+                        return
+                cleaned = self._force_kill_worker_for_recovery_locked(failed_run_id)
+                if not cleaned:
+                    logger.error(
+                        f"[监督器] [{self.config_name}] 旧 worker 进程树未能彻底结束，放弃自动重拉"
+                    )
+                    return
+
+            cfg = read_instance_supervisor_config(self.config_name)
+            if not cfg or not cfg.get("handle_error", False):
+                logger.info(
+                    f"[监督器] [{self.config_name}] Error.HandleError 已关闭或配置不可读，取消自动恢复"
+                )
+                return
+
+            with self._runtime_lock:
+                if (
+                    started_at is not None
+                    and (failed_at - started_at) >= self.SUPERVISOR_STABLE_RUNTIME
+                ):
+                    self._supervisor_failure_count = 0
+                self._supervisor_failure_count += 1
+                attempt = self._supervisor_failure_count
+
+            delay = compute_backoff(attempt, self.SUPERVISOR_BACKOFF_SCHEDULE)
+            logger.warning(
+                f"[监督器] [{self.config_name}] 触发父进程自动恢复（原因={reason}，"
+                f"第 {attempt} 次尝试，退避 {delay:.0f} 秒）"
+            )
+            self._append_renderable(
+                Text(
+                    f"[{self.config_name}] [监督器] 检测到异常（{reason}），"
+                    f"将在 {delay:.0f} 秒后自动重启第 {attempt} 次\n"
+                )
+            )
+            notify_supervisor_recovery(
+                self.config_name, cfg, reason=reason, delay=delay, attempt=attempt
+            )
+
+            if force_stop_emulator and not cancel_event.is_set():
+                self._run_emulator_force_stop_isolated()
+
+            if delay > 0 and cancel_event.wait(timeout=delay):
+                logger.info(f"[监督器] [{self.config_name}] 恢复退避期间收到取消信号，放弃重启")
+                return
+
+            if (
+                cancel_event.is_set()
+                or State._restart_requested
+                or State._clearup
+                or (ev is not None and ev.is_set())
+            ):
+                return
+
+            cfg = read_instance_supervisor_config(self.config_name)
+            if not cfg or not cfg.get("handle_error", False):
+                logger.info(
+                    f"[监督器] [{self.config_name}] 退避后检测到 Error.HandleError 已关闭，放弃重启"
+                )
+                return
+
+            from module.api.protocol import ApiError
+
+            try:
+                self.start(
+                    "alas",
+                    ev=ev,
+                    _from_supervisor=True,
+                    _expected_generation=generation,
+                )
+            except ApiError as error:
+                logger.error(
+                    f"[监督器] [{self.config_name}] 自动拉起被阻止（{error.code}），停止本次恢复"
+                )
+            except Exception:
+                logger.error(f"[监督器] [{self.config_name}] 自动拉起 worker 失败")
+        finally:
+            with self._runtime_lock:
+                if self._supervisor_thread is threading.current_thread():
+                    self._supervisor_thread = None
 
     def _append_renderable(self, renderable) -> None:
         """保存一条日志并在锁外通知订阅者，避免 UI 轮询造成批量刷新。
@@ -670,6 +1094,7 @@ class ProcessManager:
         # 锁与队列一起绑定本轮，旧线程的阻塞读取不影响新轮状态。
         if queue_lock is None:
             queue_lock = self._queue_lock
+        last_hb_check = time.monotonic()
         while True:
             try:
                 with queue_lock:
@@ -679,7 +1104,29 @@ class ProcessManager:
                 # 检查本轮句柄，不取生命周期锁，避免 stop 持锁 join 时互相等待。
                 if not self._is_process_alive(process):
                     self._drain_worker_queue(output, run_id, queue_lock)
+                    if self._should_auto_recover(run_id, process):
+                        self.trigger_supervisor_recovery(
+                            run_id=run_id,
+                            reason="worker_crash",
+                            force_kill_worker=False,
+                            force_stop_emulator=False,
+                        )
                     break
+                now = time.monotonic()
+                if (now - last_hb_check) >= self.HEARTBEAT_CHECK_INTERVAL:
+                    last_hb_check = now
+                    if self._is_heartbeat_timed_out(run_id):
+                        logger.critical(
+                            f"[监督器] [{self.config_name}] worker 活跃态心跳长期停滞，疑似死锁或假死，"
+                            f"将强杀进程树并触发自动恢复"
+                        )
+                        self.trigger_supervisor_recovery(
+                            run_id=run_id,
+                            reason="heartbeat_timeout",
+                            force_kill_worker=True,
+                            force_stop_emulator=True,
+                        )
+                        break
             except (EOFError, OSError):
                 break
         logger.info("日志队列处理循环结束")
@@ -725,6 +1172,8 @@ class ProcessManager:
             with self._runtime_lock:
                 if self.exit_result == WorkerResult.MANUAL_STOP:
                     return 2
+                if self.exit_result == WorkerResult.STOPPED_BY_POLICY:
+                    return 3
                 try:
                     exitcode = getattr(process, "exitcode", None)
                 except (OSError, ValueError, AssertionError):
@@ -777,19 +1226,22 @@ class ProcessManager:
             config_name: 配置实例名称。
         """
         with cls._managers_lock:
-            cls._processes.pop(config_name, None)
+            manager = cls._processes.pop(config_name, None)
+        if manager is not None:
+            manager.cancel_supervisor(manual_stop=True)
 
     @staticmethod
     def run_process(
         config_name: str,
         func: str | IslandWalkRequest,
-        q: queue.Queue[ConsoleRenderable | TaskEvent | ExitEvent],
+        q: queue.Queue[ConsoleRenderable | TaskEvent | HeartbeatEvent | ExitEvent],
         e: threading.Event | None = None,
         preview_queue=None,
         run_id: str = None,
         account_key=None,
         program_queue=None,
         business_directory=None,
+        memory_restart_event=None,
     ) -> None:
         """工作子进程的主入口点函数。
 
@@ -804,6 +1256,7 @@ class ProcessManager:
             run_id: 运行轮次 ID。
             account_key: 解密注入的账号密钥。
             business_directory: 父进程实际使用的普通总库目录。
+            memory_restart_event: 可选的父进程内存水位计划重启通知事件。
         """
         result = WorkerResult.ERROR
         try:
@@ -829,10 +1282,20 @@ class ProcessManager:
                     type(exc).__name__,
                     exc,
                 )
-            result = ProcessManager._run_process(config_name, func, q, e, preview_queue, run_id)
+            result = ProcessManager._run_process(
+                config_name,
+                func,
+                q,
+                e,
+                preview_queue,
+                run_id,
+                memory_restart_event,
+            )
         except SystemExit as exc:
             if exc.code in (None, 0):
                 result = WorkerResult.UPDATE if e is not None and e.is_set() else WorkerResult.FINISHED
+            elif is_policy_stop():
+                result = WorkerResult.STOPPED_BY_POLICY
             raise
         except Exception as exc:
             logger.exception(exc)
@@ -840,7 +1303,15 @@ class ProcessManager:
             q.put(ExitEvent(run_id, result))
 
     @staticmethod
-    def _run_process(config_name: str, func: str | IslandWalkRequest, q, e, preview_queue, run_id) -> WorkerResult:
+    def _run_process(
+        config_name: str,
+        func: str | IslandWalkRequest,
+        q,
+        e,
+        preview_queue,
+        run_id,
+        memory_restart_event=None,
+    ) -> WorkerResult:
         """子进程执行具体业务的核心流程。
 
         Args:
@@ -909,6 +1380,7 @@ class ProcessManager:
 
                 if e is not None:
                     AzurLaneAutoScript.stop_event = e
+                AzurLaneAutoScript.memory_restart_event = memory_restart_event
                 task_result = AzurLaneAutoScript(config_name=config_name).loop()
             elif isinstance(func, IslandWalkRequest):
                 from module.island.walk_playback import run_island_walk
@@ -941,7 +1413,7 @@ class ProcessManager:
                 )
                 return WorkerResult.ERROR
             if task_result is False or (single_task and task_result == "recoverable"):
-                return WorkerResult.ERROR
+                return WorkerResult.STOPPED_BY_POLICY if is_policy_stop() else WorkerResult.ERROR
             if e is not None and e.is_set():
                 logger.info(f"[{config_name}] exited. Reason: Update\n")
                 return WorkerResult.UPDATE
