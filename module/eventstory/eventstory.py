@@ -1,17 +1,15 @@
 from module.eventstory.eventstory_base import EventStoryBase
+from module.ui.ui import UI
 
 
-class EventStory(EventStoryBase):
+class EventStory(UI):
     def run(self):
-        if (self.config.SERVER != 'tw'
-                and self.config.cross_get('Coalition.Campaign.Event') == 'coalition_20261124'):
+        if (self.config.cross_get('Coalition.Campaign.Event') == 'coalition_20261124'
+                and not self.config.cross_get('Event.Campaign.Event') == 'event_20261203_cn'):
             from module.eventstory.eventstory_20261124 import EventStory20261124
-
-            EventStory20261124(config=self.config, device=self.device).run()
+            event = EventStory20261124(config=self.config, device=self.device)
+            event.run()
             return
 
-        super().run()
-
-
-if __name__ == '__main__':
-    EventStory('alas').run()
+        event = EventStoryBase(config=self.config, device=self.device)
+        event.run()

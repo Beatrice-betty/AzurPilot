@@ -249,7 +249,7 @@ class PrivateQuarters(PQInteract, PQShop):
             out: page_main，可能有 info_bar
         """
         self.ui_ensure(page_dormmenu)
-        self.ui_goto(page_private_quarters, get_ship=False)
+        self.ui_goto(page_private_quarters)
         self.handle_info_bar()
         self.pq_run(
             buy_roses=self.config.PrivateQuarters_BuyRoses,

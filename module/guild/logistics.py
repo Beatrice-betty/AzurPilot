@@ -518,7 +518,7 @@ class GuildLogistics(GuildBase):
         # 遍历 EXCHANGE_GRIDS 检测右下角是否存在材料不足的红字
         for item, button in zip(items, EXCHANGE_GRIDS.buttons):
             area = area_offset((35, 64, 83, 83), button.area[:2])
-            item.enough = not self.image_color_count(area, color=(255, 93, 90), threshold=30, count=20)
+            item.enough = not self.image_color_count(area, color=(255, 93, 90), threshold=50, count=20)
 
         text = [str(item.name) if item.enough else f'{item.name} (not enough)' for item in items]
         logger.info(f'[大舰队-后勤] 兑换物品: {", ".join(text)}')

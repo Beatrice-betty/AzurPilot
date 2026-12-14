@@ -187,11 +187,6 @@ class OSCampaignRun(OSMapOperation):
 
     def opsi_month_boss(self):
         """执行大世界月度 Boss 挑战任务。"""
-        if self.config.SERVER in ['tw']:
-            logger.info(f'[大世界-运行] OpsiMonthBoss不支持服务器 {self.config.SERVER}，请联系服务器维护者')
-            self.config.task_delay(server_update=True)
-            self.config.task_stop()
-            return
         if delay_task_for_smart_explore(self.config):
             return
         try:

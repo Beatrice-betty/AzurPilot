@@ -94,23 +94,33 @@ class ApiLifecycleTests(unittest.TestCase):
                                           'method': 'system.ping', 'params': {}})
                         self.assertEqual({'pong': True}, socket.receive_json()['result'])
                         if invalid_database:
-                            for method in ('config.get', 'overview.get', 'scheduler.start'):
-                                socket.send_json({'v': 1, 'type': 'request', 'id': method, 'method': method,
-                                                  'params': {'instance': 'testpilot'}})
-                                response = socket.receive_json()
-                                if method == 'scheduler.start':
-                                    self.assertEqual(response['error']['code'], 'STORAGE_UNAVAILABLE')
-                                else:
-                                    self.assertTrue(response['ok'])
-                                    if method == 'overview.get':
+                            fake_manager = Mock()
+                            fake_manager.alive = False
+                            fake_manager.state = 2
+
+                            def fake_start(*_args, **_kwargs):
+                                fake_manager.alive = True
+                                fake_manager.state = 1
+
+                            fake_manager.start.side_effect = fake_start
+                            with patch.object(lifecycle.ProcessManager, 'get_manager', return_value=fake_manager):
+                                for method in ('config.get', 'overview.get', 'scheduler.start'):
+                                    socket.send_json({'v': 1, 'type': 'request', 'id': method, 'method': method,
+                                                      'params': {'instance': 'testpilot'}})
+                                    response = socket.receive_json()
+                                    self.assertTrue(response['ok'], f'{method} should succeed: {response}')
+                                    if method in ('overview.get', 'scheduler.start'):
                                         self.assertIn('storageNotice', response['result'])
+                                fake_manager.start.assert_called_once()
                             self.assertEqual(database.read_bytes(), b'invalid SQLite database')
                         if missing_database:
                             socket.send_json({'v': 1, 'type': 'request', 'id': 'overview', 'method': 'overview.get',
                                               'params': {'instance': 'testpilot'}})
                             self.assertIn('手动启动', socket.receive_json()['result']['storageNotice'])
-                if invalid_database or missing_database:
+                if missing_database:
                     restart.assert_not_called()
+                elif invalid_database:
+                    restart.assert_called_once()
             self.assertIsNone(State.manager)
             self.assertTrue(State._clearup)
             self.assertFalse(tasks._thread and tasks._thread.is_alive())

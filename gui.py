@@ -1273,7 +1273,7 @@ def main() -> int:
         from deploy.independent_runtime import mark_hot_reload
 
         mark_hot_reload()
-    # 候选版本仍须以业务存储成功初始化为试运行通过条件。
+    # 候选版本试运行不自动重建缺失总库；无论何种模式下数据库异常都只记录告警，不阻断 WebUI 与主调度启动。
     recover_missing = independent.enabled() and not independent.trial_pending()
     # Windows 父进程保留启动日志；文件不可写时继续输出到控制台。
     try:
@@ -1289,13 +1289,10 @@ def main() -> int:
             title='普通业务数据初始化失败',
             reason=str(exc),
             exc=exc,
-            impact=('WebUI 继续启动，普通业务数据及其依赖功能可能暂不可用。' if recover_missing
-                    else 'WebUI 尚未启动，旧数据与迁移备份保留。'),
+            impact='WebUI 与主调度继续启动，统计与数据库相关功能可能暂不可用。',
             action='查看 GUI 日志中的异常原因，修复后重试；不要删除旧数据库或迁移标记。',
-            level=40 if recover_missing else 50,
+            level=40,
         )
-        if not recover_missing:
-            return EXIT_STARTUP_FAILURE
     else:
         logger.info('[GUI] 存储已就绪，继续初始化 WebUI')
 

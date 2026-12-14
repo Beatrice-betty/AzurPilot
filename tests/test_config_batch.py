@@ -23,7 +23,7 @@ class ConfigBatchTests(unittest.TestCase):
             }
             for name in (
                 'Main', 'Research', 'OpsiScheduling', 'OpsiMeowfficerFarming',
-                'OpsiPreventActionPointOverflow', 'IslandPearlSell', 'PrivateQuarters',
+                'OpsiPreventActionPointOverflow', 'PrivateQuarters',
             )
         }
         directory = tempfile.TemporaryDirectory()
@@ -191,7 +191,6 @@ class ConfigBatchTests(unittest.TestCase):
     def test_update_preserves_long_legitimate_schedules(self):
         for task, delay in (
             ('OpsiPreventActionPointOverflow', timedelta(hours=36)),
-            ('IslandPearlSell', timedelta(days=7)),
             ('PrivateQuarters', timedelta(days=27)),
         ):
             with self.subTest(task=task):

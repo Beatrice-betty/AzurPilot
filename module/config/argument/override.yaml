@@ -699,6 +699,15 @@ OpsiScheduling:
     FailureInterval: 30
     ServerUpdate: 00:00
 
+# =================== Island ===================
+
+IslandCollect:
+  Scheduler:
+    ServerUpdate: 03:00, 18:00
+IslandTransport:
+  Scheduler:
+    ServerUpdate: 03:00, 18:00
+
 # ==================== Tool ====================
 
 EventStory:

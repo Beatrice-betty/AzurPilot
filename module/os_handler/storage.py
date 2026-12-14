@@ -72,8 +72,10 @@ class StorageHandler(GlobeOperation, ZoneManager):
                 time.sleep(wait_seconds)
                 continue
 
-            if self.appear_then_click(STORAGE_ENTER, offset=(200, 5), interval=3):
-                continue
+            if self.is_in_map():
+                self.wait_os_map_buttons()
+                if self.appear_then_click(STORAGE_ENTER, offset=(200, 5), interval=3):
+                    continue
             # A game bug that AUTO_SEARCH_REWARD from the last cleared zone popups
             if self.appear_then_click(AUTO_SEARCH_REWARD, offset=(50, 50), interval=3):
                 continue
@@ -122,6 +124,8 @@ class StorageHandler(GlobeOperation, ZoneManager):
 
             # 误点击物品弹出信息说明
             if self.appear(GET_MISSION, offset=True, interval=2):
+                if self._guard_get_mission_against_logged_in_elsewhere():
+                    continue
                 logger.info(f'[大世界-仓库] 使用物品信息 -> {GET_MISSION}')
                 self.device.click(GET_MISSION)
                 self.interval_reset(STORAGE_CHECK)

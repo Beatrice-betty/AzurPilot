@@ -6,6 +6,7 @@
 
 from collections import deque
 from json import JSONDecodeError
+import time
 
 from module.base import http
 
@@ -15,6 +16,7 @@ from module.config.server import VALID_SERVER_LIST as server_list
 from module.config.server import ServerInfo, get_server_info
 from module.exception import ScriptError
 from module.logger import logger
+from module.runtime.worker_events import WorkerHeartbeatMode, heartbeat
 from module.server_status import ServerStatusQueryError, query_server
 
 SERVER_API_BASE = API_BASE_URL
@@ -228,10 +230,28 @@ class ServerChecker:
             raise ScriptError(f'游戏网关返回了未知状态：{status}')
 
     def wait_until_available(self) -> None:
-        """阻塞等待，直到服务器恢复可用状态。"""
-        while not self.is_available():
-            self._timer.wait()
-            self.check_now()
+        """阻塞等待，直到服务器恢复可用状态。
+
+        等待期间按短切片持续向父进程上报 IDLE_WAIT 心跳，防止长期维护或断网被误判为假死。
+        """
+        waited = False
+        try:
+            while not self.is_available():
+                waited = True
+                heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'server_checker')
+                if self._timer.limit > 0:
+                    while not self._timer.reached():
+                        heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'server_checker')
+                        remaining = self._timer.limit - self._timer.current_time()
+                        if remaining <= 0:
+                            break
+                        time.sleep(min(5.0, remaining))
+                else:
+                    self._timer.wait()
+                self.check_now()
+        finally:
+            if waited:
+                heartbeat(WorkerHeartbeatMode.ACTIVE, 'server_checker_done')
 
     def check_now(self) -> None:
         """忽略计时器，立即获取服务器状态。

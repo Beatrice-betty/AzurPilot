@@ -218,9 +218,11 @@ class MissionHandler(GlobeOperation, ZoneManager):
             if self.appear_then_click(AUTO_SEARCH_REWARD, offset=(50, 50), interval=3):
                 confirm_timer.reset()
                 continue
-            if self.appear_then_click(MISSION_ENTER, offset=(200, 5), interval=5):
-                confirm_timer.reset()
-                continue
+            if self.is_in_map():
+                self.wait_os_map_buttons()
+                if self.appear_then_click(MISSION_ENTER, offset=(200, 5), interval=5):
+                    confirm_timer.reset()
+                    continue
             if skip_siren_mission and self.appear(MISSION_SIREN_RESEARCH, offset=checkout_offset):
                 if self.appear(MISSION_FINISH, offset=checkout_offset):
                     # 两个任务行之间大约 110 像素

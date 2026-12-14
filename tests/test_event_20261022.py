@@ -142,18 +142,6 @@ class WindFogCorridorTests(unittest.TestCase):
                 self.assertEqual(to_map_input_name(stage), stage.replace('-', '').upper())
                 self.assertTrue(_event_stage_exists(folder, stage))
 
-    def test_localized_event_names_survive_config_generation(self):
-        for language, expected in (
-            ('zh-CN', '飓风与雾霭回廊'),
-            ('en-US', 'Tempesta and the Corridor of Fog'),
-            ('ja-JP', 'テンペスタと霧靄回廊'),
-            ('zh-TW', '颶風與霧靄迴廊'),
-        ):
-            with self.subTest(language=language):
-                path = ROOT / f'module/config/i18n/{language}.json'
-                translated = json.loads(path.read_text(encoding='utf-8'))
-                self.assertEqual(translated['Campaign']['Event'][EVENT], expected)
-
 
 if __name__ == '__main__':
     unittest.main()

@@ -297,8 +297,18 @@ class ConfigApiTests(unittest.TestCase):
                 for field in fields.values():
                     if field.get('type') == 'multiselect':
                         self.assertIsInstance(field['value'], list)
-        with self.assertRaises(ApiError):
-            self.configs.validate('IslandBusiness.IslandBusiness.Batch1Shops', [999])
+        synthetic_multi = {
+            '_TestGroup': {
+                'Multi': {'type': 'multiselect', 'value': [1], 'option': [1, 2, 3]},
+            },
+        }
+        with patch.dict(self.configs.args, {'_TestTask': synthetic_multi}):
+            self.assertEqual(
+                ['_TestTask', '_TestGroup', 'Multi'],
+                self.configs.validate('_TestTask._TestGroup.Multi', [1, 2]),
+            )
+            with self.assertRaises(ApiError):
+                self.configs.validate('_TestTask._TestGroup.Multi', [999])
         for task, groups in self.configs.args.items():
             for group, fields in groups.items():
                 for arg, field in fields.items():

@@ -403,18 +403,25 @@ class ChannelFloatHandler(ModuleBase):
         logger.hr('渠道悬浮球检查', level=2)
         # 等待进入主界面：游戏重启后可能停在服务器选择页，需要点击确认，
         # 未到主界面时自动点击 LOGIN_CHECK 进入（上限 60 秒，避免阻塞任务）
+        from contextlib import nullcontext
+        suppress_fn = getattr(self.device, 'suppress_login_screen_elsewhere_check', None)
+        suppress_ctx = suppress_fn() if callable(suppress_fn) else nullcontext()
         wait_timer = Timer(60).start()
-        while 1:
-            self.device.screenshot()
-            if self.appear(page_main_white.check_button, offset=(30, 30)):
-                break
-            if self.appear(LOGIN_CHECK, offset=(30, 30), interval=2):
-                logger.info('[渠道悬浮球] 点击进入主界面（LOGIN_CHECK）')
-                self.device.click(LOGIN_CHECK)
-                continue
-            if wait_timer.reached():
-                logger.info('[渠道悬浮球] 等待主界面超时，跳过本会话')
-                return True
+        with suppress_ctx:
+            while 1:
+                self.device.screenshot()
+                if self.appear(page_main_white.check_button, offset=(30, 30)):
+                    mark = getattr(self.device, 'mark_logged_in', None)
+                    if callable(mark):
+                        mark()
+                    break
+                if self.appear(LOGIN_CHECK, offset=(30, 30), interval=2):
+                    logger.info('[渠道悬浮球] 点击进入主界面（LOGIN_CHECK）')
+                    self.device.click(LOGIN_CHECK)
+                    continue
+                if wait_timer.reached():
+                    logger.info('[渠道悬浮球] 等待主界面超时，跳过本会话')
+                    return True
         logger.attr('检测区域', CHANNEL_FLOAT_AREA)
         max_attempts = int(read_run_param(
             self.config, 'UiWait_ChannelFloatMaxAttempts',

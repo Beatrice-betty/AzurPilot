@@ -31,36 +31,32 @@ class TestIndependentPackage(unittest.TestCase):
         }
         independent.write_json(self.root / independent.RECEIPT, self.current)
 
-    def test_matching_official_source_does_not_reinstall_or_downgrade(self):
-        for revision in (self.current['revision'], '2' * 40):
-            with (
-                self.subTest(revision=revision),
-                patch.object(independent, '_remote_revisions', return_value=(revision, None)) as remote,
-                patch.object(independent, '_includes_installed', return_value=False),
-            ):
-                self.assertIsNone(independent.check(self.root))
-            self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+    def test_matching_official_source_skips_same_revision_and_follows_rewritten_github_head(self):
+        with patch.object(independent, '_remote_revisions', return_value=(self.current['revision'], None)) as remote:
+            self.assertIsNone(independent.check(self.root))
+        self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+
+        rewritten = '2' * 40
+        with patch.object(independent, '_remote_revisions', return_value=(rewritten, None)) as remote:
+            offer = independent.check(self.root)
+        self.assertIsNotNone(offer)
+        self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+        self.assertEqual(offer.source, CNB_REPOSITORY)
+        self.assertEqual(offer.release['revision'], rewritten)
 
     def test_switching_from_other_branch_to_default_branch_allows_update(self):
         self.current['branch'] = 'feat/unified-event'
         independent.write_json(self.root / independent.RECEIPT, self.current)
         revision = '2' * 40
-        with (
-            patch.object(independent, '_remote_revisions', return_value=(revision, None)),
-            patch.object(independent, '_includes_installed', return_value=False) as includes_installed,
-        ):
+        with patch.object(independent, '_remote_revisions', return_value=(revision, None)):
             offer = independent.check(self.root)
         self.assertIsNotNone(offer)
         self.assertEqual(offer.branch, independent.DEFAULT_BRANCH)
         self.assertEqual(offer.release['revision'], revision)
-        includes_installed.assert_not_called()
 
     def test_cnb_download_failure_falls_back_to_the_same_commit(self):
         revision = '2' * 40
-        with (
-            patch.object(independent, '_remote_revisions', return_value=(revision, None)) as remote,
-            patch.object(independent, '_includes_installed', return_value=True),
-        ):
+        with patch.object(independent, '_remote_revisions', return_value=(revision, None)) as remote:
             offer = independent.check(self.root)
         self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
         self.assertEqual(offer.source, CNB_REPOSITORY)
@@ -84,7 +80,6 @@ class TestIndependentPackage(unittest.TestCase):
                 patch.object(independent, '_remote_revisions', side_effect=[
                     (revision, None), (stale, None), TimeoutError, (gitlink_revision, None),
                 ]) as remote,
-                patch.object(independent, '_includes_installed', return_value=True),
             ):
                 offer = independent.check(self.root)
                 self.assertEqual([call.args[1] for call in remote.call_args_list],
@@ -98,11 +93,8 @@ class TestIndependentPackage(unittest.TestCase):
 
     def test_missing_dependency_release_skips_cnb_even_when_the_branch_matches(self):
         base, candidate = '2' * 40, '3' * 40
-        with (
-            patch.object(independent, '_remote_revisions',
-                         side_effect=[(base, candidate), (base, None), (base, candidate)]),
-            patch.object(independent, '_includes_installed', return_value=True),
-        ):
+        with patch.object(independent, '_remote_revisions',
+                          side_effect=[(base, candidate), (base, None), (base, candidate)]):
             offer = independent.check(self.root)
         self.assertEqual(offer.source, GITCODE_REPOSITORY)
         with patch.object(independent, 'git') as git:
@@ -325,9 +317,6 @@ class TestIndependentPackage(unittest.TestCase):
             self.assertLess(added, downloaded // 10)
             self.assertEqual(build.call_count, 1)
             self.assertEqual((self.root / index).read_bytes(), webui_root + b'first webui')
-            run_git(self.root, upstream, 'config', 'uploadpack.allowFilter', 'true')
-            self.assertFalse(independent._includes_installed(self.root, upstream.as_uri(), second, first))
-            self.assertTrue(independent._includes_installed(self.root, upstream.as_uri(), first, second))
 
             (upstream / 'frontend/src/index.ts').write_bytes(b'second webui')
             (upstream / 'assets/obsolete.txt').write_bytes(b'remove me later')
@@ -510,11 +499,64 @@ class TestIndependentPackage(unittest.TestCase):
         )
         raw.assert_not_called()
 
+    def test_released_frontend_falls_back_to_domestic_mirror_when_github_unreachable(self):
+        release_commit = 'a' * 40
+        revision = '2' * 40
+        temp = self.root / 'temp'
+        staged = self.root / 'staged'
+        temp.mkdir()
+        staged.mkdir()
+        with (
+            patch.object(
+                independent, '_remote_revisions',
+                side_effect=[TimeoutError, (release_commit, None)],
+            ) as remote,
+            patch.object(independent, '_matching_frontend', return_value=True) as matching,
+            patch.object(independent, 'unpack', return_value={'frontend/dist/index.html': 'h'}),
+        ):
+            files = independent._released_frontend(self.root, CNB_REPOSITORY, revision, temp, staged)
+        self.assertEqual(files, {'frontend/dist/index.html': 'h'})
+        self.assertEqual([call.args[1] for call in remote.call_args_list], [GITHUB_REPOSITORY, CNB_REPOSITORY])
+        self.assertEqual(remote.call_args_list[0].kwargs.get('timeout'), independent.GITHUB_CHECK_TIMEOUT)
+        matching.assert_called_once_with(
+            self.root, CNB_REPOSITORY, revision, temp / 'frontend.zip', release_commit=release_commit,
+        )
+
+    def test_github_unreachable_falls_back_through_domestic_mirrors(self):
+        revision = '2' * 40
+        with patch.object(
+            independent, '_remote_revisions',
+            side_effect=[TimeoutError, TimeoutError, (revision, None)],
+        ) as remote:
+            offer = independent.check(self.root)
+        self.assertIsNotNone(offer)
+        self.assertEqual([call.args[1] for call in remote.call_args_list],
+                         [GITHUB_REPOSITORY, CNB_REPOSITORY, GITCODE_REPOSITORY])
+        self.assertEqual(remote.call_args_list[0].kwargs.get('timeout'), independent.GITHUB_CHECK_TIMEOUT)
+        self.assertEqual(offer.repository, CNB_REPOSITORY)
+        self.assertEqual(offer.source, GITCODE_REPOSITORY)
+        self.assertEqual(offer.release, {'revision': revision})
+
+    def test_github_missing_branch_does_not_fall_back_to_mirrors(self):
+        with patch.object(
+            independent, '_remote_revisions',
+            side_effect=independent.UpdateBranchNotFound('没有找到配置的更新分支'),
+        ) as remote:
+            with self.assertRaises(independent.UpdateBranchNotFound):
+                independent.check(self.root)
+        remote.assert_called_once_with(
+            self.root, GITHUB_REPOSITORY, 'dev',
+            dependency_releases=True, timeout=independent.GITHUB_CHECK_TIMEOUT,
+        )
+
     def test_unavailable_release_keeps_installed_receipt(self):
         with patch.object(independent, '_remote_revisions', side_effect=TimeoutError) as remote:
             with self.assertRaisesRegex(independent.UpdateSourceUnavailable, '当前版本'):
                 independent.check(self.root)
-        remote.assert_called_once_with(self.root, GITHUB_REPOSITORY, 'dev', dependency_releases=True)
+        self.assertEqual(
+            [call.args[1] for call in remote.call_args_list],
+            [GITHUB_REPOSITORY, CNB_REPOSITORY, GITCODE_REPOSITORY, GITLINK_REPOSITORY],
+        )
         self.assertEqual(self.current, independent.read_json(self.root / independent.RECEIPT))
 
     def ready(self):
@@ -667,6 +709,39 @@ class TestIndependentPackage(unittest.TestCase):
         self.assertEqual('old', (self.root / 'gui.py').read_text(encoding='utf-8'))
         self.assertEqual(self.current, independent.read_json(self.root / independent.RECEIPT))
         self.assertFalse(independent.trial_pending(self.root))
+
+    def test_update_falls_back_to_immutable_backup_when_wal_sidecar_is_unreadable(self):
+        ready = self.ready()
+        database = self.root / 'config/azurpilot.db'
+        with closing(sqlite3.connect(database)) as connection:
+            connection.execute('PRAGMA journal_mode=WAL')
+            connection.execute('CREATE TABLE history (value TEXT)')
+            connection.execute('INSERT INTO history VALUES (?)', ('kept',))
+            connection.commit()
+        (self.root / 'config/azurpilot.db-wal').write_bytes(b'')
+        real_connect = sqlite3.connect
+
+        def fail_normal_ro(target, *args, **kwargs):
+            if target == database.as_uri() + '?mode=ro':
+                raise sqlite3.OperationalError('unable to open database file')
+            return real_connect(target, *args, **kwargs)
+
+        with patch.object(independent.sqlite3, 'connect', side_effect=fail_normal_ro):
+            independent.apply(ready, self.root)
+        self.assertEqual('new', (self.root / 'gui.py').read_text(encoding='utf-8'))
+        with closing(sqlite3.connect(ready / 'previous/config/azurpilot.db')) as backup:
+            self.assertEqual([('kept',)], backup.execute('SELECT value FROM history').fetchall())
+
+    def test_update_continues_and_preserves_corrupted_database(self):
+        ready = self.ready()
+        database = self.root / 'config/azurpilot.db'
+        database.write_bytes(b'corrupted sqlite content')
+        (self.root / 'config/.azurpilot-install.json.lock').write_bytes(b'1')
+        independent.apply(ready, self.root)
+        self.assertEqual('new', (self.root / 'gui.py').read_text(encoding='utf-8'))
+        self.assertEqual(b'corrupted sqlite content', database.read_bytes())
+        self.assertFalse((ready / 'previous/config/azurpilot.db').exists())
+        self.assertFalse((ready / 'previous/config/.azurpilot-install.json.lock').exists())
 
     def test_update_manifest_cannot_remove_business_database(self):
         ready = self.ready()

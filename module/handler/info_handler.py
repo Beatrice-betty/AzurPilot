@@ -23,7 +23,8 @@ from module.base.button import Button
 from module.base.timer import Timer
 from module.base.utils import *
 from module.combat.assets import BATTLE_PREPARATION
-from module.exception import CampaignEnd, GameNotRunningError, GameTooManyClickError, ScriptEnd
+from module.exception import (CampaignEnd, GameLoggedInElsewhereError, GameNotRunningError,
+                              GameTooManyClickError, ScriptEnd)
 from module.handler.assets import *
 from module.logger import logger
 from module.os_handler.assets import CLICK_SAFE_AREA as OS_CLICK_SAFE_AREA
@@ -190,6 +191,24 @@ class InfoHandler(ModuleBase):
             return True
         return False
 
+    def _guard_get_mission_against_logged_in_elsewhere(self):
+        """点击 GET_MISSION 前复核当前帧是否为别处登录弹窗，或是否应延后等待弹窗稳定。
+
+        Returns:
+            bool: 返回 True 表示当前帧应跳过本次 GET_MISSION 点击（交由下一帧继续判定）。
+
+        Raises:
+            GameLoggedInElsewhereError: 确认当前弹窗为别处登录提示时抛出。
+        """
+        checker = getattr(self.device, 'handle_logged_in_elsewhere', None)
+        if callable(checker):
+            checker(force=True)
+        should_defer = getattr(self.device, 'should_defer_get_mission_click', None)
+        if callable(should_defer) and should_defer():
+            self.interval_clear(GET_MISSION)
+            return True
+        return False
+
     def handle_popup_single(self, name='', offset=None, interval=2):
         """处理单按钮弹窗（如领取任务等）。
 
@@ -204,6 +223,8 @@ class InfoHandler(ModuleBase):
         if offset is None:
             offset = self._popup_offset
         if self.appear(GET_MISSION, offset=offset, interval=interval):
+            if self._guard_get_mission_against_logged_in_elsewhere():
+                return False
             prev_name = GET_MISSION.name
             GET_MISSION.name = POPUP_CONFIRM.name + '_' + name
             self.device.click(GET_MISSION)
@@ -251,6 +272,8 @@ class InfoHandler(ModuleBase):
             return False
         appear = self.appear(GET_MISSION, offset=True, interval=2)
         if appear:
+            if self._guard_get_mission_against_logged_in_elsewhere():
+                return False
             logger.info('[处理器-委托] 收到紧急委托')
             if drop:
                 self.handle_info_bar()
@@ -267,9 +290,14 @@ class InfoHandler(ModuleBase):
                 logger.error('[处理器-热更新] 检测到游戏服务器热更新，游戏进程已退出')
                 raise GameNotRunningError
             # 使用模板匹配（不含颜色匹配），因为维护公告弹窗颜色不同
-            if self.appear(LOGIN_CHECK, offset=(30, 30)):
+            if self.appear(LOGIN_CHECK, offset=(30, 30)) or self.appear(LOGIN_SETTINGS_GEAR, offset=(20, 20)):
                 logger.warning('[处理器-热更新] 账号已登出，'
                                '可能是因为服务器维护或另一个登录将账号踢下线')
+                if (getattr(self.config, 'EmulatorManagement_LoggedInElsewhereEnable', False)
+                        and not getattr(self.device, 'is_login_screen_elsewhere_suppressed', lambda: False)()
+                        and not getattr(self.device, 'has_non_elsewhere_disconnect', lambda: False)()):
+                    self._hot_fix_check_wait.clear()
+                    raise GameLoggedInElsewhereError('账号已登出返回登录界面')
             self._hot_fix_check_wait.clear()
 
         return appear

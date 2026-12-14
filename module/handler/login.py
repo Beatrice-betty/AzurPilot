@@ -16,6 +16,7 @@
 # 基于原版 login.py 增加了智能的游戏重启逻辑
 # 用于处理登录流程中的各种弹窗、公告以及在应用崩溃时执行重启恢复操作。
 # 最后更新: 2025-08-25 20:41
+from contextlib import nullcontext
 import threading
 import time
 
@@ -53,6 +54,7 @@ from module.map.assets import *
 from module.ui.assets import *
 from module.ui.page import page_campaign_menu
 from module.ui.ui import UI
+from module.ui_white.assets import RERUN_SELECT_CHECK
 
 
 # 应用重启恢复策略的默认值与单次操作硬超时常量集中在
@@ -115,6 +117,9 @@ class LoginHandler(UI):
             recovery_check = self.__dict__.get('campaign_recovery_check')
             if recovery_check is not None and recovery_check() is not None:
                 logger.info('[登录] 检测到异常重启保留的地图，交回原任务恢复自律')
+                mark = getattr(self.device, 'mark_logged_in', None)
+                if callable(mark):
+                    mark()
                 break
 
             # 渠道服启动悬浮球处理：先像素检测再拖拽，无球时不产生任何输入
@@ -135,6 +140,9 @@ class LoginHandler(UI):
             if self.is_in_main():
                 if confirm_timer.reached():
                     logger.info('[登录] 登录到主界面确认')
+                    mark = getattr(self.device, 'mark_logged_in', None)
+                    if callable(mark):
+                        mark()
                     break
             else:
                 confirm_timer.reset()
@@ -157,7 +165,8 @@ class LoginHandler(UI):
                 continue
             if self.appear_then_click(LOGIN_ANNOUNCE_2, offset=(30, 30), interval=5):
                 continue
-            if self.appear(EVENT_LIST_CHECK, offset=(30, 30), interval=5):
+            if self.appear(EVENT_LIST_CHECK, offset=(30, 30), interval=5) \
+                    or self.appear(RERUN_SELECT_CHECK, offset=(30, 30), interval=5):
                 self.device.click(BACK_ARROW)
                 continue
             # MuMu 模拟器广告会盖住下面的更新/维护弹窗，先关掉
@@ -184,7 +193,7 @@ class LoginHandler(UI):
             if self.handle_urgent_commission():
                 continue
             # 主界面弹窗
-            if self.ui_page_main_popups(get_ship=login_success):
+            if self.ui_page_main_popups():
                 # 关闭弹窗只表示已操作；下一帧仍需确认确实回到了主界面。
                 continue
             # 始终尝试返回主界面
@@ -414,7 +423,9 @@ class LoginHandler(UI):
         try:
             # 登录等待阶段放宽卡死检测，避免后台模拟器慢启动时
             # 静态画面超过默认 30 秒就被误判为 GameStuckError 而陷入重启循环。
-            with self.device.stuck_timeout_override(
+            suppress_fn = getattr(self.device, 'suppress_login_screen_elsewhere_check', None)
+            suppress_ctx = suppress_fn() if callable(suppress_fn) else nullcontext()
+            with suppress_ctx, self.device.stuck_timeout_override(
                     image_stuck=login_wait_timeout,
                     long_wait=max(login_wait_timeout, self.device.stuck_timer_long.limit)):
                 self._handle_app_login()
@@ -424,11 +435,17 @@ class LoginHandler(UI):
     def app_stop(self):
         """停止游戏应用。"""
         logger.hr('应用停止')
+        reset = getattr(self.device, 'reset_logged_in_state', None)
+        if callable(reset):
+            reset()
         self.device.app_stop()
 
     def app_start(self):
         """启动游戏应用并处理登录。"""
         logger.hr('应用启动')
+        reset = getattr(self.device, 'reset_logged_in_state', None)
+        if callable(reset):
+            reset()
         self.device.app_start()
         self.handle_app_login()
         # self.ensure_no_unfinished_campaign()

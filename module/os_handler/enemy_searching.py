@@ -21,8 +21,14 @@ class EnemySearchingHandler(EnemySearchingHandler_):
             bool: 处于大世界地图中返回 True。
         """
         if IN_MAP.match_luma(self.device.image, offset=(200, 5)):
+            mark = getattr(self.device, 'mark_logged_in', None)
+            if callable(mark):
+                mark()
             return True
         if self.match_template_color(MAP_GOTO_GLOBE_FOG, offset=(200, 5), threshold=40):
+            mark = getattr(self.device, 'mark_logged_in', None)
+            if callable(mark):
+                mark()
             return True
 
         return False

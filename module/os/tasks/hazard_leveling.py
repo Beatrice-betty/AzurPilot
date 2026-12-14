@@ -15,7 +15,7 @@ from datetime import timedelta
 from module.base.timer import Timer
 from module.config.time_source import now as current_time
 from module.equipment.assets import EQUIPMENT_OPEN
-from module.exception import MapDetectionError, ScriptError
+from module.exception import GameLoggedInElsewhereError, MapDetectionError, ScriptError
 from module.logger import logger
 from module.os.assets import FLEET_FLAGSHIP
 from module.os.map import OSMap
@@ -250,6 +250,8 @@ class OpsiHazard1Leveling(CoinTaskMixin, OSMap):
                     logger.info(f"[大世界-侵蚀1练级] 海里数检测完成: {sea_miles}")
                 else:
                     logger.warning("[大世界-侵蚀1练级] 海里数检测失败，但不影响后续流程")
+            except GameLoggedInElsewhereError:
+                raise
             except Exception as e:
                 logger.error(f"[大世界-侵蚀1练级] 海里数检测异常: {e}，但不影响后续流程")
 
@@ -391,6 +393,8 @@ class OpsiHazard1Leveling(CoinTaskMixin, OSMap):
                         auto_change = OpsiFleetAutoChange(config=self.config, device=self.device)
                         auto_change.run()
                         logger.info("[大世界-侵蚀1练级] 自动配队执行完成")
+                    except GameLoggedInElsewhereError:
+                        raise
                     except Exception as e:
                         logger.error(f"[大世界-侵蚀1练级] 自动配队执行失败: {e}")
                 
@@ -792,6 +796,8 @@ class OpsiHazard1Leveling(CoinTaskMixin, OSMap):
                     auto_change = OpsiFleetAutoChange(config=self.config, device=self.device)
                     auto_change.run()
                     logger.info("[大世界-侵蚀1练级] 自动配队执行完成")
+                except GameLoggedInElsewhereError:
+                    raise
                 except Exception as e:
                     logger.error(f"[大世界-侵蚀1练级] 自动配队执行失败: {e}")
             
@@ -834,6 +840,8 @@ class OpsiHazard1Leveling(CoinTaskMixin, OSMap):
             cl1_db.async_add_coins_snapshot(
                 instance_name, yellow_coins, source='hazard1', carry_purple=True,
             )
+        except GameLoggedInElsewhereError:
+            raise
         except Exception as e:
             logger.error(f"[大世界-侵蚀1练级] 体力/货币记录异常: {e}")
 
@@ -890,6 +898,8 @@ class OpsiHazard1Leveling(CoinTaskMixin, OSMap):
 
             return sea_miles
             
+        except GameLoggedInElsewhereError:
+            raise
         except Exception as e:
             logger.error(f"[大世界-侵蚀1练级] 海里数检测失败: {e}")
             try:

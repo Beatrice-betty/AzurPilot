@@ -37,6 +37,7 @@ if __name__ != '__main__':
 GITHUB_RAW = 'https://raw.githubusercontent.com/Beatrice-betty/AzurPilot/'
 RELEASE_BRANCH = 'independent-windows'
 DEFAULT_BRANCH = 'dev'
+GITHUB_CHECK_TIMEOUT = 6
 MAX_MANIFEST_SIZE = 64 * 1024
 MAX_FRONTEND_SIZE = 40 * 1024 * 1024
 APP_DIRS = ('assets', 'bin', 'campaign', 'deploy', 'module', 'submodule', 'licenses')
@@ -247,7 +248,7 @@ def update_source(root):
     return repository.rstrip('/'), branch
 
 
-def _remote_revisions(root, repository, branch, *, dependency_releases):
+def _remote_revisions(root, repository, branch, *, dependency_releases, timeout=15):
     ref = f'refs/heads/{branch}'
     patterns = [ref]
     if dependency_releases:
@@ -256,7 +257,7 @@ def _remote_revisions(root, repository, branch, *, dependency_releases):
     args = ('ls-remote', '--exit-code', '--refs', repository, *patterns)
     for options in ((), ('-c', 'http.version=HTTP/1.1')):
         try:
-            listing = git(root, checkout, *options, *args, stdout=subprocess.PIPE, timeout=15).stdout
+            listing = git(root, checkout, *options, *args, stdout=subprocess.PIPE, timeout=timeout).stdout
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
             if getattr(error, 'returncode', None) == 2:
                 raise UpdateBranchNotFound('没有找到配置的更新分支') from error
@@ -289,13 +290,27 @@ def check(root=None, *, hot_reload=False):
 
         dependency_releases = supports_hot_reload()
     expected = None
+    github_error = None
     if len(mirrors) > 1:
         try:
-            expected = _remote_revisions(root, GITHUB_REPOSITORY, branch, dependency_releases=dependency_releases)
+            expected = _remote_revisions(
+                root, GITHUB_REPOSITORY, branch,
+                dependency_releases=dependency_releases,
+                timeout=GITHUB_CHECK_TIMEOUT,
+            )
+        except UpdateBranchNotFound:
+            raise
         except (OSError, subprocess.SubprocessError) as error:
-            raise UpdateSourceUnavailable(repository, branch) from error
-    transport_error = None
+            github_error = error
+            logging.getLogger(__name__).warning(
+                '无法连接 GitHub 校验上游版本，降级使用国内镜像源 [%s]',
+                type(error).__name__,
+            )
+    transport_error = github_error
+    missing_branch = None
     for mirror in mirrors:
+        if mirror == GITHUB_REPOSITORY and github_error is not None:
+            continue
         try:
             if mirror == GITHUB_REPOSITORY and expected is not None:
                 base, candidate = expected
@@ -309,14 +324,10 @@ def check(root=None, *, hot_reload=False):
             revision = candidate or base
             if revision == current['revision']:
                 return None
-            installed_branch = current.get('branch') or DEFAULT_BRANCH
-            if expected is not None and branch == DEFAULT_BRANCH and installed_branch == branch and current['revision']:
-                if not _includes_installed(root, mirror, current['revision'], revision):
-                    logging.getLogger(__name__).info('更新源尚未包含当前提交，继续使用本地版本')
-                    return None
-        except UpdateBranchNotFound:
-            if expected is None:
+        except UpdateBranchNotFound as error:
+            if len(mirrors) == 1:
                 raise
+            missing_branch = error
         except (OSError, subprocess.SubprocessError) as error:
             transport_error = error
             logging.getLogger(__name__).warning('独立版读取上游版本失败 [%s] %s',
@@ -326,6 +337,8 @@ def check(root=None, *, hot_reload=False):
             if candidate is not None:
                 release[DEPENDENCY_BASE_KEY] = base
             return GitOffer(release, repository, branch, mirror)
+    if missing_branch is not None and transport_error is None:
+        raise missing_branch
     raise UpdateSourceUnavailable(repository, branch) from transport_error
 
 
@@ -388,24 +401,6 @@ def _has_commit(root, checkout, revision, timeout=5):
 def _fetch_history(root, checkout, repository, revision, timeout):
     git(root, checkout, '-c', 'protocol.version=2', 'fetch', '--no-tags', '--filter=tree:0',
         '--no-write-fetch-head', repository, f'{revision}:refs/azurpilot/history/{revision}', timeout=timeout)
-
-
-def _includes_installed(root, repository, installed, revision):
-    if not re.fullmatch('[0-9a-f]{40}', installed):
-        raise ValueError('当前版本的提交记录无效')
-    with _history_checkout(root) as cache:
-        # 先用提交历史判定镜像是否已经同步，避免下载旧镜像的游戏资源。
-        if not _has_commit(root, cache, revision):
-            _fetch_history(root, cache, repository, revision, timeout=15)
-        if not _has_commit(root, cache, installed):
-            return False
-        try:
-            git(root, cache, '--no-lazy-fetch', 'merge-base', '--is-ancestor', installed, revision, timeout=5)
-        except subprocess.CalledProcessError as exc:
-            if exc.returncode == 1:
-                return False
-            raise
-        return True
 
 
 def history_refs(root, revisions):
@@ -781,15 +776,29 @@ def _released_frontend(root, repo, revision, temp, staged, *, previous=None):
         frontend = temp / 'frontend.zip'
         mirrors = repository_candidates(repo)
         release_commit = None
+        github_failed = False
         if len(mirrors) > 1:
             try:
-                release_commit, _ = _remote_revisions(root, GITHUB_REPOSITORY, RELEASE_BRANCH, dependency_releases=False)
-            except (OSError, UpdateBranchNotFound, subprocess.SubprocessError):
-                pass
+                release_commit, _ = _remote_revisions(
+                    root, GITHUB_REPOSITORY, RELEASE_BRANCH,
+                    dependency_releases=False,
+                    timeout=GITHUB_CHECK_TIMEOUT,
+                )
+            except UpdateBranchNotFound:
+                return None
+            except (OSError, subprocess.SubprocessError):
+                github_failed = True
         for mirror in mirrors:
+            if mirror == GITHUB_REPOSITORY and github_failed:
+                continue
             try:
-                matched = _matching_frontend(root, mirror, revision, frontend, release_commit=release_commit)
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+                target_release = release_commit
+                if target_release is None and mirror != GITHUB_REPOSITORY:
+                    target_release, _ = _remote_revisions(
+                        root, mirror, RELEASE_BRANCH, dependency_releases=False,
+                    )
+                matched = _matching_frontend(root, mirror, revision, frontend, release_commit=target_release)
+            except (OSError, UpdateBranchNotFound, ValueError, KeyError, subprocess.SubprocessError):
                 continue
             if matched:
                 return unpack(frontend, staged, frontend=True, previous=previous)
@@ -1100,7 +1109,10 @@ def backup_config(config, destination):
     had_database = database.is_file()
 
     def ignore_database(directory, names):
-        return database_files.intersection(names) if Path(directory) == config else ()
+        skipped = {name for name in names if name.endswith('.lock')}
+        if Path(directory) == config:
+            skipped.update(database_files.intersection(names))
+        return skipped
 
     shutil.copytree(config, destination, ignore=ignore_database)
     if not had_database and not database.is_file():
@@ -1111,12 +1123,38 @@ def backup_config(config, destination):
 
     snapshot = destination / database.name
     # 使用 SQLite 的一致快照，以便包含已经提交到 WAL 的数据。
-    with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as source:
-        with closing(sqlite3.connect(snapshot)) as backup:
-            source.backup(backup)
-            if backup.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
-                raise RuntimeError('业务数据库快照未通过完整性检查，本次更新已取消')
-    return snapshot
+    try:
+        with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as source:
+            with closing(sqlite3.connect(snapshot)) as backup:
+                source.backup(backup)
+                if backup.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+                    raise RuntimeError('业务数据库快照未通过完整性检查，本次更新已取消')
+        return snapshot
+    except (sqlite3.Error, OSError, RuntimeError) as error:
+        snapshot.unlink(missing_ok=True)
+        if not database.is_file():
+            raise
+        # 若仅 WAL/SHM 辅助文件受阻且 WAL 为空，尝试以 immutable 只读方式备份主库文件。
+        wal = config / 'azurpilot.db-wal'
+        try:
+            wal_empty = not wal.exists() or wal.stat().st_size == 0
+        except OSError:
+            wal_empty = False
+        if wal_empty:
+            try:
+                with closing(sqlite3.connect(database.as_uri() + '?mode=ro&immutable=1', uri=True)) as source:
+                    with closing(sqlite3.connect(snapshot)) as backup:
+                        source.backup(backup)
+                        if backup.execute('PRAGMA quick_check').fetchall() == [('ok',)]:
+                            return snapshot
+            except (sqlite3.Error, OSError):
+                pass
+            snapshot.unlink(missing_ok=True)
+        logging.getLogger('alas').warning(
+            '业务数据库暂不可读，已跳过更新前数据库快照并保留原文件继续更新：%s',
+            error,
+        )
+        return None
 
 
 def _preserve_database_snapshot(root, snapshot):

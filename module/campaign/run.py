@@ -73,19 +73,11 @@ class CampaignRun(CampaignEvent, ShopStatus):
         Raises:
             RequestHumanTakeover: 地图文件不存在时抛出。
         """
-        if name == getattr(self, 'name', None) and folder == getattr(self, 'folder', None):
+        if self.module is not None and (folder, name) == (getattr(self, 'folder', None), getattr(self, 'name', None)):
             return False
 
-        self.name = name
-        self.folder = folder
-
-        if folder.startswith('campaign_'):
-            self.stage = '-'.join(name.split('_')[1:3])
-        if folder.startswith('event') or folder.startswith('war_archives'):
-            self.stage = name
-
         try:
-            self.module = importlib.import_module('.' + name, f'campaign.{folder}')
+            module = importlib.import_module('.' + name, f'campaign.{folder}')
         except ModuleNotFoundError:
             logger.warning(f'Map file not found: campaign.{folder}.{name}')
             logger.warning('[战役] 未找到地图文件。通常是用户出击未适配的地图，或者运行目录有误。')
@@ -99,9 +91,12 @@ class CampaignRun(CampaignEvent, ShopStatus):
             logger.critical(f'[战役] 可能的原因2: 你使用的AzurPilot版本太旧，请检查更新，或者使用dev_tools/map_extractor.py自行制作地图文件')
             raise RequestHumanTakeover
 
-        config = copy.deepcopy(self.config).merge(self.module.Config())
-        device = self.device
-        self.campaign = self.module.Campaign(config=config, device=device)
+        config = copy.deepcopy(self.config).merge(module.Config())
+        self.campaign = module.Campaign(config=config, device=self.device)
+        self.module = module
+        self.name = name
+        self.folder = folder
+        self.stage = '-'.join(name.split('_')[1:3]) if folder.startswith('campaign_') else name
 
         return True
 
@@ -381,11 +376,22 @@ class CampaignRun(CampaignEvent, ShopStatus):
             self.config.task_call('Commission')
             self.config.task_stop('Commission notice found')
 
+    def _get_run_folder(self, name, folder):
+        folder = self._select_stage_folder(to_map_file_name(name), folder)
+        capsule = self.get_capsule_event(folder)
+        return capsule.event_folder if capsule else folder
+
     def run(self, name, folder='campaign_main', mode='normal', total=0, resume=False):
         """完成战役调用后，在同一任务归因范围内核对末轮资源。"""
+        resume = self.__dict__.pop('_resume_campaign_run', False) or resume
+        if not resume:
+            folder = self._get_run_folder(name, folder)
+        return self.run_stage(name, folder=folder, mode=mode, total=total, resume=resume)
+
+    def run_stage(self, name, folder='campaign_main', mode='normal', total=0, resume=False):
+        """在已知活动目录中运行指定关卡，并保持资源统计与异常续接封装。"""
         from module.campaign.recovery import CAMPAIGN_RESTART_ERRORS, capture_campaign_recovery
         from module.statistics.resource_tracking import observe_campaign_end
-        resume = self.__dict__.pop('_resume_campaign_run', False) or resume
         expected = self.__dict__.pop('_resume_campaign_kwargs', None)
         if expected is not None and expected != dict(name=name, folder=folder, mode=mode, total=total):
             self.config.task_stop('任务入口已切换关卡，停止使用原续接断点')

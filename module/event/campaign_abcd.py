@@ -10,12 +10,11 @@
 配置路径: EventDaily.StageFilter (关卡过滤器)
 """
 
-import os
-
 from module.config.config import TaskEnd
 from module.config.utils import get_server_last_update
 from module.event.base import STAGE_FILTER, EventBase, EventStage
 from module.exception import ScriptEnd, RequestHumanTakeover
+from module.handler.fast_forward import map_files
 from module.logger import logger
 
 
@@ -36,13 +35,14 @@ class CampaignABCD(EventBase):
         流程：扫描活动目录 → 过滤关卡 → 从上次进度继续 → 依次执行 → 延迟到次日。
         """
         resume_stage = self.name if self.__dict__.get('_resume_campaign_run', False) else None
+        event = self.get_capsule_event(self.config.Campaign_Event) or self
+        folder = event.event_folder
         # 扫描活动目录下的所有地图文件
-        stages = [EventStage(file) for file in os.listdir(f'./campaign/{self.config.Campaign_Event}')]
-        stages = self.convert_stages(stages)
+        stages = event.convert_stages([EventStage(stage) for stage in map_files(folder)])
         logger.attr('关卡', [str(stage) for stage in stages])
         logger.attr('关卡过滤器', self.config.EventDaily_StageFilter)
         STAGE_FILTER.load(self.config.EventDaily_StageFilter)
-        self.convert_stages(STAGE_FILTER)
+        event.convert_stages(STAGE_FILTER)
         stages = [str(stage) for stage in STAGE_FILTER.apply(stages)]
         logger.attr('过滤排序', ' > '.join(stages))
 
@@ -59,7 +59,7 @@ class CampaignABCD(EventBase):
             self.config.EventDaily_LastStage = 0
         else:
             last = str(self.config.EventDaily_LastStage).lower()
-            last = self.convert_stages(last)
+            last = event.convert_stages(last)
             if last in stages:
                 # 跳到上次关卡之后的下一个关卡
                 stages = stages[stages.index(last) + 1:]
@@ -77,7 +77,7 @@ class CampaignABCD(EventBase):
         for stage in stages:
             stage = str(stage)
             try:
-                super().run(name=stage, folder=self.config.Campaign_Event, total=1)
+                event.run_stage(stage, folder=folder, total=1)
             except TaskEnd:
                 # 捕获任务切换，正常中断
                 pass
@@ -94,7 +94,7 @@ class CampaignABCD(EventBase):
                     raise
 
             # 关卡执行成功，记录进度并延迟到下一个关卡
-            if self.run_count > 0:
+            if event.run_count > 0:
                 with self.config.multi_set():
                     self.config.EventDaily_LastStage = stage
                     self.config.task_delay(minute=0)

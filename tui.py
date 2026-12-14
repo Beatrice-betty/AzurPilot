@@ -40,8 +40,15 @@ def main() -> None:
     except Exception:
         pass
 
-    from module.persistence.database import initialize
-    initialize()
+    try:
+        from module.persistence.database import initialize
+        initialize()
+    except Exception as error:
+        try:
+            from module.logger import logger
+            logger.warning(f'[存储] 普通业务数据库初始化失败，TUI 继续启动：{type(error).__name__}: {error}')
+        except Exception:
+            pass
 
     # 延迟导入以加快帮助输出响应
     from module.tui.app import AzurPilotTUI

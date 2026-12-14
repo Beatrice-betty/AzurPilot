@@ -56,7 +56,7 @@
       "parent": "项目概览 / Project Overview",
       "page_notes": [
         {
-          "content": "可参考 .agent/MODULE-MAP.md，但必须用当前目录重新校验。不要逐个重复所有活动目录；对数量庞大的 event_*、war_archives_*、island_* 使用分类表。明确哪些目录是核心源码、生成物、资源、测试、开发工具或兼容残留。"
+          "content": "可参考 .agent/MODULE-MAP.md，但必须用当前目录重新校验。不要逐个重复所有活动目录；对数量庞大的 event_*、war_archives_* 使用分类表。明确哪些目录是核心源码、生成物、资源、测试、开发工具或兼容残留。"
         }
       ]
     },
@@ -162,11 +162,11 @@
     },
     {
       "title": "岛屿系统 / Island System",
-      "purpose": "解释 island 核心框架及其 business、farm、fishery、manufacture、rancher、restaurant、daily order/interact、cargo preparation 等子模块的共同结构、任务编排和资源交互。",
+      "purpose": "解释上游 LME 架构的岛屿系统（module/island 与 module/island_handler），涵盖纯 UI 导航、生产/订单/货运/商店/餐厅/采集/免费领取/赛季任务与 MILP 生产规划器。",
       "parent": "自动化核心 / Automation Core",
       "page_notes": [
         {
-          "content": "覆盖 module/island/ 与所有 module/island_* 目录，但按“核心导航/生产/采集/经营/日常交互”分组，而不是逐文件罗列。选择 2–3 个典型子模块说明扩展模式，并指出共享 UI/OCR/配置依赖。"
+          "content": "覆盖 module/island/ 与 module/island_handler/，按“UI 与公共数据/7 个调度任务/底层处理器与 MILP 规划器”分组，指出共享 UI/OCR/配置依赖及 SciPy 原生 milp 垫片。"
         }
       ]
     },

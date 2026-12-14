@@ -2291,6 +2291,32 @@
         "type": "object"
       }
     },
+    "islandWalk.play": {
+      "mutates": true,
+      "params": {
+        "additionalProperties": false,
+        "properties": {
+          "instance": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Instance",
+            "type": "string"
+          },
+          "route": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instance",
+          "route"
+        ],
+        "title": "IslandWalkPlayParams",
+        "type": "object"
+      }
+    },
     "logs.get": {
       "mutates": false,
       "params": {

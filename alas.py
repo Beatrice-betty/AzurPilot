@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import sys
@@ -39,6 +40,24 @@ from module.config.utils import (
 from module.exception import *
 from module.logger import logger
 from module.notify import handle_notify, notify_webui
+from module.runtime.worker_events import (
+    WorkerHeartbeatMode,
+    heartbeat,
+    mark_policy_stop,
+)
+
+
+def _transient_device_init_exceptions():
+    """返回设备初始化阶段可由调度器重试恢复的瞬态连接/超时异常元组。"""
+    exceptions = [EmulatorNotRunningError, ConnectionError, TimeoutError, OSError]
+    try:
+        # 先加载设备包以注册 Python 3.14 下的 pkg_resources 兼容层，再导入 adbutils 异常类型。
+        import module.device  # noqa: F401
+        from adbutils.errors import AdbError, AdbTimeout
+        exceptions.extend((AdbError, AdbTimeout))
+    except Exception:
+        pass
+    return tuple(exceptions)
 
 
 # 缓存 i18n 任务名查找
@@ -86,6 +105,9 @@ class AzurLaneAutoScript:
     负责任务调度、异常捕获与恢复、运行监护及设备管理。
     """
     stop_event: threading.Event = None
+    memory_restart_event: threading.Event = None
+    CONFIG_RELOAD_RETRY_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.0)
+    WAIT_DEVICE_IO_TIMEOUT = 60
 
     def __init__(self, config_name=DEFAULT_CONFIG_NAME):
         """初始化调度器实例。
@@ -139,6 +161,9 @@ class AzurLaneAutoScript:
         self._daily_summary_thread = None
         self._daily_summary_settings_mtime = None
         self._daily_summary_settings = None
+        self._config_loaded_once = False
+        self._emulator_op_busy_since = None
+        self._emulator_op_busy_count = 0
 
     def _get_daily_summary_service(self):
         """惰性获取实例级日报服务，避免普通运行引入额外 I/O。
@@ -468,7 +493,11 @@ class AzurLaneAutoScript:
                     f'[AzurPilot] 已超过重启阈值 {limit}，'
                     f'等待 {wait_seconds} 秒后继续重试（永不放弃）'
                 )
-                time.sleep(wait_seconds)
+                heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'emulator_restart_backoff')
+                try:
+                    time.sleep(wait_seconds)
+                finally:
+                    heartbeat(WorkerHeartbeatMode.ACTIVE, 'emulator_restart_backoff_done')
 
         logger.hr('[AzurPilot] 正在重启模拟器', level=1)
         try:
@@ -524,6 +553,7 @@ class AzurLaneAutoScript:
             # "模拟器窗口一直卡在加载、永远起不来"的成因。放弃本轮即可，
             # 后台那次操作结束后，下一轮调度自然会接手。
             logger.warning(f'[AzurPilot] 上一轮模拟器重启仍在进行，放弃本轮重启：{e}')
+            self._handle_emulator_op_busy('模拟器重启', e)
             return False
         except Exception as e:
             logger.exception_context(
@@ -582,8 +612,109 @@ class AzurLaneAutoScript:
             )
 
         if exception[0] is not None:
+            if not isinstance(exception[0], EmulatorOpBusy):
+                self._clear_emulator_op_busy()
+            raise exception[0]
+        self._clear_emulator_op_busy()
+        return result[0]
+
+    def _clear_emulator_op_busy(self):
+        """模拟器启停锁成功获取后清零连续忙碌记录。"""
+        self._emulator_op_busy_since = None
+        self._emulator_op_busy_count = 0
+
+    def _handle_emulator_op_busy(self, operation_name, exc, *, from_watchdog=False):
+        """追踪连续 EmulatorOpBusy 时长，超过硬超时后触发受控退出交父进程重拉。
+
+        当后台启停线程因底层系统调用死锁而永久占住 PlatformWindows._emulator_op_lock
+        时，同进程内无法安全解开互斥锁。持续忙碌超过 RESTART_EMULATOR_OP_TIMEOUT 后，
+        以可恢复崩溃（不打策略停机标记）退出当前 worker，由父进程彻底清理进程树并拉起
+        干净的新 worker。
+        """
+        now = time.monotonic()
+        since = self.__dict__.get('_emulator_op_busy_since')
+        count = self.__dict__.get('_emulator_op_busy_count', 0) + 1
+        if since is None:
+            since = now
+            self._emulator_op_busy_since = since
+        self._emulator_op_busy_count = count
+        elapsed = now - since
+        if count < 2 or elapsed < RESTART_EMULATOR_OP_TIMEOUT:
+            return
+
+        config = self.__dict__.get('config')
+        handle_error = bool(getattr(config, 'Error_HandleError', True)) if config is not None else True
+        if not handle_error:
+            logger.critical(
+                f'[AzurPilot] {operation_name} 连续命中模拟器启停锁忙碌 {count} 次'
+                f'（持续 {int(elapsed)} 秒 >= {RESTART_EMULATOR_OP_TIMEOUT} 秒），'
+                f'且异常处理已关闭，按策略停机退出'
+            )
+            mark_policy_stop(
+                'emulator_op_lock_deadlock_handle_error_disabled',
+                emit_immediately=from_watchdog,
+            )
+            if from_watchdog:
+                os._exit(1)
+            exit(1)
+
+        logger.critical(
+            f'[AzurPilot] {operation_name} 连续命中模拟器启停锁忙碌 {count} 次'
+            f'（持续 {int(elapsed)} 秒 >= {RESTART_EMULATOR_OP_TIMEOUT} 秒），'
+            f'判定后台启停线程已僵死，主动退出当前 worker 交由父进程清理并重启'
+        )
+        # 故意不调用 mark_policy_stop：父进程收到 WorkerResult.ERROR 后会自动清理并重拉干净 worker。
+        if from_watchdog:
+            os._exit(1)
+        exit(1)
+
+    def _device_io_with_timeout(self, func, *, timeout=None, operation_name='设备操作'):
+        """在受限超时内执行可能阻塞的设备 I/O（如等待前的 app_stop），避免看门狗盲区无限卡死。"""
+        if timeout is None:
+            timeout = self.WAIT_DEVICE_IO_TIMEOUT
+        result = [None]
+        exception = [None]
+
+        def worker():
+            try:
+                result[0] = func()
+            except BaseException as e:
+                exception[0] = e
+
+        thread = threading.Thread(target=worker, daemon=True)
+        thread.start()
+        thread.join(timeout=timeout)
+        if thread.is_alive():
+            logger.warning(
+                f'[AzurPilot] {operation_name} 超过 {timeout}s 未响应，转交模拟器恢复流程'
+            )
+            raise EmulatorNotRunningError(f'{operation_name} 超过 {timeout}s 未响应')
+        if exception[0] is not None:
             raise exception[0]
         return result[0]
+
+    def _has_memory_restart_request(self) -> bool:
+        """查询父进程是否发出了内存水位预警计划重启信号（不清除）。"""
+        ev = getattr(self, 'memory_restart_event', None)
+        if ev is None:
+            return False
+        try:
+            return bool(ev.is_set())
+        except (OSError, EOFError, BrokenPipeError):
+            return False
+
+    def _consume_memory_restart_request(self) -> bool:
+        """消费父进程发出的内存水位预警计划重启信号。"""
+        ev = getattr(self, 'memory_restart_event', None)
+        if ev is None:
+            return False
+        try:
+            if ev.is_set():
+                ev.clear()
+                return True
+        except (OSError, EOFError, BrokenPipeError):
+            return False
+        return False
 
     def _start_watchdog(self):
         """启动运行监护线程。
@@ -607,9 +738,14 @@ class AzurLaneAutoScript:
             )
         except Exception:
             force_restart = False
+        try:
+            memory_restart = bool(getattr(self.config, 'EmulatorManagement_MemoryRestartEnable', False))
+        except Exception:
+            memory_restart = False
+        has_memory_channel = getattr(self, 'memory_restart_event', None) is not None
 
-        if not master_enable and not force_restart:
-            logger.info('[AzurPilot][监护] 无需启动运行监护（总开关和强制定时重启均未开启）')
+        if not master_enable and not force_restart and not memory_restart and not has_memory_channel:
+            logger.info('[AzurPilot][监护] 无需启动运行监护（总开关、强制定时重启和内存预警均未开启）')
             return
 
         if self._watchdog_thread is not None and self._watchdog_thread.is_alive():
@@ -667,6 +803,28 @@ class AzurLaneAutoScript:
             if not self._watchdog_active:
                 continue
 
+            # 检查 0：父进程内存水位预警（非敏感任务时走计划重启通道）
+            if self._watchdog_task_name and self._has_memory_restart_request():
+                task_name_camelize = inflection.camelize(self._watchdog_task_name)
+                try:
+                    sensitive = self.config.cross_get(
+                        keys=f'{task_name_camelize}.Scheduler.Sensitive', default=False
+                    )
+                except Exception:
+                    sensitive = False
+                if not sensitive and self._consume_memory_restart_request():
+                    logger.info(
+                        f'[AzurPilot][监护] 收到父进程内存水位预警，'
+                        f'当前任务 `{self._watchdog_task_name}` 为非敏感任务，'
+                        f'按计划重启通道停止模拟器以执行重启'
+                    )
+                    self._watchdog_recover(
+                        0,
+                        reason='memory_pressure_restart',
+                        task_name=self._watchdog_task_name,
+                    )
+                    continue
+
             # 检查 1：强制定时重启（非敏感任务时强制中断）
             # 需要 ScheduledEmulatorRestart 和 ForceScheduledRestart 都为 True
             try:
@@ -685,21 +843,19 @@ class AzurLaneAutoScript:
                 except Exception:
                     sensitive = False
                 if not sensitive:
-                    # 检查是否到了重启间隔
-                    try:
-                        interval = int(self.config.EmulatorManagement_RestartIntervalHours)
-                    except Exception:
-                        interval = EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT
-                    elapsed_hours = (time.monotonic() - self.last_emulator_restart_time) / 3600
-                    if elapsed_hours >= interval:
+                    # 检查是否到了重启间隔（支持小数小时按分钟换算）
+                    interval = self._get_emulator_restart_interval_hours()
+                    elapsed_seconds = time.monotonic() - self.last_emulator_restart_time
+                    if elapsed_seconds >= round(interval * 3600, 6):
+                        elapsed_hours = elapsed_seconds / 3600
                         logger.info(
-                            f'[AzurPilot][监护] 模拟器已运行 {elapsed_hours:.1f} 小时'
-                            f'（超过 {interval} 小时），开启强制定时重启，'
+                            f'[AzurPilot][监护] 模拟器已运行 {self._format_hours_and_minutes(elapsed_hours)}'
+                            f'（超过 {self._format_hours_and_minutes(interval)}），开启强制定时重启，'
                             f'当前任务 `{self._watchdog_task_name}` 为非敏感任务，'
                             f'停止模拟器进程以中断任务并执行定时重启'
                         )
                         self._watchdog_recover(
-                            elapsed_hours * 3600,
+                            elapsed_seconds,
                             reason='force_scheduled_restart',
                             task_name=self._watchdog_task_name,
                         )
@@ -728,6 +884,23 @@ class AzurLaneAutoScript:
                             reason='task_timeout',
                             task_name=self._watchdog_task_name,
                         )
+
+    def _get_emulator_restart_interval_hours(self) -> float:
+        """读取定时重启模拟器的间隔小时数（支持小数按分钟换算，异常或非正值回退默认值）。"""
+        try:
+            interval = float(self.config.EmulatorManagement_RestartIntervalHours)
+        except (TypeError, ValueError, AttributeError):
+            return float(EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT)
+        if not math.isfinite(interval) or interval <= 0:
+            return float(EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT)
+        return interval
+
+    @staticmethod
+    def _format_hours_and_minutes(hours: float) -> str:
+        """将小时数格式化为小时与分钟文本（如 0.5 -> '0.5 小时（30 分钟）'）。"""
+        hours_text = f'{round(hours, 2):g}'
+        minutes_text = f'{round(hours * 60, 1):g}'
+        return f'{hours_text} 小时（{minutes_text} 分钟）'
 
     def _get_scheduled_restart_lock(self):
         lock = self.__dict__.get('_scheduled_restart_lock')
@@ -834,6 +1007,7 @@ class AzurLaneAutoScript:
             stopped = True
         except EmulatorOpBusy as e:
             logger.warning(f'[AzurPilot] 上一轮模拟器启停仍在进行，跳过本次停止：{e}')
+            self._handle_emulator_op_busy('别处登录停止模拟器', e)
             stopped = False
         except Exception as e:
             logger.exception_context(
@@ -878,6 +1052,7 @@ class AzurLaneAutoScript:
             return True
         except EmulatorOpBusy as e:
             logger.warning(f'[AzurPilot] 上一轮模拟器重启仍在进行，放弃本轮启动：{e}')
+            self._handle_emulator_op_busy('别处登录启动模拟器', e)
             return False
         except Exception as e:
             logger.exception_context(
@@ -946,12 +1121,13 @@ class AzurLaneAutoScript:
             reason (str): 触发原因（'task_timeout' 或 'force_scheduled_restart'）。
             task_name (str): 当前任务名。
         """
-        is_scheduled = reason == 'force_scheduled_restart'
+        is_scheduled = reason in ('force_scheduled_restart', 'memory_pressure_restart')
         if not is_scheduled and not self.config.Error_HandleError:
             logger.critical(
                 f'[AzurPilot][监护] 任务 `{task_name}` 运行超时，异常处理已关闭，'
                 f'停止当前 AzurPilot 进程，保留模拟器现场'
             )
+            mark_policy_stop('watchdog_handle_error_disabled', emit_immediately=True)
             # 监护在线程中执行，sys.exit() 无法结束阻塞中的任务主线程。
             os._exit(1)
             return
@@ -1003,6 +1179,7 @@ class AzurLaneAutoScript:
             logger.warning(
                 f'[AzurPilot][监护] 上一轮模拟器重启仍在进行，本次不再插手：{e}'
             )
+            self._handle_emulator_op_busy('[监护] 停止模拟器', e, from_watchdog=True)
         except TimeoutError:
             # 停止线程仍在后台运行并可能随时停掉模拟器，保留计划中断标记。
             logger.warning(
@@ -1050,6 +1227,7 @@ class AzurLaneAutoScript:
             # 与 _try_restart_emulator 同理：已有启停操作在跑时不要插队，
             # 否则会打断对方正在进行的冷启动
             logger.warning(f'[AzurPilot] 已有模拟器启停操作在进行，跳过本次启动：{e}')
+            self._handle_emulator_op_busy('长时间等待后启动模拟器', e)
             return False
         except Exception as e:
             logger.warning(f'[AzurPilot] 长时间等待后启动模拟器失败，继续调度恢复流程: {e}')
@@ -1147,30 +1325,59 @@ class AzurLaneAutoScript:
 
     @cached_property
     def config(self):
-        try:
-            config = AzurLaneConfig(config_name=self.config_name)
-            runtime = self.__dict__.get('_program_runtime')
-            if runtime is not None:
-                # 维护恢复发生在选任务之前，重载后的配置也必须接入系统通道。
-                runtime.attach(config)
-            return config
-        except RequestHumanTakeover:
-            logger.error_context(
-                title='配置初始化需要人工介入',
-                reason='配置加载或配置校验未通过，自动修复无法继续。',
-                impact='调度器无法启动。',
-                action='检查配置文件和最近一次错误堆栈，修正配置后重新启动。',
-                level=50,
-            )
-            exit(1)
-        except Exception as e:
-            logger.exception_context(
-                title='配置初始化失败', exc=e,
-                impact='调度器无法启动。',
-                action='检查 config 目录中的配置格式、参数名称和文件权限。',
-                level=50,
-            )
-            exit(1)
+        loaded_once = bool(self.__dict__.get('_config_loaded_once', False))
+        transient_types = (OSError, json.JSONDecodeError) if loaded_once else (PermissionError,)
+        retry_delays = self.CONFIG_RELOAD_RETRY_DELAYS
+        max_attempts = len(retry_delays) + 1
+
+        for attempt in range(max_attempts):
+            try:
+                config = AzurLaneConfig(config_name=self.config_name)
+                runtime = self.__dict__.get('_program_runtime')
+                if runtime is not None:
+                    # 维护恢复发生在选任务之前，重载后的配置也必须接入系统通道。
+                    runtime.attach(config)
+                self._config_loaded_once = True
+                return config
+            except RequestHumanTakeover:
+                logger.error_context(
+                    title='配置初始化需要人工介入',
+                    reason='配置加载或配置校验未通过，自动修复无法继续。',
+                    impact='调度器无法启动。',
+                    action='检查配置文件和最近一次错误堆栈，修正配置后重新启动。',
+                    level=50,
+                )
+                mark_policy_stop('config_takeover')
+                exit(1)
+            except transient_types as e:
+                if attempt < len(retry_delays):
+                    delay = retry_delays[attempt]
+                    logger.warning(
+                        f'[AzurPilot] 配置{"热重载" if loaded_once else "读取"}遇到瞬态 I/O 冲突'
+                        f'（{type(e).__name__}: {e}），{delay:.1f} 秒后重试'
+                        f'（第 {attempt + 1}/{len(retry_delays)} 次）'
+                    )
+                    time.sleep(delay)
+                    continue
+                logger.exception_context(
+                    title='配置热重载失败' if loaded_once else '配置初始化失败',
+                    exc=e,
+                    impact='多次重试后仍无法读取配置文件，调度器停止运行以避免继续使用损坏配置。',
+                    action='检查 config 目录中的配置格式、磁盘状态和文件占用权限后重新启动。',
+                    level=50,
+                )
+                mark_policy_stop('config_reload_failed' if loaded_once else 'config_init_failed')
+                exit(1)
+            except Exception as e:
+                logger.exception_context(
+                    title='配置热重载失败' if loaded_once else '配置初始化失败',
+                    exc=e,
+                    impact='调度器无法启动。',
+                    action='检查 config 目录中的配置格式、参数名称和文件权限。',
+                    level=50,
+                )
+                mark_policy_stop('config_reload_failed' if loaded_once else 'config_init_failed')
+                exit(1)
 
     @cached_property
     def device(self):
@@ -1179,22 +1386,6 @@ class AzurLaneAutoScript:
             # 调度器统一管理模拟器恢复，避免设备初始化再嵌套一轮启动重试。
             device = Device(config=self.config, auto_start_emulator=False)
             return device
-        except EmulatorNotRunningError as e:
-            if self.__dict__.get('_scheduled_restart_pending') is not None:
-                raise
-            if self.config.Error_HandleError:
-                # loop() 会在 run() 之前初始化设备，同样必须遵守敏感任务保护。
-                self._check_sensitive_exit(self.config.task.command, e)
-                raise
-            logger.error_context(
-                title='设备离线且自动恢复已关闭',
-                reason='初始化设备时无法建立连接，Error.HandleError 已禁用。',
-                impact='调度器停止运行，不会启动或重启模拟器。',
-                action='手动恢复设备连接后重新启动，或启用错误处理。',
-                exc=e,
-                level=50,
-            )
-            exit(1)
         except RequestHumanTakeover:
             logger.error_context(
                 title='设备初始化需要人工介入',
@@ -1203,6 +1394,32 @@ class AzurLaneAutoScript:
                 action='确认模拟器已启动、ADB 可用且分辨率为 1280x720，然后重新启动。',
                 level=50,
             )
+            mark_policy_stop('device_init_takeover')
+            exit(1)
+        except _transient_device_init_exceptions() as e:
+            if self.__dict__.get('_scheduled_restart_pending') is not None:
+                if isinstance(e, EmulatorNotRunningError):
+                    raise
+                raise EmulatorNotRunningError(f'设备初始化瞬态连接异常: {e}') from e
+            if self.config.Error_HandleError:
+                # loop() 会在 run() 之前初始化设备，同样必须遵守敏感任务保护。
+                self._check_sensitive_exit(self.config.task.command, e)
+                if isinstance(e, EmulatorNotRunningError):
+                    raise
+                logger.warning(
+                    f'[AzurPilot] 设备初始化遇到瞬态传输/超时异常，转交调度器自动恢复: '
+                    f'{type(e).__name__}: {e}'
+                )
+                raise EmulatorNotRunningError(f'设备初始化瞬态连接异常: {e}') from e
+            logger.error_context(
+                title='设备离线且自动恢复已关闭',
+                reason='初始化设备时无法建立连接，Error.HandleError 已禁用。',
+                impact='调度器停止运行，不会启动或重启模拟器。',
+                action='手动恢复设备连接后重新启动，或启用错误处理。',
+                exc=e,
+                level=50,
+            )
+            mark_policy_stop('device_init_handle_error_disabled')
             exit(1)
         except Exception as e:
             logger.exception_context(
@@ -1211,6 +1428,7 @@ class AzurLaneAutoScript:
                 action='检查模拟器、ADB 连接和当前截图/控制方案配置。',
                 level=50,
             )
+            mark_policy_stop('device_init_fatal')
             exit(1)
 
     @cached_property
@@ -1226,6 +1444,7 @@ class AzurLaneAutoScript:
                 action='检查网络连接、服务器配置和相关依赖后重新启动。',
                 level=50,
             )
+            mark_policy_stop('checker_init_failed')
             exit(1)
 
     def _is_strict_restart(self, command):
@@ -1309,6 +1528,7 @@ class AzurLaneAutoScript:
             title=f"敏感任务 {task_name} 出错喵！AzurPilot 已停止喵！",
             content=f"因为 {task_name} 是敏感任务，出错后不会重启喵~\n{error}",
         )
+        mark_policy_stop(f'sensitive_task:{task_name}')
         exit(1)
 
     def handle_channel_float(self):
@@ -1339,6 +1559,7 @@ class AzurLaneAutoScript:
             logger.warning(f'[AzurPilot] 保存错误日志失败: {save_error}')
         if command is not None:
             self._check_sensitive_exit(command, error)
+        mark_policy_stop('handle_error_disabled')
         exit(1)
 
     def run(self, command, skip_first_screenshot=False):
@@ -1593,6 +1814,7 @@ class AzurLaneAutoScript:
                     title=f"出大问题了喵！{self.config_name}崩溃了喵！",
                     content=f"因为 ScriptError 连续 {self.script_error_count} 次喵！",
                 )
+                mark_policy_stop('script_error_limit')
                 exit(1)
 
             logger.warning(f'[AzurPilot] ScriptError 第 {self.script_error_count}/3 次，尝试重启恢复')
@@ -2013,81 +2235,41 @@ class AzurLaneAutoScript:
         from module.private_quarters.private_quarters import PrivateQuarters
         PrivateQuarters(config=self.config, device=self.device).run()
 
-    def island(self):
-        from module.island.island import Island
-        Island(config=self.config, device=self.device).run()
+    def island_production(self):
+        from module.island.production import IslandProduction
+        IslandProduction(config=self.config, device=self.device).run()
 
-    def island_mine_forest(self):
-        from module.island.island_mine_forest import IslandMineForest
-        IslandMineForest(config=self.config, device=self.device).run()
+    def island_order(self):
+        from module.island.order import IslandOrder
+        IslandOrder(config=self.config, device=self.device).run()
 
-    def island_farm(self):
-        from module.island.island_farm import IslandFarm
-        IslandFarm(config=self.config, device=self.device).run()
+    def island_transport(self):
+        from module.island.transport import IslandTransport
+        IslandTransport(config=self.config, device=self.device).run()
 
-    def island_rancher(self):
-        from module.island.island_rancher import IslandRancher
-        IslandRancher(config=self.config, device=self.device).run()
-
-    def island_fishery(self):
-        from module.island.island_fishery import IslandFishery
-        IslandFishery(config=self.config, device=self.device).run()
-
-    def island_grill(self):
-        from module.island.island_grill import IslandGrill
-        IslandGrill(config=self.config, device=self.device).run()
-
-    def island_teahouse(self):
-        from module.island.island_teahouse import IslandTeahouse
-        IslandTeahouse(config=self.config, device=self.device).run()
-
-    def island_restaurant(self):
-        from module.island.island_restaurant import IslandRestaurant
-        IslandRestaurant(config=self.config, device=self.device).run()
-
-    def island_juu_coffee(self):
-        from module.island.island_juu_coffee import IslandJuuCoffee
-        IslandJuuCoffee(config=self.config, device=self.device).run()
-
-    def island_juu_eatery(self):
-        from module.island.island_juu_eatery import IslandJuuEatery
-        IslandJuuEatery(config=self.config, device=self.device).run()
-
-    def island_daily_gather(self):
-        from module.island.island_daily_gather import IslandDailyGather
-        IslandDailyGather(config=self.config, device=self.device).run()
-
-    def island_manufacture(self):
-        from module.island.island_manufacture import IslandManufacture
-        IslandManufacture(config=self.config, device=self.device).run()
-
-    def island_air_drop(self):
-        from module.island.island_air_drop import IslandAirDrop
-        IslandAirDrop(config=self.config, device=self.device).run()
-
-    def island_plan(self):
-        from module.island.island_plan import IslandPlan
-        IslandPlan(config=self.config, device=self.device).run()
-
-    def island_cargo_preparation(self):
-        from module.island.island_cargo_preparation import IslandCargoPreparation
-        IslandCargoPreparation(config=self.config, device=self.device).run()
-
-    def island_business(self):
-        from module.island.island_business import IslandBusiness
-        IslandBusiness(config=self.config, device=self.device).run()
-
-    def island_daily_order(self):
-        from module.island.island_daily_order import IslandDailyOrder
-        IslandDailyOrder(config=self.config, device=self.device).run()
+    def island_freebie(self):
+        from module.island.freebie import IslandFreebie
+        IslandFreebie(config=self.config, device=self.device).run()
 
     def island_daily_interact(self):
-        from module.island.island_daily_interact import IslandDailyInteract
+        from module.island.daily_interact import IslandDailyInteract
         IslandDailyInteract(config=self.config, device=self.device).run()
 
     def island_pearl_sell(self):
-        from module.island.island_pearl_sell import IslandPearlSell
+        from module.island.pearl_sell import IslandPearlSell
         IslandPearlSell(config=self.config, device=self.device).run()
+
+    def island_collect(self):
+        from module.island.collect import IslandCollect
+        IslandCollect(config=self.config, device=self.device).run()
+
+    def island_season_task(self):
+        from module.island.season_task import IslandSeasonTask
+        IslandSeasonTask(config=self.config, device=self.device).run()
+
+    def island_business(self):
+        from module.island.business import IslandBusiness
+        IslandBusiness(config=self.config, device=self.device).run()
 
     def daily(self):
         from module.daily.daily import Daily
@@ -2338,7 +2520,7 @@ class AzurLaneAutoScript:
         run_meowfficer_score(config=self.config, device=self.device)
 
     def island_production_planner(self):
-        from module.island_planner.planner import IslandProductionPlanner
+        from module.island_handler.production_planner import IslandProductionPlanner
         IslandProductionPlanner(config=self.config, device=self.device, task="IslandProductionPlanner").run()
 
     def fleet_scan(self):
@@ -2488,23 +2670,28 @@ class AzurLaneAutoScript:
         """
         future = schedule_utc(future) + timedelta(seconds=1)
         self.config.start_watching()
-        while 1:
-            if schedule_utc(current_time()) > future:
-                refresh_local_timezone()
-                return True
-            if self.stop_event is not None:
-                if self.stop_event.is_set():
-                    logger.info('[AzurPilot] 检测到更新事件')
-                    logger.info(f'[{self.config_name}] 已退出。原因: 更新 | Reason: Update')
-                    exit(0)
+        heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'wait_until')
+        try:
+            while 1:
+                if schedule_utc(current_time()) > future:
+                    refresh_local_timezone()
+                    return True
+                if self.stop_event is not None:
+                    if self.stop_event.is_set():
+                        logger.info('[AzurPilot] 检测到更新事件')
+                        logger.info(f'[{self.config_name}] 已退出。原因: 更新 | Reason: Update')
+                        exit(0)
 
-            time.sleep(5)
+                heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'wait_until')
+                time.sleep(5)
 
-            runtime = self.__dict__.get('_program_runtime')
-            if runtime and runtime.program_changed():
-                return False
-            if self.config.should_reload():
-                return False
+                runtime = self.__dict__.get('_program_runtime')
+                if runtime and runtime.program_changed():
+                    return False
+                if self.config.should_reload():
+                    return False
+        finally:
+            heartbeat(WorkerHeartbeatMode.ACTIVE, 'wait_until_done')
 
     def scheduler_refresh(self):
         """在任务边界只读取卡片要求的资源，异常复用已有恢复入口。"""
@@ -2676,11 +2863,20 @@ class AzurLaneAutoScript:
                     self.device.release_during_wait()
                     stopped = False
                     try:
-                        stopped = bool(self.device.emulator_stop())
+                        stopped = bool(
+                            self._emulator_op_with_timeout(
+                                self.device.emulator_stop,
+                                timeout=RESTART_EMULATOR_OP_TIMEOUT,
+                                operation_name='长时间等待关闭模拟器',
+                            )
+                        )
                         if stopped:
                             logger.info('[AzurPilot] 等待期间已关闭模拟器')
                         else:
                             logger.warning('[AzurPilot] 等待期间关闭模拟器失败，继续等待')
+                    except EmulatorOpBusy as e:
+                        logger.warning(f'[AzurPilot] 已有模拟器启停操作在进行，跳过等待前关闭：{e}')
+                        self._handle_emulator_op_busy('长时间等待关闭模拟器', e)
                     except Exception as e:
                         logger.warning(f'[AzurPilot] 等待期间关闭模拟器失败，继续等待: {e}')
                     if 'device' in self.__dict__:
@@ -2719,7 +2915,9 @@ class AzurLaneAutoScript:
                     if can_warmup(cold=False):
                         # 预热路径：关闭游戏 → 等到预热点提前启动登录 → 直接执行任务
                         logger.info('[AzurPilot] 等待期间关闭游戏，并在任务开始前预热启动')
-                        self.device.app_stop()
+                        self._device_io_with_timeout(
+                            self.device.app_stop, operation_name='等待前关闭游戏'
+                        )
                         release_resources()
                         self.device.release_during_wait()
                         if not self.wait_until(deadline - timedelta(
@@ -2767,7 +2965,9 @@ class AzurLaneAutoScript:
                     else:
                         # 原 close_game 逻辑（未启用预热 / Restart 任务）
                         logger.info('[AzurPilot] 等待期间关闭游戏')
-                        self.device.app_stop()
+                        self._device_io_with_timeout(
+                            self.device.app_stop, operation_name='等待前关闭游戏'
+                        )
                         release_resources()
                         self.device.release_during_wait()
                         if not self.wait_until(deadline):
@@ -2832,6 +3032,7 @@ class AzurLaneAutoScript:
                 action='运行 `uv run python gui.py` 打开 WebUI，完成初次设置后再启动调度器。',
                 level=50,
             )
+            mark_policy_stop('oobe_needed')
             exit(1)
 
         # 每日自动备份：备份数据库与用户配置，超过保留天数的历史备份自动清理。
@@ -2868,6 +3069,7 @@ class AzurLaneAutoScript:
         while 1:
             task = None
             try:
+                heartbeat(WorkerHeartbeatMode.ACTIVE, 'loop')
                 # 检查来自GUI的更新事件
                 if self.stop_event is not None:
                     if self.stop_event.is_set():
@@ -2879,7 +3081,7 @@ class AzurLaneAutoScript:
                 # 在调度循环顶部（运行监护未激活状态）等待冷却结束，到期后重启模拟器并安排 Restart。
                 if self._wait_logged_in_elsewhere_cooldown():
                     continue
-                # 检查游戏服务器维护
+                # 检查游戏服务器维护（实际进入等待时由 ServerChecker 上报 IDLE_WAIT 心跳）
                 self.checker.wait_until_available()
                 if self.checker.is_recovered():
                     # 服务器恢复后强制刷新配置，修复阻塞期间配置未更新的问题
@@ -2894,14 +3096,28 @@ class AzurLaneAutoScript:
                     self.is_first_task = False
                     del_cached_property(self, 'config')
                     continue
+                # 检查父进程发出的内存水位预警计划重启信号（任务间隙干净重启，不计错误）
+                if self._consume_memory_restart_request():
+                    logger.hr('[AzurPilot] 内存水位预警：计划重启模拟器', level=1)
+                    if self._try_restart_emulator(planned=True):
+                        self.last_emulator_restart_time = time.monotonic()
+                        self.is_first_task = False
+                        self.config.task_call('Restart')
+                        del_cached_property(self, 'config')
+                        continue
+                    else:
+                        logger.warning('[AzurPilot] 内存水位预警计划重启失败，继续正常运行')
                 # 检查计划的模拟器重启（在任务之间，不会中断正在运行的任务）
                 if self.config.EmulatorManagement_ScheduledEmulatorRestart:
-                    elapsed_hours = (time.monotonic() - self.last_emulator_restart_time) / 3600
-                    interval = self.config.EmulatorManagement_RestartIntervalHours
-                    if elapsed_hours >= interval:
+                    elapsed_seconds = time.monotonic() - self.last_emulator_restart_time
+                    interval = self._get_emulator_restart_interval_hours()
+                    if elapsed_seconds >= round(interval * 3600, 6):
+                        elapsed_hours = elapsed_seconds / 3600
                         logger.hr('[AzurPilot] 计划的模拟器重启', level=1)
-                        logger.info(f'[AzurPilot] 模拟器已运行 {elapsed_hours:.1f} 小时, '
-                                    f'计划重启间隔为 {interval} 小时')
+                        logger.info(
+                            f'[AzurPilot] 模拟器已运行 {self._format_hours_and_minutes(elapsed_hours)}, '
+                            f'计划重启间隔为 {self._format_hours_and_minutes(interval)}'
+                        )
                         if self._try_restart_emulator(planned=True):
                             self.last_emulator_restart_time = time.monotonic()
                             self.is_first_task = False
@@ -3043,10 +3259,12 @@ class AzurLaneAutoScript:
                         title=f"诶呀！{self.config_name}出现了问题喵！",
                         content=f"因为 {task} 任务失败次数过多喵！",
                     )
+                    mark_policy_stop(f'sensitive_task:{task}')
                     exit(1)
 
                 if success not in (True, 'scheduled_restart', 'logged_in_elsewhere') and not self.config.Error_HandleError:
                     self._stop_daily_summary_scheduler()
+                    mark_policy_stop('handle_error_disabled')
                     return False
 
                 # 只在任务需要再次重启模拟器时检查上限，给上一次重启后的任务重试机会。
@@ -3106,6 +3324,7 @@ class AzurLaneAutoScript:
                     continue
                 else:
                     self._stop_daily_summary_scheduler()
+                    mark_policy_stop('handle_error_disabled')
                     return False
 
             # 捕获全局异常并执行重启
@@ -3195,7 +3414,11 @@ class AzurLaneAutoScript:
                 )
                 # 退避等待期间暂停运行监护，避免误触发（此为主动 sleep）
                 self._watchdog_active = False
-                time.sleep(wait_seconds)
+                heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'global_backoff')
+                try:
+                    time.sleep(wait_seconds)
+                finally:
+                    heartbeat(WorkerHeartbeatMode.ACTIVE, 'global_backoff_done')
 
 if __name__ == '__main__':
     if '--tui' in sys.argv:
@@ -3214,8 +3437,14 @@ if __name__ == '__main__':
         exit(2)
 
     alas = AzurLaneAutoScript(config_name=config_name)
-    # 迁移成功后才能启动业务，失败保留旧源并退出。
-    from module.persistence.database import initialize
-    initialize()
+    # 业务数据库异常不得阻断主调度进程启动，仅降级统计与持久化功能。
+    try:
+        from module.persistence.database import initialize
+        initialize()
+    except Exception as error:
+        logger.warning(
+            f'[存储] 普通业务数据库初始化失败，主调度继续启动（统计与持久化暂不可用）：'
+            f'{type(error).__name__}: {error}'
+        )
 
     alas.loop()

@@ -41,8 +41,11 @@ async def lifespan(application):
     owns_state = State.manager is None
     try:
         if owns_state:
-            from module.persistence.database import initialize
-            await asyncio.to_thread(initialize)
+            try:
+                from module.persistence.database import initialize
+                await asyncio.to_thread(initialize)
+            except Exception as error:
+                logger.warning('[存储] 普通业务数据库初始化失败，MCP 继续启动：%s: %s', type(error).__name__, error)
             await asyncio.to_thread(State.init)
             from module.runtime.updater import updater
             updater.event = State.manager.Event()

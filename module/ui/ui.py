@@ -29,12 +29,12 @@ from module.base.timer import Timer
 from module.combat.assets import GET_ITEMS_1, GET_ITEMS_2, GET_SHIP
 from module.config.deep import deep_get
 from module.exception import (GameNotRunningError, GamePageUnknownError,
-                              RequestHumanTakeover)
+                              RequestHumanTakeover, ScriptError)
 from module.exercise.assets import EXERCISE_PREPARATION
 from module.handler.assets import (AUTO_SEARCH_MENU_EXIT, BATTLE_PASS_NEW_SEASON, BATTLE_PASS_NOTICE,
                                    BILIBILI_LOGIN_BUTTON, BILIBILI_LOGIN_RECORD, GAME_TIPS,
                                    LOGIN_ANNOUNCE, LOGIN_ANNOUNCE_2, LOGIN_CHECK, LOGIN_RETURN_SIGN,
-                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE)
+                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE, OPENGL_WARNING_POPUP)
 from module.handler.info_handler import InfoHandler
 from module.logger import logger
 from module.map.assets import (FLEET_PREPARATION, MAP_PREPARATION,
@@ -98,8 +98,13 @@ class UI(InfoHandler):
         Returns:
             bool: 是否在主界面。
         """
-        return (self.ui_page_appear(page_main, offset=offset, interval=interval)
-                or self.ui_page_appear(page_main_white, offset=offset, interval=interval))
+        in_main = (self.ui_page_appear(page_main, offset=offset, interval=interval)
+                   or self.ui_page_appear(page_main_white, offset=offset, interval=interval))
+        if in_main:
+            mark = getattr(self.device, 'mark_logged_in', None)
+            if callable(mark):
+                mark()
+        return in_main
 
     def ui_main_appear_then_click(self, page, offset=(30, 30), interval=3):
         """检测主界面是否出现，若出现则点击前往目标页面的按钮。
@@ -263,6 +268,9 @@ class UI(InfoHandler):
                 if self.ui_page_appear(page=page):
                     logger.attr("UI", page.name)
                     self.ui_current = page
+                    mark = getattr(self.device, 'mark_logged_in', None)
+                    if callable(mark):
+                        mark()
                     return page
 
             # 未知页面但可以处理
@@ -327,12 +335,15 @@ class UI(InfoHandler):
             recover_unknown (bool): 导航超时时，未知页面是否允许重启游戏恢复。
         """
         # 初始化页面连接
-        Page.init_connection(destination)
+        if not Page.init_connection(destination):
+            logger.critical(f'No page links to {destination}, check the links in module/ui/page.py')
+            raise ScriptError(f'No page links to {destination}')
         self.interval_clear(list(Page.iter_check_buttons()))
 
         logger.hr(f"UI 导航到 {destination}")
         # 导航超时计时器：长时间无法识别页面时触发恢复
         nav_timeout = Timer(30, count=60).start()
+        island_page_detected = False
         while 1:
             GOTO_MAIN.clear_offset()
             if skip_first_screenshot:
@@ -343,11 +354,13 @@ class UI(InfoHandler):
             # 到达目标页面
             if self.ui_page_appear(page=destination, offset=offset):
                 logger.info(f'[UI] 到达页面: {destination}')
+                self.ui_current = destination
                 break
             # 主界面新旧主题互为等价：目标为任一主界面时，
             # 检测到另一主题也视为到达
             if destination in (page_main, page_main_white) and self.is_in_main():
                 logger.info(f'[UI] 到达页面: {destination}')
+                self.ui_current = destination
                 break
 
             # 其他页面：按 A* 路径点击导航
@@ -356,6 +369,8 @@ class UI(InfoHandler):
                 if page.parent is None or page.check_button is None:
                     continue
                 if self.appear(page.check_button, offset=offset, interval=5):
+                    self.ui_current = page
+                    island_page_detected = page.is_island() or page.parent.is_island()
                     logger.info(f'[UI] 页面切换: {page} -> {page.parent}')
                     button = page.links[page.parent]
                     self.device.click(button)
@@ -367,7 +382,7 @@ class UI(InfoHandler):
                 continue
 
             # 处理额外弹窗
-            if self.ui_additional(get_ship=get_ship):
+            if self.ui_additional(get_ship=get_ship and not island_page_detected):
                 nav_timeout.reset()
                 continue
 
@@ -559,7 +574,7 @@ class UI(InfoHandler):
         """
         # 离开岛屿时 ui_current 要等到下一帧识别后才更新，期间仍需处理主界面弹窗。
         # 岛屿管理页的邮箱按钮与 GET_SHIP 检测区域重叠，因此只跳过这一项。
-        is_island_page = bool(getattr(self, 'ui_current', None) and 'island' in self.ui_current.name)
+        is_island_page = bool(getattr(self, 'ui_current', None) and self.ui_current.is_island())
 
         # 大舰队弹窗
         if self.handle_guild_popup_cancel():
@@ -610,6 +625,10 @@ class UI(InfoHandler):
         # 邮箱已满弹窗
         if self.handle_popup_single_white():
             return True
+        # OpenGL 渲染警告弹窗
+        if self.appear(OPENGL_WARNING_POPUP, offset=(20, 20), interval=3):
+            if self.handle_popup_cancel('OPENGL_WARING'):
+                return True
         # 从确认点击误入的页面
         if self.appear(SHIPYARD_CHECK, offset=(30, 30), interval=5):
             logger.info(f'[UI-额外] {SHIPYARD_CHECK} -> {GOTO_MAIN}')
@@ -732,12 +751,10 @@ class UI(InfoHandler):
 
         # 指挥喵弹窗
         if self.appear_then_click(MEOWFFICER_INFO, offset=(30, 30), interval=3):
-            self.interval_reset(GET_SHIP)
             return True
         if self.appear(MEOWFFICER_BUY, offset=(30, 30), interval=3):
             logger.info(f'[UI-额外] {MEOWFFICER_BUY} -> {BACK_ARROW}')
             self.device.click(BACK_ARROW)
-            self.interval_reset(GET_SHIP)
             return True
 
         # 战役准备界面
@@ -773,7 +790,15 @@ class UI(InfoHandler):
         # 登录相关
         if self.handle_bilibili_login_record():
             return True
-        if self.appear_then_click(LOGIN_CHECK, offset=(30, 30), interval=3):
+        # 已在游戏内且开启别处登录冷却时，遇到登录页不得盲点 LOGIN_CHECK 挤回游戏，
+        # 交由 Device.handle_logged_in_elsewhere() 确认后关闭模拟器进入冷却。
+        block_relogin = (
+            getattr(self.config, 'EmulatorManagement_LoggedInElsewhereEnable', False)
+            and getattr(self.device, '_logged_in_confirmed', False)
+            and not getattr(self.device, 'is_login_screen_elsewhere_suppressed', lambda: False)()
+            and not getattr(self.device, 'has_non_elsewhere_disconnect', lambda: False)()
+        )
+        if not block_relogin and self.appear_then_click(LOGIN_CHECK, offset=(30, 30), interval=3):
             return True
         if self.appear_then_click(MAINTENANCE_ANNOUNCE, offset=(30, 30), interval=3):
             return True
@@ -852,26 +877,12 @@ class UI(InfoHandler):
         Args:
             button (Button): 刚点击过的按钮。
         """
-        if button == MEOWFFICER_GOTO_DORMMENU:
-            self.interval_reset(GET_SHIP)
-        if button == DORMMENU_GOTO_DORM:
-            self.interval_reset(GET_SHIP)
-        if button == DORMMENU_GOTO_MEOWFFICER:
-            self.interval_reset(GET_SHIP)
-        for switch_button in page_main.links.values():
-            if button == switch_button:
-                self.interval_reset(GET_SHIP)
-        if button in [MAIN_GOTO_REWARD, MAIN_GOTO_REWARD_WHITE]:
-            self.interval_reset(GET_SHIP)
         if button == REWARD_GOTO_TACTICAL:
             self.interval_reset(REWARD_GOTO_TACTICAL_WHITE)
         if button == REWARD_GOTO_TACTICAL_WHITE:
             self.interval_reset(REWARD_GOTO_TACTICAL)
         if button in [MAIN_GOTO_CAMPAIGN, MAIN_GOTO_CAMPAIGN_WHITE]:
-            self.interval_reset(GET_SHIP)
             # 信浓活动与突袭有相同的标题
             self.interval_reset(RAID_CHECK)
         if button == SHOP_GOTO_SUPPLY_PACK:
             self.interval_reset(EXCHANGE_CHECK)
-        if button in [RPG_GOTO_STAGE, RPG_GOTO_STORY, RPG_LEAVE_CITY]:
-            self.interval_timer[GET_SHIP.name] = Timer(5).reset()

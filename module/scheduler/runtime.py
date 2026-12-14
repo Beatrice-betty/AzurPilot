@@ -1,16 +1,21 @@
 """卡片程序的调度宿主：与现有任务执行、恢复和安全检查点连接。"""
 import copy
 import sqlite3
+import time
 from datetime import timedelta
 
 from module.config.schedule_time import refresh_local_timezone, schedule_local, schedule_utc
 from module.config.time_source import now
+from module.persistence.migration import MigrationError
 from module.scheduler.context import snapshot
 from module.scheduler.engine import Engine, ProgramError, parse_time
 from module.scheduler.models import ProgramDocument
 from module.scheduler.state_channel import publish
 from module.scheduler.store import ProgramStore
 from module.scheduler.validation import validate
+
+STORAGE_ERRORS = (OSError, sqlite3.Error, ValueError, TimeoutError, MigrationError)
+STORAGE_WARN_INTERVAL_SECONDS = 60.0
 
 
 class SchedulerRuntime:
@@ -25,8 +30,19 @@ class SchedulerRuntime:
         self.overlay = {}
         self.last_saved = None
         self._pending_wait = None
+        self._storage_warned = {}
         from module.scheduler.oil_control import NativeOilControl
         self.oil_control = NativeOilControl(self)
+
+    def _warn_storage(self, key, message):
+        """对重复出现的数据库告警做节流，避免故障期间刷屏。"""
+        current = time.monotonic()
+        last = self._storage_warned.get(key)
+        if last is not None and last[0] == message and current - last[1] < STORAGE_WARN_INTERVAL_SECONDS:
+            return
+        self._storage_warned[key] = (message, current)
+        from module.logger import logger
+        logger.warning(message)
 
     def __deepcopy__(self, memo):
         """共享运行时宿主：持有脚本实例与调度存储，深拷贝复用同一实例。"""
@@ -73,16 +89,20 @@ class SchedulerRuntime:
         """原调度的长等待也需要响应旁路方案的应用操作。"""
         try:
             return self.store.exists(self.script.config_name) and self.store.get(self.script.config_name)['generation'] != self.generation
-        except (ValueError, TimeoutError, sqlite3.Error) as exc:
-            from module.logger import logger
-            logger.warning(f'读取调度方案失败，将在下次轮询重试：{exc}')
+        except STORAGE_ERRORS as exc:
+            self._warn_storage('program_changed', f'读取调度方案失败，将在下次轮询重试：{exc}')
             return False
 
     def context(self, config=None):
         config = config or self.script.config
         # 复用原队列实现，保留固定优先级与囤积等待的语义。先刷新本地时区再生成快照。
         config.get_next_task()
-        context = snapshot(config.data, self.store.observations(self.script.config_name), now())
+        try:
+            observations = self.store.observations(self.script.config_name)
+        except STORAGE_ERRORS as exc:
+            self._warn_storage('observations', f'读取资源观察数据库失败，使用空观察快照继续调度：{exc}')
+            observations = {}
+        context = snapshot(config.data, observations, now())
         context['requests'] = copy.deepcopy(self.requests)
         business = {t['name'] for t in context['tasks']}
         # 系统恢复不能占住业务候选的首位；它由独立恢复通道派发。
@@ -113,8 +133,11 @@ class SchedulerRuntime:
             if in_flight:
                 data['inFlight'] = in_flight
             if data != self.last_saved:
-                self.store.save_persistent(self.script.config_name, data)
-                self.last_saved = copy.deepcopy(data)
+                try:
+                    self.store.save_persistent(self.script.config_name, data)
+                    self.last_saved = copy.deepcopy(data)
+                except STORAGE_ERRORS as exc:
+                    self._warn_storage('save_persistent', f'保存调度运行状态失败，已忽略并继续运行：{exc}')
         self.emit()
 
     def wait(self, deadline):
@@ -125,7 +148,18 @@ class SchedulerRuntime:
         refresh_local_timezone()
         while True:
             try:
-                self.load_program()
+                try:
+                    self.load_program()
+                except STORAGE_ERRORS as exc:
+                    # 业务数据库不可用时，原生调度必须无条件继续；已加载到内存的卡片程序继续运行，不阻断恢复。
+                    if self.mode == 'native':
+                        self._warn_storage('load_native', f'读取调度数据库失败，继续使用原生调度：{exc}')
+                        self.attach(self.script.config)
+                        return self.oil_control.select()
+                    if self.engine is not None:
+                        self._warn_storage('load_active', f'读取调度数据库失败，继续运行已加载的调度方案：{exc}')
+                    else:
+                        raise
                 self.attach(self.script.config)
                 if self.mode == 'native':
                     return self.oil_control.select()
@@ -180,7 +214,7 @@ class SchedulerRuntime:
                 else:
                     self.save()
                     self.wait(now() + timedelta(seconds=5))
-            except (ProgramError, ValueError, KeyError, TypeError, OSError, sqlite3.Error) as exc:
+            except (ProgramError, ValueError, KeyError, TypeError, OSError, sqlite3.Error, MigrationError) as exc:
                 self.fault = f'卡片程序已停止派发：{exc}'
                 from module.logger import logger
                 logger.error(self.fault)
@@ -239,10 +273,14 @@ class SchedulerRuntime:
     def should_yield(self, config):
         if not self.invocation:
             return False
-        current = self.store.get(self.script.config_name)
-        if current['generation'] != self.generation:
-            self.yield_reason = '调度方案已更新'
-            return True
+        try:
+            current = self.store.get(self.script.config_name)
+        except STORAGE_ERRORS as exc:
+            self._warn_storage('should_yield', f'检查调度方案变更失败，保持当前任务继续运行：{exc}')
+        else:
+            if current['generation'] != self.generation:
+                self.yield_reason = '调度方案已更新'
+                return True
         guard = self.invocation.get('guard')
         if self.invocation.get('followOriginal'):
             config.load()

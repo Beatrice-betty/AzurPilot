@@ -75,8 +75,8 @@ class TestContinuousStorySkip:
     ('EventStory', True, True, [STORY_SKIP_NAME], STORY_SKIP),
     ('EventStory', False, True, [], OS_CLICK_SAFE_AREA),
     ('EventStory', True, False, [STORY_SKIP_NAME] * 2, None),
-    ('IslandDailyInteract', True, True, [STORY_SKIP_NAME] * 2, STORY_SKIP),
-    ('IslandDailyInteract', False, True, [STORY_SKIP_NAME] * 2, OS_CLICK_SAFE_AREA),
+    ('IslandOrder', True, True, [STORY_SKIP_NAME] * 2, STORY_SKIP),
+    ('IslandOrder', False, True, [STORY_SKIP_NAME] * 2, OS_CLICK_SAFE_AREA),
 ])
 def test_story_skip_uses_center_only_for_confirmed_non_island_story(task, allow_skip, confirmed, history, expected):
     handler = make_handler(history)

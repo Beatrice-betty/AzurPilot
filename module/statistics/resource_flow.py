@@ -94,12 +94,13 @@ def _insert_records(connection, rows):
 
 
 def _write_records(instance, rows, store=None):
+    from module.persistence.migration import MigrationError
     try:
         with connect(store) as connection:
             register_instance(connection, instance)
             _insert_records(connection, rows)
         return True
-    except (sqlite3.Error, OSError) as error:
+    except (sqlite3.Error, OSError, ValueError, MigrationError) as error:
         logger.warning(f'[资源管理] 收支记录失败：{type(error).__name__}')
         return False
 
@@ -125,6 +126,7 @@ def observe(config, resource, value, source=None, *, observed_at=None):
     state = session_for(config)
     run_id = state['id'] if state else None
     stamp = (observed_at or now()).isoformat(sep=' ')
+    from module.persistence.migration import MigrationError
     try:
         store = resource_stats._database()
         with connect(store) as connection:
@@ -162,7 +164,7 @@ def observe(config, resource, value, source=None, *, observed_at=None):
                 ON CONFLICT(instance, resource) DO UPDATE SET
                     value=excluded.value, ts=excluded.ts, run_id=excluded.run_id, cursor=excluded.cursor''',
                 (instance, resource, value, stamp, run_id, cursor))
-    except (sqlite3.Error, OSError) as error:
+    except (sqlite3.Error, OSError, ValueError, MigrationError) as error:
         logger.warning(f'[资源管理] 库存复核失败：{type(error).__name__}')
 
 

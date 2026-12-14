@@ -231,7 +231,7 @@ module/
 
 - [日常维护模块合集](daily-maintenance.md) —— 委托、科研、宿舍等同类的日常收菜任务
 - [退役与装备](retire-equipment.md) —— 退役/强化流程，建造收菜与演习装备依赖它
-- [岛屿系统](island.md) —— 同期的另一组游戏功能任务
+- [岛屿系统](../../../module/island/README.md) —— 上游 LME 架构岛屿功能任务与季度清单
 - [战役执行](../campaign.md) —— `CampaignRun` 与活动地图加载，活动/档案/困难模块的共同底座
 - [战斗系统](../combat.md) —— 演习、每日、突袭、联动战斗循环的公共实现
 - [大世界辅助模块](../os/auxiliary.md) —— META 奖励的调用方（信标攻击/协助任务）

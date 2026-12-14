@@ -9,7 +9,6 @@
 """
 from datetime import timedelta
 
-from module.combat.assets import GET_SHIP
 from module.config.time_source import now as current_time
 from module.dorm.assets import *
 from module.exercise.assets import EXERCISE_PREPARATION
@@ -64,11 +63,11 @@ class BuyFurniture(UI):
             # 从后宅进入家具商店，只需进入一次
             if self.appear(DORM_CHECK, offset=(20, 20), interval=3):
                 self.device.click(DORM_FURNITURE_SHOP_ENTER)
-                self.interval_reset([GET_SHIP, EXERCISE_PREPARATION])
+                self.interval_reset(EXERCISE_PREPARATION)
                 continue
 
             if self.appear(DORM_FURNITURE_SHOP_FIRST_SELECTED, offset=(20, 20)):
-                self.interval_reset([GET_SHIP, EXERCISE_PREPARATION])
+                self.interval_reset(EXERCISE_PREPARATION)
                 # 从家具商店进入家具详情页
                 if self.appear(DORM_FURNITURE_DETAILS_ENTER, offset=(20, 20), interval=3):
                     self.device.click(DORM_FURNITURE_DETAILS_ENTER)
@@ -76,13 +75,13 @@ class BuyFurniture(UI):
             # 购买家具后当前选中的家具可能不再是列表首个，重新选中下方列表第一个家具
             elif self.appear(DORM_FURNITURE_SHOP_FIRST, offset=(20, 20), interval=3):
                 self.device.click(DORM_FURNITURE_SHOP_FIRST)
-                self.interval_reset([GET_SHIP, EXERCISE_PREPARATION])
+                self.interval_reset(EXERCISE_PREPARATION)
                 continue
 
             if self.appear(DORM_FURNITURE_DETAILS_QUIT, offset=(20, 20)):
                 break
 
-            if self.ui_additional(get_ship=False):
+            if self.ui_additional():
                 self.interval_clear(DORM_CHECK)
                 continue
 

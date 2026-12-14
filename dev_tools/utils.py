@@ -45,20 +45,29 @@ class LuaLoader:
         self._server = self.get_alias(value)
 
     def get_alias(self, server):
-        """解析并返回本地存在的对应服务器别名目录名称。
+        """解析并返回本地磁盘实际存在的对应服务器别名目录名称（大小写安全）。
 
         Args:
             server (str): 输入的服务器代号。
 
         Returns:
-            str: 匹配到的目录名称。
+            str: 匹配到的磁盘目录名称；若目录不可读或未匹配则原样返回 server。
         """
+        try:
+            with os.scandir(self.folder) as entries:
+                directories = {
+                    entry.name.lower(): entry.name
+                    for entry in entries if entry.is_dir()
+                }
+        except OSError:
+            return server
+
         for alias_list in self.server_alias:
             if server in alias_list:
                 for alias in alias_list:
-                    folder = os.path.join(self.folder, alias)
-                    if os.path.exists(folder) and os.path.isdir(folder):
-                        return alias
+                    name = directories.get(alias.lower())
+                    if name is not None:
+                        return name
 
         return server
 

@@ -1,793 +1,683 @@
 import re
+from datetime import datetime
+from pathlib import Path
 
-from dev_tools.slpp import slpp
 from dev_tools.utils import LuaLoader
 
 
-class IslandItem:
-    """岛屿道具数据封装类。"""
-
-    def __init__(self, item):
-        """解析岛屿道具数据。
-
-        在 'sharecfg/island_item_data_template.lua' 中：
-        id: 道具序号
-        name: 服务器中道具名称，默认国服
-        pt_num: 该道具的 PT 值
-        manage_influence: 餐厅经营影响力
-        order_price: 订单系统价格
-
-        Args:
-            item (dict): 道具源数据字典。
-        """
-        self.id = item['id']
-        # self.name = item['name']
-        self.pt_num = item['pt_num']
-        self.manage_influence = item['manage_influence']
-        self.order_price = item['order_price']
-
-    def encode(self):
-        """将道具信息转换为字典保存格式。
-
-        Returns:
-            dict: 包含各语言名称与数值属性的道具数据字典。
-        """
-        data = {
-            # 'id': self.id,
-            'name': {
-                'cn': '',
-                'en': '',
-                'jp': '',
-                # 'tw': '',
-            },
-            'pt_num': self.pt_num,
-            'manage_influence': self.manage_influence,
-            'order_price': self.order_price,
-        }
-        return data
-
-
-class IslandItemExtractor:
-    """岛屿道具提取器，负责从游戏 Lua 数据提取并格式化道具配置。"""
-
-    def __init__(self):
-        """初始化提取器并从 Lua 脚本中读取道具数据。"""
-        self.item = {}
-
-        data = LOADER.load('sharecfg/island_item_data_template.lua', keyword='pg.base.island_item_data_template')
-        for index, item in data.items():
-            if not isinstance(index, int) or 0 < index < 1000 or index > 100000:
-                continue
-
-            self.item[item['id']] = IslandItem(item).encode()
-
-        for index, name in self.extract_item_name('zh-CN').items():
-            self.item[index]['name']['cn'] = name
-        for index, name in self.extract_item_name('en-US').items():
-            self.item[index]['name']['en'] = name
-        for index, name in self.extract_item_name('ja-JP').items():
-            self.item[index]['name']['jp'] = name
-        # for index, name in self.extract_item_name('zh-TW').items():
-        #     self.item[index]['name']['tw'] = name
-
-    def extract_item_name(self, server):
-        """提取指定服务器语言下的道具名称映射。
-
-        Args:
-            server (str): 服务器语言标识（例如 'zh-CN', 'en-US', 'ja-JP'）。
-
-        Returns:
-            dict[int, str]: 道具 ID 到道具名称的映射字典。
-        """
-        LOADER.server = server
-        data = LOADER.load('sharecfg/island_item_data_template.lua', keyword='pg.base.island_item_data_template')
-        out = {}
-        for index, item in data.items():
-            if not isinstance(index, int) or 0 < index < 1000 or index > 100000:
-                continue
-            out[item['id']] = item['name']
-
-        return out
-
-    def encode(self):
-        """将提取的道具数据编码为 Python 字典代码行列表。
-
-        Returns:
-            list[str]: 格式化后的代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_ITEM = {')
-        lines.append("    0: {'name': {'cn': '岛屿开发PT', 'en': 'Island Development Points', 'jp': '離島開発Pt'}, 'pt_num': 1, 'manage_influence': 0, 'order_price': 0},")
-        for index, item in self.item.items():
-            lines.append(f'    {index}: {item},')
-        lines.append('}')
-        return lines
-
-    def write(self, file):
-        """将提取的道具数据写入指定文件。
-
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
-
-
-def unpack_ingredient_dic(dic):
-    """解包配方原料或产物字典。
-
-    Args:
-        dic (dict): 包含原料或产物键值对的字典。
-
-    Returns:
-        dict: 解包后的道具 ID 到数量的映射字典。
-
-    Raises:
-        TypeError: 输入数据不是字典或结构无法解包时抛出。
-    """
-    try:
-        result = {}
-        for _, entry in dic.items():
-            # print(entry)
-            result[entry[0]] = entry[1]
-        return result
-    except TypeError:
-        print(dic)
-        raise
-
-
-class IslandRecipe:
-    """岛屿配方数据封装类。"""
-
-    def __init__(self, recipe):
-        """解析岛屿配方数据。
-
-        在 'sharecfg/island_formula.lua' 中：
-        id: 配方序号
-        name: 服务器名称，默认国服
-        workload: 耗时，单位为 0.1 秒
-        commission_cost: 嵌套原料字典，每项为道具 ID 和数量元组
-        production_limit: 单次委托连续生产上限
-        commission_product: 嵌套产物字典，为道具 ID 和数量
-        second_product_display: 嵌套副产物字典，为道具 ID 和数量
-
-        Args:
-            recipe (dict): 配方数据字典。
-        """
-        self.id = recipe['id']
-        # self.name = recipe['name']
-        self.workload = recipe['workload']
-        self.commission_cost = recipe['commission_cost']
-        # self.production_limit = recipe['production_limit']
-        self.commission_product = recipe['commission_product']
-        self.second_product_display = recipe['second_product_display']
-
-    def encode(self):
-        """将配方信息转换为字典结构。
-
-        Returns:
-            dict: 配方 ID 到详细参数的字典。
-        """
-        data = {
-            self.id: {
-                # 'name': self.name,
-                'workload': self.workload,
-                'commission_cost': unpack_ingredient_dic(self.commission_cost),
-                # 'production_limit': self.production_limit,
-                'commission_product': unpack_ingredient_dic(self.commission_product),
-                'second_product_display': unpack_ingredient_dic(self.second_product_display),
-            }
-        }
-        return data
-
-
-class IslandRecipeExtractor:
-    """岛屿配方提取器。"""
-
-    def __init__(self):
-        """初始化提取器并加载解析配方数据。"""
-        self.recipe = {}
-        data = LOADER.load('sharecfg/island_formula.lua')
-        for index, item in data.items():
-            if not isinstance(index, int) or not (index // 10000 < 700 or index // 10000 >= 990):
-                continue
-            if item['attribute'] in [1, 2, 3, 4, 6]:
-                self.recipe.update(IslandRecipe(item).encode())
-
-                # print(item['id'],
-                #       item['name'],
-                #       item['workload'] // 10,
-                #       item['commission_cost'],
-                #       item['production_limit'],
-                #       item['commission_product'],
-                #       item['second_product_display'])
-
-    def encode(self):
-        """将配方列表编码为 Python 代码行列表。
-
-        Returns:
-            list[str]: 格式化后的代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_RECIPE = {')
-        for index, recipe in self.recipe.items():
-            lines.append(f'    {index}: {recipe},')
-        lines.append('}')
-        return lines
-
-    def write(self, file):
-        """将配方数据写入文件。
-
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, '', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
-
-
-def unpack_activity_formula(dic):
-    """解包活动配方列表。
-
-    Args:
-        dic (dict): 活动配方嵌套字典。
-
-    Returns:
-        list: 解包后的配方 ID 列表。
-    """
-    try:
-        result = []
-        for _, entry in dic.items():
-            result += [item for _, item in entry[1].items()]
-        return result
-    except TypeError:
-        print(dic)
-
-
-class IslandProduction:
-    """岛屿生产槽位封装类。"""
-
-    def __init__(self, slot):
-        """解析生产槽位数据。
-
-        在 'sharecfg/island_production_slot.lua' 中：
-        type: 1 = 农业, 2 = 矿业, 3 = 牧业, 4 = 餐饮, 6 = 工业
-        place: 槽位位置
-        exclusion_slot: 互斥槽位 ID
-        formula: 适用配方
-        activity_formula: 活动 ID 与活动配方
-
-        Args:
-            slot (dict): 槽位配置字典。
-        """
-        self.id = slot['id']
-        self.attribute = slot['attribute']
-        self.place = slot['place']
-        self.formula = [item for _, item in slot['formula'].items()]
-        self.activity_formula = unpack_activity_formula(slot['activity_formula'])
-
-    def encode(self):
-        """编码生产槽位数据。
-
-        Returns:
-            dict: 槽位 ID 映射的属性字典。
-        """
-        data = {
-            self.id: {
-                'attribute': self.attribute,
-                'place': self.place,
-                'formula': self.formula,
-                'activity_formula': self.activity_formula,
-            }
-        }
-        return data
-
-
-class IslandProductionExtractor:
-    """岛屿生产槽位提取器。"""
-
-    def __init__(self):
-        """初始化提取器并加载生产槽位数据。"""
-        self.slot = {}
-        data = LOADER.load('sharecfg/island_production_slot.lua')
-        for index, item in data.items():
-            if not isinstance(index, int) or index < 9000 or index > 10000:
-                continue
-            # print(item['attribute'], item['place'], item['formula'], item['activity_formula'])
-            self.slot.update(IslandProduction(item).encode())
-
-    def encode(self):
-        """将生产槽位编码为代码行列表。
-
-        Returns:
-            list[str]: 代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_SLOT = {')
-        for index, slot in self.slot.items():
-            lines.append(f'    {index}: {slot},')
-        lines.append('}')
-        return lines
-
-    def write(self, file):
-        """将槽位数据写入文件。
-
-        Args:
-            file (str): 目标文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
-
-
-class IslandShopItemExtractor:
-    """岛屿商店商品提取器。"""
-
-    def __init__(self):
-        """初始化提取器并加载商店商品数据。"""
-        self.item = {}
-        data = LOADER.load('sharecfg/island_shop_goods.lua', keyword='pg.base.island_shop_goods')
-        for index, item in data.items():
-            if not isinstance(index, int) or index < 100000 or index >= 412000:
-                continue
-            try:
-                self.item[index] = {
-                    'resource_consume': {item['resource_consume'][1]: item['resource_consume'][2]},
-                    'items': {
-                        itm[1]: itm[2] for _, itm in item['items'].items()
-                    },
-                }
-                # print(self.item[index])
-            except Exception:
-                print(index, item)
-                raise
-
-    def encode(self):
-        """将商店商品编码为代码行列表。
-
-        Returns:
-            list[str]: 代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_SHOP_ITEM = {')
-        for index, item in self.item.items():
-            lines.append(f'    {index}: {item},')
-        lines.append('}')
-        return lines
-
-    def write(self, file):
-        """将商店商品数据写入文件。
-
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
-
-
-class IslandExchangeRecipeExtractor:
-    """岛屿物资兑换配方提取器。"""
-
-    def __init__(self):
-        """初始化提取器并加载兑换模板。"""
-        self.item = {}
-        data = LOADER.load('sharecfg/island_exchange_template.lua')
-        for index, item in data.items():
-            if not isinstance(index, int):
-                continue
-            try:
-                self.item[index] = {
-                    'resource_consume': {item['origin_item']: 1},
-                    'items': {
-                        item['target_item']: item['target_num']
-                    },
-                }
-            except Exception:
-                print(index, item)
-                raise
-
-    def encode(self):
-        """将兑换配方编码为代码行列表。
-
-        Returns:
-            list[str]: 代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_EXCHANGE_RECIPE = {')
-        for index, item in self.item.items():
-            lines.append(f'    {index}: {item},')
-        lines.append('}')
-        return lines
+SERVERS = ('cn', 'en', 'jp', 'tw')
+SEASON_ACTIVITY_TYPES = (5001, 5002, 5003, 5004)
+
+
+def load_island_table(loader, name):
+    """Index keyed and array-style Lua tables by their record IDs."""
+    return {
+        item.get('id', index): item
+        for index, item in loader.load(f'sharecfg/{name}.lua').items()
+        if isinstance(index, int)
+    }
+
+
+def localize_names(records, table, get_name=lambda item: item['name']):
+    for server in SERVERS:
+        loader = LuaLoader(LOADER.folder, server=server)
+        for index, item in load_island_table(loader, table).items():
+            if index in records:
+                records[index]['name'][server] = get_name(item)
+
+
+def encode_table(name, records, expand=False):
+    """Preserve insertion order: ingredient mappings follow their UI positions."""
+    lines = [f'{name} = {{']
+    for key, value in records.items():
+        if expand:
+            lines.append(f'    {key!r}: {{')
+            lines.extend(f'        {field!r}: {content!r},' for field, content in value.items())
+            lines.append('    },')
+        else:
+            lines.append(f'    {key!r}: {value!r},')
+    lines.append('}')
+    return lines
+
+
+def unpack_ingredient_dic(ingredients):
+    return {entry[0]: entry[1] for entry in ingredients.values()}
 
 
 def island_time_to_sql_time(island_time):
-    """将游戏内部岛屿时间格式转换为 SQL 标准日期时间字符串。
-
-    时间格式形如: {0: {0: 2026, 1: 2, 2: 5}, 1: {0: 12, 1: 0, 2: 0}}
-
-    Args:
-        island_time (dict): 包含年月日、时分秒的嵌套字典。
-
-    Returns:
-        str: 格式化后的时间字符串 (YYYY-MM-DD HH:MM:SS)。
-    """
-    year = island_time[0][0]
-    month = island_time[0][1]
-    day = island_time[0][2]
-    hour = island_time[1][0]
-    minute = island_time[1][1]
-    second = island_time[1][2]
-    return f'{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}'
+    """Convert the Lua {date, time} pair into a sortable timestamp."""
+    date, time = island_time[0], island_time[1]
+    return f'{date[0]:04}-{date[1]:02}-{date[2]:02} {time[0]:02}:{time[1]:02}:{time[2]:02}'
 
 
-class IslandSeason:
-    """岛屿赛季数据封装类。"""
+def dates_within_24_hours(first, second):
+    try:
+        first = datetime.strptime(first, '%Y-%m-%d %H:%M:%S')
+        second = datetime.strptime(second, '%Y-%m-%d %H:%M:%S')
+        return abs((first - second).total_seconds()) <= 86400
+    except (ValueError, TypeError):
+        return False
 
-    def __init__(self, season):
-        """解析赛季配置数据。
 
-        在 'sharecfg/island_season.lua' 中：
-        id: 赛季序号
-        time: 赛季有效时间范围
-        task_list: 该赛季的任务列表
-
-        Args:
-            season (dict): 赛季配置字典。
-        """
-        # self.id = season['id']
-        self.end_time = island_time_to_sql_time(season['time'][1])
-        self.task_list = [task for _, task in season['task_list'].items()]
-
-    def encode(self):
-        """编码赛季数据。
-
-        Returns:
-            dict: 包含结束时间与任务列表的字典。
-        """
-        data = {
-            'end_time': self.end_time,
-            'task_list': self.task_list,
+class IslandItemExtractor:
+    def __init__(self):
+        self.item = {
+            0: {
+                'name': {
+                    'cn': '岛屿开发PT', 'en': 'Island Development Points',
+                    'jp': '離島開発Pt', 'tw': '島嶼開發PT',
+                },
+                'pt_num': 1,
+                'manage_influence': 0,
+                'order_price': 0,
+            },
         }
-        return data
+        self.item.update({
+            index: {
+                'name': dict.fromkeys(SERVERS, ''),
+                'pt_num': item['pt_num'],
+                'manage_influence': item['manage_influence'],
+                'order_price': item['order_price'],
+            }
+            for index, item in load_island_table(LOADER, 'island_item_data_template').items()
+            if not (1 < index < 1000 or index > 100000)
+        })
+        localize_names(self.item, 'island_item_data_template')
+
+
+class IslandRecipeExtractor:
+    def __init__(self):
+        self.recipe = {
+            index: self.extract_recipe(item)
+            for index, item in load_island_table(LOADER, 'island_formula').items()
+            if not 7000000 <= index < 9900000 and item['attribute'] in (1, 2, 3, 4, 6)
+        }
+        localize_names(self.recipe, 'island_formula')
+
+    def extract_recipe(self, item):
+        return {
+            'name': dict.fromkeys(SERVERS, ''),
+            'attribute': item['attribute'],
+            'workload': item['workload'],  # Units of 0.1 seconds.
+            'commission_cost': unpack_ingredient_dic(item['commission_cost']),
+            'production_limit': item['production_limit'],
+            'commission_product': unpack_ingredient_dic(item['commission_product']),
+            'second_product_display': unpack_ingredient_dic(item['second_product_display']),
+        }
+
+
+class IslandProductionExtractor:
+    def __init__(self):
+        self.slot = {
+            index: {
+                'attribute': item['attribute'],
+                'place': item['place'],
+                'formula': list(item['formula'].values()),
+            }
+            for index, item in load_island_table(LOADER, 'island_production_slot').items()
+            if 9000 <= index <= 10000
+        }
+
+
+def get_slot_ingredient_sources(slots, recipes, conversions, seasonal_formulas=None):
+    """Find which slots can supply ingredients, including shop and fish exchanges."""
+    seasonal_formulas = seasonal_formulas or {}
+    products = {}
+    ingredients = {}
+    for slot_id, slot in slots.items():
+        products[slot_id] = set()
+        ingredients[slot_id] = set()
+        for recipe_id in slot['formula'] + seasonal_formulas.get(slot_id, []):
+            recipe = recipes[recipe_id]
+            products[slot_id].update(recipe['commission_product'])
+            products[slot_id].update(recipe['second_product_display'])
+            ingredients[slot_id].update(recipe['commission_cost'])
+
+        # These conversions can happen during dispatch without waiting for
+        # another production slot: wheat -> flour, crops -> feed, fish -> meat.
+        while True:
+            converted = {
+                item_id
+                for conversion in conversions
+                if products[slot_id].intersection(conversion['resource_consume'])
+                for item_id in conversion['items']
+            }
+            if converted <= products[slot_id]:
+                break
+            products[slot_id].update(converted)
+
+    return {
+        slot_id: sorted(
+            source_id for source_id, items in products.items()
+            if items.intersection(cost)
+        )
+        for slot_id, cost in ingredients.items()
+    }
+
+
+class IslandActivityExtractor:
+    def __init__(self):
+        island_activities = load_island_table(LOADER, 'island_activity_template')
+        activities = load_island_table(LOADER, 'activity_template')
+        self.activity = {
+            index: {
+                'type': activities[index]['type'],
+                'start_time': dict.fromkeys(SERVERS, ''),
+                'end_time': dict.fromkeys(SERVERS, ''),
+                'config_data': list(activities[index]['config_data'].values()),
+            }
+            for index in island_activities if index >= 990000
+        }
+        for server in SERVERS:
+            loader = LuaLoader(LOADER.folder, server=server)
+            for index, item in load_island_table(loader, 'activity_template').items():
+                if index not in self.activity:
+                    continue
+                period = item['time']
+                if period == 'always':
+                    self.activity[index]['start_time'][server] = None
+                    self.activity[index]['end_time'][server] = None
+                elif isinstance(period, dict) and period[0] == 'timer':
+                    self.activity[index]['start_time'][server] = island_time_to_sql_time(period[1])
+                    self.activity[index]['end_time'][server] = island_time_to_sql_time(period[2])
+
+
+class IslandWildGatherExtractor:
+    # Lua only supplies the product icon. These observed yields are per gather
+    # point, not the total across the two seasonal points of each product.
+    item_id_to_count = {
+        2606: 1,
+        4001: 4,
+        4002: 8,
+        4003: 12,
+        4004: 3,
+        4015: 4,
+        4016: 8,
+        4017: 12,
+        4018: 4,
+        4029: 8,
+        4030: 8,
+        4031: 4,
+        4032: 8,
+        4043: 4,
+        4044: 12,
+        4045: 6,
+        4046: 6,
+    }
+
+    def __init__(self):
+        self.gather = {
+            index: self.extract_gather(item)
+            for index, item in load_island_table(LOADER, 'island_wild_gather').items()
+        }
+
+    def extract_gather(self, item):
+        item_id = int(item['icon'].split('_')[-1])
+        return {'product': {item_id: self.item_id_to_count[item_id]}}
+
 
 class IslandSeasonExtractor:
-    """岛屿赛季数据提取器。"""
-
     def __init__(self):
-        """初始化提取器并加载赛季数据。"""
-        self.season = {}
-        data = LOADER.load('sharecfg/island_season.lua')
-        for index, item in data.items():
-            if not isinstance(index, int):
-                continue
-            # print(item['task_list'].values())
-            self.season[item['id']] = IslandSeason(item).encode()
-        # print(self.season)
-
-    def encode(self):
-        """将赛季数据编码为代码行列表。
-
-        Returns:
-            list[str]: 代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_SEASON = {')
-        for index, season in self.season.items():
-            lines.append(f'    {index}: {season},')
-        lines.append('}')
-        return lines
-
-    def write(self, file):
-        """将赛季数据写入文件。
-
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
-
-    def get_latest_season(self):
-        """获取最新的赛季 ID。
-
-        Returns:
-            int: 最新赛季编号。
-        """
-        return list(self.season.keys())[-1]
-
-class IslandSeasonalTaskExtractor(IslandSeasonExtractor):
-    """岛屿赛季任务提取器。"""
-
-    def __init__(self):
-        """初始化提取器并加载当前最新赛季关联的任务数据。"""
-        super().__init__()
-        self.target_id_to_task_id = {}
-        current_season = self.get_latest_season()
-        self.task_list = self.season[current_season]['task_list']
-        print(self.task_list)
-        self.task = {}
-        data = LOADER.load('sharecfg/island_task.lua', keyword='pg.base.island_task')
-        for index, item in data.items():
-            if not isinstance(index, int):
-                continue
-            if item['id'] not in self.task_list:
-                continue
-            self.task[item['id']] = {
-                'name': {
-                    'cn': '',
-                    'en': '',
-                    'jp': '',
-                    # 'tw': '',
-                },
-                'target_id': item['target_id'][0],
+        self.season = {
+            index: {
+                'start_time': dict.fromkeys(SERVERS, ''),
+                'end_time': dict.fromkeys(SERVERS, ''),
             }
-            self.target_id_to_task_id[item['target_id'][0]] = item['id']
-        for index, name in self.extract_item_name('zh-CN').items():
-            self.task[index]['name']['cn'] = name
-        for index, name in self.extract_item_name('en-US').items():
-            self.task[index]['name']['en'] = name
-        for index, name in self.extract_item_name('ja-JP').items():
-            self.task[index]['name']['jp'] = name
-        # for index, name in self.extract_item_name('zh-TW').items():
-        #     self.item[index]['name']['tw'] = name
-        data = LOADER.load('sharecfg/island_task_target.lua', keyword='pg.base.island_task_target')
-        for index, item in data.items():
-            if not isinstance(index, int):
-                continue
-            if item['id'] not in self.target_id_to_task_id:
-                continue
-            task_id = self.target_id_to_task_id[item['id']]
-            if isinstance(item['target_param'], dict):
-                self.task[task_id]['target'] = {item['target_param'][0]: item['target_num']}
+            for index in load_island_table(LOADER, 'island_season')
+        }
+        for server in SERVERS:
+            loader = LuaLoader(LOADER.folder, server=server)
+            for index, item in load_island_table(loader, 'island_season').items():
+                self.season[index]['start_time'][server] = island_time_to_sql_time(item['time'][0])
+                self.season[index]['end_time'][server] = island_time_to_sql_time(item['time'][1])
+
+
+class IslandTaskExtractor:
+    def __init__(self):
+        targets = load_island_table(LOADER, 'island_task_target')
+        self.task = {
+            index: self.extract_task(item, targets)
+            for index, item in load_island_table(LOADER, 'island_task').items()
+        }
+        localize_names(self.task, 'island_task')
+
+    def extract_task(self, item, targets):
+        target_id = item['target_id'][0]
+        target = targets.get(target_id, {})
+        params = target.get('target_param')
+        return {
+            'name': dict.fromkeys(SERVERS, ''),
+            'target_id': target_id,
+            'target': {params[0]: target['target_num']} if isinstance(params, dict) else {},
+        }
+
+
+class IslandSeasonRequestExtractor:
+    def __init__(self):
+        self.request = {
+            index: self.extract_order(item)
+            for index, item in load_island_table(LOADER, 'island_order').items()
+        }
+
+    def extract_order(self, item):
+        return {
+            'activity_id': item['activity_id'],
+            'group_id': item.get('group_id', item.get('groud_id', item['activity_id'])),
+            'next_order': item['next_order'],
+            'season_pt_num': item['season_pt_num'],
+            'request': unpack_ingredient_dic(item['request']) if isinstance(item['request'], dict) else {},
+            'award': {item['award'][0]: item['award'][1]} if isinstance(item['award'], dict) else {},
+        }
+
+
+class IslandShopExtractor:
+    def __init__(self):
+        self.shop = {}
+        for index, item in load_island_table(LOADER, 'island_shop_template').items():
+            if item['tag_type'] == 3:
+                parent_id = item['second_shop']
+            elif item['tag_type'] == 2:
+                parent_id = item['first_shop']
             else:
-                self.task[task_id]['target'] = {}
+                parent_id = None
+            self.shop[index] = {
+                'name': dict.fromkeys(SERVERS, ''),
+                'tag_type': item['tag_type'],
+                'order': item['order'],
+                'parent_id': parent_id,
+                'currency': [coin[2] for coin in item['top_resource'].values()]
+                if isinstance(item['top_resource'], dict) else [],
+                'goods': list(item['goods_id'].values()) if isinstance(item['goods_id'], dict) else [],
+            }
+        localize_names(self.shop, 'island_shop_template', lambda item: item['tag_icon'][0])
 
-    def extract_item_name(self, server):
-        """提取指定服务器语言下的任务名称。
+        # Correct the ordering of these shops in the Lua data.
+        for index, order in ((10020, 1), (10021, 1), (10112, 2), (10113, 3)):
+            self.shop[index]['order'] = order
+        self.isolated_shop = {
+            index: shop for index, shop in self.shop.items() if 10019 <= index < 10130
+        }
 
-        Args:
-            server (str): 服务器标识。
 
-        Returns:
-            dict[int, str]: 任务 ID 到任务名称的映射。
-        """
-        LOADER.server = server
-        data = LOADER.load('sharecfg/island_task.lua', keyword='pg.base.island_task')
-        out = {}
-        for index, item in data.items():
-            if not isinstance(index, int) or not item['id'] in self.task.keys():
-                continue
-            out[item['id']] = item['name']
+class IslandShopItemExtractor:
+    def __init__(self):
+        self.item = {
+            index: self.extract_goods(item)
+            for index, item in load_island_table(LOADER, 'island_shop_goods').items()
+            if 100000 <= index < 412000
+        }
+        self.item_to_recipe_id = {
+            product: index for index, item in self.item.items() for product in item['items']
+        }
+        localize_names(self.item, 'island_shop_goods', lambda item: item['goods_name'])
 
-        return out
+    def extract_goods(self, item):
+        return {
+            'name': dict.fromkeys(SERVERS, ''),
+            'resource_consume': {item['resource_consume'][1]: item['resource_consume'][2]},
+            'items': {entry[1]: entry[2] for entry in item['items'].values()},
+        }
 
-    def encode(self):
-        """将赛季任务编码为代码行列表。
 
-        Returns:
-            list[str]: 代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_SEASONAL_TASK = {')
-        for index, task in self.task.items():
-            lines.append(f'    {index}: {task},')
-        lines.append('}')
-        return lines
+class IslandExchangeRecipeExtractor:
+    def __init__(self):
+        self.item = {
+            index: {
+                'resource_consume': {item['origin_item']: 1},
+                'items': {item['target_item']: item['target_num']},
+            }
+            for index, item in load_island_table(LOADER, 'island_exchange_template').items()
+        }
 
-    def write(self, file):
-        """将赛季任务数据写入文件。
 
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
+class IslandProductionPlaceExtractor:
+    def __init__(self):
+        commissions = load_island_table(LOADER, 'island_production_commission')
+        self.place = {
+            index: {
+                'name': dict.fromkeys(SERVERS, ''),
+                'slot': [commissions[commission]['slot'] for commission in item['commission_slot'].values()],
+            }
+            for index, item in load_island_table(LOADER, 'island_production_place').items()
+        }
+        localize_names(self.place, 'island_production_place')
+        for place in self.place.values():
+            place['name']['cn'] = place['name']['cn'].strip()
+
 
 class IslandRestaurantExtractor:
-    """岛屿餐厅料理配方提取器。"""
-
     def __init__(self):
-        """初始化提取器并加载餐厅配方数据。"""
-        self.restaurant = {}
-        data = LOADER.load('sharecfg/island_manage_restaurant.lua')
-        for index, item in data.items():
-            if not isinstance(index, int):
-                continue
-            self.restaurant.update({
-                item['id']: {
-                    recipe[0]: recipe[1] for _, recipe in item['item_id'].items()
-                }
-            })
-
-    def encode(self):
-        """将餐厅配方编码为代码行列表。
-
-        Returns:
-            list[str]: 代码行列表。
-        """
-        lines = []
-        lines.append('DIC_ISLAND_RESTAURANT_RECIPE = {')
-        for index, restaurant in self.restaurant.items():
-            lines.append(f'    {index}: {restaurant},')
-        lines.append('}')
-        return lines
-
-    def write(self, file):
-        """将餐厅配方写入文件。
-
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
-
-
-class IslandTechnology:
-    """岛屿科技项数据封装类。"""
-
-    def __init__(self, item):
-        """解析岛屿科技项数据。
-
-        Args:
-            item (dict): 科技配置项字典。
-        """
-        self.id = item['id']
-        self.tech_belong = item['tech_belong']
-        self.axis_x = item['axis'][0]
-        self.axis_y = item['axis'][1]
-        self.island_level = item['island_level']
-
-    def encode(self):
-        """编码科技项信息。
-
-        Returns:
-            dict: 科技详情字典。
-        """
-        data = {
-            'name': {
-                'cn': '',
-                'en': '',
-                'jp': '',
-                # 'tw': '',
-            },
-            'tech_belong': self.tech_belong,
-            'axis': (self.axis_x, self.axis_y),
-            'island_level': self.island_level,
+        self.restaurant = {
+            index: unpack_ingredient_dic(item['item_id'])
+            for index, item in load_island_table(LOADER, 'island_manage_restaurant').items()
         }
-        return data
+
 
 class IslandTechnologyExtractor:
-    """岛屿科技树提取器。"""
-
     def __init__(self):
-        """初始化提取器并加载科技树数据。"""
-        self.item = {}
+        self.item = {
+            index: {
+                'name': dict.fromkeys(SERVERS, ''),
+                'tech_belong': item['tech_belong'],
+                'axis': (item['axis'][0], item['axis'][1]),
+                'island_level': item['island_level'],
+            }
+            for index, item in load_island_table(LOADER, 'island_technology_template').items()
+            if item['tech_belong'] != 1
+        }
+        localize_names(self.item, 'island_technology_template', lambda item: item['tech_name'])
 
-        data = LOADER.load('sharecfg/island_technology_template.lua', keyword='pg.base.island_technology_template')
-        for index, item in data.items():
-            if not isinstance(index, int) or item['tech_belong'] == 1:
+
+def seasons_for_period(period, seasons, server='cn'):
+    """Translate Lua timer ranges to season keys, ignoring maintenance hours.
+
+    Match complete season windows before overlap, including retained CN dates
+    on servers with later releases.
+    Seasons switch on their start date. Some activities start at midnight while
+    the season switches at noon, so an overlap on that day alone must not
+    activate the previous season. Ranges may cover more than one season.
+    """
+    if period == 'always':
+        return list(seasons)
+    if not isinstance(period, dict):
+        return []
+    start = island_time_to_sql_time(period[0])
+    end = island_time_to_sql_time(period[1])
+    available = {
+        key: season for key, season in seasons.items()
+        if season['start_time'].get(server) and season['end_time'].get(server)
+    }
+    key = get_season_namespace(start, end, available, server) or get_season_namespace(start, end, available)
+    if key:
+        return [key]
+    start, end = start[:10], end[:10]
+    return [
+        key for key, season in available.items()
+        if start < season['end_time'][server][:10]
+        and season['start_time'][server][:10] < end
+    ]
+
+
+def changed_fields(server_data, current):
+    """Return changed values, keeping localized names in the permanent catalog."""
+    return {
+        field: value for field, value in server_data.items()
+        if field != 'name' and value != current.get(field)
+    }
+
+
+def read_season_namespaces():
+    """Map CN release dates to the shared namespaces used by configuration."""
+    namespaces = {}
+    with open('module/island/README.md', encoding='utf-8') as f:
+        for line in f:
+            if re.match(r'^\|\s*\d{8}\s*\|', line):
+                date, _, namespace, _, cn, _, _, _ = [cell.strip() for cell in line.strip('| \n').split('|')]
+                if cn != '-':
+                    namespaces[date] = namespace.replace(' ', '_')
+    return namespaces
+
+
+def get_season_namespace(start_time, end_time, seasons, server='cn'):
+    """Match an observed server window to its canonical CN season namespace."""
+    matches = [
+        key for key, season in seasons.items()
+        if dates_within_24_hours(start_time, season['start_time'].get(server))
+        and dates_within_24_hours(end_time, season['end_time'].get(server))
+    ]
+    if len(matches) > 1:
+        raise ValueError(f'Ambiguous {server} season window: {start_time} - {end_time}')
+    return matches[0] if matches else None
+
+
+class IslandSeasonDataExtractor:
+    def __init__(self, recipes, production, shops, tasks, gathers, restaurants, exchanges):
+        self.activity = IslandActivityExtractor().activity
+        orders = IslandSeasonRequestExtractor()
+        self.request = orders.request
+        namespaces = read_season_namespaces()
+        season_schedule = {}
+        season_keys = {}
+        self.season = {}
+        for index, season in IslandSeasonExtractor().season.items():
+            key = namespaces[season['start_time']['cn'][:10].replace('-', '')]
+            season_schedule[key] = season
+            season_keys[index] = key
+            self.season[key] = {'id': index}
+        self.server_overrides = {}
+        self.seasonal_shop_goods = set()
+        self.seasonal_tasks = set()
+        sources = {}
+        for server in SERVERS:
+            loader = LuaLoader(LOADER.folder, server=server)
+            source = {
+                table: load_island_table(loader, table)
+                for table in (
+                    'island_season', 'activity_template', 'island_production_slot',
+                    'island_wild_gather', 'island_shop_goods', 'island_formula',
+                    'island_task', 'island_task_target', 'island_order',
+                    'island_manage_restaurant',
+                )
+            }
+            sources[server] = source
+            self.seasonal_shop_goods.update(
+                index for index, item in source['island_shop_goods'].items()
+                if index in shops.item and item['time'] != 'always'
+            )
+            self.seasonal_tasks.update(
+                index for index, item in source['island_task'].items()
+                if item['unlock_time'] != 'always'
+            )
+            for item in source['island_season'].values():
+                self.seasonal_tasks.update(item['task_list'].values())
+
+            if server == 'cn':
                 continue
+            for index, item in source['island_manage_restaurant'].items():
+                menu = restaurants.restaurant.setdefault(index, {})
+                for entry in item['item_id'].values():
+                    menu.setdefault(entry[0], entry[1])
 
-            self.item[item['id']] = IslandTechnology(item).encode()
+            overrides = {}
+            for field, table, baseline, encode in (
+                ('recipe_overrides', 'island_formula', recipes.recipe, recipes.extract_recipe),
+                ('shop_goods_overrides', 'island_shop_goods', shops.item, shops.extract_goods),
+                ('task_overrides', 'island_task', tasks.task,
+                 lambda item: tasks.extract_task(item, source['island_task_target'])),
+                ('wild_gather_overrides', 'island_wild_gather', gathers.gather, gathers.extract_gather),
+                ('season_order_overrides', 'island_order', self.request, orders.extract_order),
+            ):
+                changes = {
+                    index: changed_fields(encode(item), baseline[index])
+                    for index, item in source[table].items() if index in baseline
+                }
+                changes = {index: value for index, value in changes.items() if value}
+                if changes:
+                    overrides[field] = changes
+            if overrides:
+                self.server_overrides[server] = overrides
 
-        for index, name in self.extract_item_name('zh-CN').items():
-            self.item[index]['name']['cn'] = name
-        for index, name in self.extract_item_name('en-US').items():
-            self.item[index]['name']['en'] = name
-        for index, name in self.extract_item_name('ja-JP').items():
-            self.item[index]['name']['jp'] = name
-        # for index, name in self.extract_item_name('zh-TW').items():
-        #     self.item[index]['name']['tw'] = name
-
-    def extract_item_name(self, server):
-        """提取指定服务器语言下的科技名称。
-
-        Args:
-            server (str): 服务器标识。
-
-        Returns:
-            dict[int, str]: 科技 ID 到名称的映射。
-        """
-        LOADER.server = server
-        data = LOADER.load('sharecfg/island_technology_template.lua', keyword='pg.base.island_technology_template')
-        out = {}
-        for index, item in data.items():
-            if not isinstance(index, int) or item['tech_belong'] == 1:
+        # Slot tables retain only the current specialties. Item navigation still
+        # identifies where the other retained recipes are produced.
+        recipe_slots = self.get_recipe_slots(sources, production.slot)
+        # Keep seasonal dishes after they leave every server's active menu.
+        for recipe_id, slot_ids in recipe_slots.items():
+            recipe = recipes.recipe[recipe_id]
+            if recipe['attribute'] != 4:
                 continue
-            out[item['id']] = item['tech_name']
+            for slot_id in slot_ids:
+                menu = restaurants.restaurant[production.slot[slot_id]['place']]
+                for item_id in recipe['commission_product']:
+                    menu.setdefault(item_id, recipe_id)
+        conversions = list(shops.item.values()) + list(exchanges.item.values())
+        permanent_sources = get_slot_ingredient_sources(production.slot, recipes.recipe, conversions)
+        for index, source_slots in permanent_sources.items():
+            production.slot[index]['ingredient_source_slots'] = source_slots
 
-        return out
+        for server, source in sources.items():
+            recipe_overrides = self.server_overrides.get(server, {}).get('recipe_overrides', {})
+            effective_recipes = {
+                index: {**recipe, **recipe_overrides.get(index, {})}
+                for index, recipe in recipes.recipe.items()
+            }
+            activities = {season_keys[index]: {} for index in source['island_season']}
+            for activity in source['activity_template'].values():
+                period = activity['time']
+                if activity['type'] not in SEASON_ACTIVITY_TYPES or not isinstance(period, dict):
+                    continue
+                if period.get(0) != 'timer':
+                    continue
+                key = get_season_namespace(
+                    island_time_to_sql_time(period[1]), island_time_to_sql_time(period[2]), season_schedule, server,
+                )
+                if key not in activities:
+                    continue
+                if activity['type'] in activities[key]:
+                    raise ValueError(f'{key}: multiple {server} activities of type {activity["type"]}')
+                activities[key][activity['type']] = activity
+
+            for index, server_season in source['island_season'].items():
+                key = season_keys[index]
+                season = self.season[key]
+                by_type = activities[key]
+                if set(by_type) != set(SEASON_ACTIVITY_TYPES):
+                    raise ValueError(f'{key}: expected four {server} activities, got {list(by_type)}')
+                slot_recipes = {}
+                for recipe_id in sorted(by_type[5004]['config_data'].values()):
+                    for slot_id in recipe_slots[recipe_id]:
+                        slot_recipes.setdefault(slot_id, []).append(recipe_id)
+                content = {
+                    'task_list': list(server_season['task_list'].values()),
+                    'activity': [by_type[kind]['id'] for kind in SEASON_ACTIVITY_TYPES],
+                    'production': slot_recipes,
+                    'wild_gather': {
+                        index: gathers.extract_gather(source['island_wild_gather'][index])
+                        for index in by_type[5003]['config_data'].values()
+                    },
+                    'shop_goods': sorted(
+                        index for index, item in source['island_shop_goods'].items()
+                        if index in self.seasonal_shop_goods
+                        and key in seasons_for_period(item['time'], season_schedule, server)
+                    ),
+                }
+                content['tasks'] = sorted(set(content['task_list']).union(
+                    index for index, item in source['island_task'].items()
+                    if item['unlock_time'] != 'always'
+                    and key in seasons_for_period(item['unlock_time'], season_schedule, server)
+                ))
+                ingredient_sources = get_slot_ingredient_sources(
+                    production.slot, effective_recipes, conversions, content['production'],
+                )
+                content['ingredient_source_slots'] = changed_fields(ingredient_sources, permanent_sources)
+                if server == 'cn':
+                    season.update(content)
+                else:
+                    differences = changed_fields(content, season)
+                    if differences:
+                        season.setdefault('server_overrides', {})[server] = differences
+
+    def get_recipe_slots(self, sources, slots):
+        recipe_slots = {}
+        for source in sources.values():
+            for index, item in source['island_production_slot'].items():
+                if index not in slots:
+                    continue
+                for entry in item['activity_formula'].values():
+                    for recipe_id in entry[1].values():
+                        recipe_slots.setdefault(recipe_id, set()).add(index)
+
+        source = sources['cn']
+        items = load_island_table(LOADER, 'island_item_data_template')
+        places = load_island_table(LOADER, 'island_production_place')
+        commissions = load_island_table(LOADER, 'island_production_commission')
+        recipe_ids = {
+            recipe_id for activity in source['activity_template'].values()
+            if activity['type'] == 5004 for recipe_id in activity['config_data'].values()
+        }
+        for recipe_id in sorted(recipe_ids - recipe_slots.keys()):
+            product = items[source['island_formula'][recipe_id]['item_id']]
+            matching_places = [
+                place for place in places.values()
+                if place['name'].strip() and any(
+                    entry[0].strip().endswith(place['name'].strip()) for entry in product['jump_page'].values()
+                )
+            ]
+            if len(matching_places) != 1:
+                raise ValueError(f'Recipe {recipe_id}: expected one production place from item navigation')
+            matched = {
+                commissions[commission]['slot']
+                for commission in matching_places[0]['commission_slot'].values()
+            }.intersection(slots)
+            if not matched:
+                raise ValueError(f'Recipe {recipe_id}: item navigation has no production slots')
+            recipe_slots[recipe_id] = matched
+        return recipe_slots
 
     def encode(self):
-        """将科技数据编码为代码行列表。
-
-        Returns:
-            list[str]: 代码行列表。
-        """
         lines = []
-        lines.append('DIC_ISLAND_TECHNOLOGY = {')
-        for index, item in self.item.items():
-            lines.append(f'    {index}: {item},')
-        lines.append('}')
+        for name, data in (
+            ('DIC_ISLAND_ACTIVITY', self.activity),
+            ('DIC_ISLAND_SEASON_ORDER', self.request),
+            ('DIC_ISLAND_SERVER_OVERRIDES', self.server_overrides),
+            ('DIC_ISLAND_SEASON', self.season),
+        ):
+            lines.extend(encode_table(name, data, expand=name in ('DIC_ISLAND_SEASON', 'DIC_ISLAND_SERVER_OVERRIDES')))
+            lines.append('')
+        lines.append(f'DIC_ISLAND_SEASONAL_SHOP_GOODS = {sorted(self.seasonal_shop_goods)!r}')
+        lines.append(f'DIC_ISLAND_SEASONAL_TASKS = {sorted(self.seasonal_tasks)!r}')
         return lines
 
-    def write(self, file):
-        """将科技数据写入文件。
 
-        Args:
-            file (str): 目标输出文件路径。
-        """
-        print(f'writing {file}')
-        with open(file, 'w', encoding='utf-8') as f:
-            for text in self.encode():
-                f.write(text + '\n')
+def generate(folder='../AzurLaneLuaScripts', output='module/island'):
+    global LOADER
+    LOADER = LuaLoader(folder, server='CN')
+
+    header = [
+        '# This file was automatically generated by dev_tools/island_extractor.py',
+        "# Don't modify it manually.",
+        '',
+    ]
+    recipe_extractor = IslandRecipeExtractor()
+    production_extractor = IslandProductionExtractor()
+    shop_extractor = IslandShopItemExtractor()
+    exchange_extractor = IslandExchangeRecipeExtractor()
+    task_extractor = IslandTaskExtractor()
+    gather_extractor = IslandWildGatherExtractor()
+    restaurant_extractor = IslandRestaurantExtractor()
+    season_extractor = IslandSeasonDataExtractor(
+        recipe_extractor, production_extractor, shop_extractor, task_extractor,
+        gather_extractor, restaurant_extractor, exchange_extractor,
+    )
+    lines = list(header)
+    for name, data in (
+        ('DIC_ISLAND_ITEM', IslandItemExtractor().item),
+        ('DIC_ISLAND_RECIPE', recipe_extractor.recipe),
+        ('DIC_ISLAND_SLOT', production_extractor.slot),
+        ('DIC_ISLAND_WILD_GATHER', gather_extractor.gather),
+        ('DIC_ISLAND_PRODUCTION_MINING', {index: {2700: 8} for index in range(40101, 40110)}),
+        ('DIC_ISLAND_PRODUCTION_LOGGING', {index: {2800: 8} for index in range(40201, 40210)}),
+        ('DIC_ISLAND_SHOP', IslandShopExtractor().isolated_shop),
+        ('DIC_ISLAND_SHOP_RECIPE', shop_extractor.item),
+        ('DIC_ISLAND_SHOP_ITEM_TO_RECIPE', shop_extractor.item_to_recipe_id),
+        ('DIC_ISLAND_EXCHANGE_RECIPE', exchange_extractor.item),
+        ('DIC_ISLAND_TASK', task_extractor.task),
+        ('DIC_ISLAND_RESTAURANT_MENU_TO_RECIPE', restaurant_extractor.restaurant),
+        ('DIC_ISLAND_TECHNOLOGY', IslandTechnologyExtractor().item),
+        ('DIC_ISLAND_PRODUCTION_PLACE', IslandProductionPlaceExtractor().place),
+    ):
+        lines.extend(encode_table(name, data))
+        lines.append('')
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / 'data.py').write_text('\n'.join(lines), encoding='utf-8')
+    (output / 'season_data.py').write_text('\n'.join(header + season_extractor.encode()) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':
-    FILE = '../AzurLaneLuaScripts'
-    LOADER = LuaLoader(FILE, server='CN')
-    save = './module/island/data.py'
+    import argparse
 
-    lines = []
-    lines.append('# This file was automatically generated by dev_tools/island_extractor.py')
-    lines.append("# Don't modify it manually.")
-    lines.append('')
-    lines.append('DIC_ISLAND_PASSIVE_RECIPE = {')
-    lines.append('    1: {"refresh_times": ["03:00"], "product": {2606: 1}},')
-    lines.append('    2: {"refresh_times": ["03:00"], "product": {2606: 1}},')
-    lines.append('    3: {"refresh_times": ["03:00"], "product": {2606: 1}},')
-    lines.append('    4: {"refresh_times": ["03:00"], "product": {2606: 1}},')
-    lines.append('    5: {"refresh_times": ["03:00"], "product": {2606: 1}},')
-    lines.append('    6: {"refresh_times": ["03:00"], "product": {2606: 1}},')
-    lines.append('    40101: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40102: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40103: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40104: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40105: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40106: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40107: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40108: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40109: {"refresh_times": ["03:00", "18:00"], "product": {2700: 8}},')
-    lines.append('    40201: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40202: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40203: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40204: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40205: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40206: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40207: {"refresh_times": ["03:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40208: {"refresh_times": ["04:00", "18:00"], "product": {2800: 8}},')
-    lines.append('    40209: {"refresh_times": ["04:00", "18:00"], "product": {2800: 8}},')
-    lines.append('}')
-    lines.append('')
-
-    lines += IslandItemExtractor().encode()
-    lines.append('')
-    lines += IslandRecipeExtractor().encode()
-    lines.append('')
-    lines += IslandProductionExtractor().encode()
-    lines.append('')
-    lines += IslandShopItemExtractor().encode()
-    lines.append('')
-    lines += IslandExchangeRecipeExtractor().encode()
-    lines.append('')
-    lines += IslandSeasonExtractor().encode()
-    lines.append('')
-    lines += IslandSeasonalTaskExtractor().encode()
-    lines.append('')
-    lines += IslandRestaurantExtractor().encode()
-    lines.append('')
-    lines += IslandTechnologyExtractor().encode()
-    with open(save, 'w', encoding='utf-8') as f:
-        for text in lines:
-            f.write(text + '\n')
+    parser = argparse.ArgumentParser(description='Generate island data from the current CN, EN, JP and TW Lua directories.')
+    parser.add_argument('--lua-folder', default='../AzurLaneLuaScripts')
+    parser.add_argument('--output', default='module/island')
+    args = parser.parse_args()
+    generate(args.lua_folder, args.output)

@@ -16,7 +16,7 @@ from functools import partial
 from module.base.timer import Timer
 from module.config.time_source import now as current_time
 from module.equipment.assets import EQUIPMENT_OPEN
-from module.exception import ScriptError
+from module.exception import GameLoggedInElsewhereError, ScriptError
 from module.logger import logger
 from module.os.assets import FLEET_FLAGSHIP
 from module.os.dock_mixin import DockMixin
@@ -91,6 +91,8 @@ class OpsiFleetAutoChange(CoinTaskMixin, DockMixin, OSMap):
 
             self._notify_auto_change_complete(custom_positions)
 
+        except GameLoggedInElsewhereError:
+            raise
         except Exception as e:
             logger.error(f"[大世界-自动配队] 自动配队执行失败: {e}")
             self._handle_auto_change_error(str(e))
@@ -121,6 +123,8 @@ class OpsiFleetAutoChange(CoinTaskMixin, DockMixin, OSMap):
             )
             leveling.os_check_leveling(open_ship_info=open_ship_info)
             logger.info("[大世界-自动配队] 经验检测完成")
+        except GameLoggedInElsewhereError:
+            raise
         except Exception as e:
             logger.warning(f"[大世界-自动配队] 经验检测失败: {e}")
 
@@ -198,6 +202,8 @@ class OpsiFleetAutoChange(CoinTaskMixin, DockMixin, OSMap):
         try:
             self.ui_goto(page_main)
             logger.info("[大世界-自动配队] 已回到主界面")
+        except GameLoggedInElsewhereError:
+            raise
         except Exception as e:
             logger.warning(f"[大世界-自动配队] 回到主界面失败: {e}")
 

@@ -216,6 +216,7 @@ class WorkerThread:
         """
         self.job: "Job | None" = None
         self.thread_pool = thread_pool
+        self._killed = False
         # 此 Lock 的使用方式非常规。
         #
         # "未锁定" 表示有待处理的任务已分配给我们；
@@ -240,28 +241,38 @@ class WorkerThread:
 
         result = capture(func, *args, **kwargs)
 
+        killed = self._killed or (
+            isinstance(result, Error) and isinstance(result.error, _JobKill)
+        )
+        if killed:
+            # 已被标记终止的线程不得再放回空闲队列，避免空闲退出时 all_workers KeyError
+            # 或残留状态污染后续任务。
+            self._killed = True
+            self.thread_pool.idle_workers.pop(self, None)
+            self.thread_pool.all_workers.pop(self, None)
+            self.thread_pool.release_full_lock()
+            return
+
         # 通知线程池我们已空闲，可以接受新任务。
         # 在调用 'deliver' 之前执行，这样如果 'deliver' 触发了新任务，
         # 可以分配给我们而不是创建新线程。
         self.thread_pool.idle_workers[self] = None
         self.thread_pool.release_full_lock()
 
-        # 传递结果
-        if isinstance(result, Error) and isinstance(result.error, _JobKill):
-            # 任务被终止
-            pass
-        else:
-            # 任务完成，放入结果并通知
-            with job.put_lock:
-                job.queue.append(result)
+        # 任务完成，放入结果并通知
+        with job.put_lock:
+            job.queue.append(result)
+            if hasattr(job, 'worker'):
                 del job.worker
-                job.notify_get.release()
+            job.notify_get.release()
 
     def _work(self) -> None:
-        while True:
+        while not self._killed:
             if self.worker_lock.acquire(timeout=WorkerPool.IDLE_TIMEOUT):
                 # 获取到任务
                 self._handle_job()
+                if self._killed:
+                    return
             else:
                 # 获取锁超时，可以退出。但存在竞态条件：
                 # 可能在即将退出时被分配了任务，因此需要检查。
@@ -274,7 +285,7 @@ class WorkerThread:
                     continue
                 else:
                     # 成功从空闲队列中移除自己，不会再有新任务，可以安全退出。
-                    del self.thread_pool.all_workers[self]
+                    self.thread_pool.all_workers.pop(self, None)
                     self.thread_pool.release_full_lock()
                     return
 
@@ -286,11 +297,20 @@ class WorkerThread:
         Returns:
             bool: 成功终止返回 True，失败返回 False。
         """
-        # 向线程发送 SystemExit
-        thread_id = ctypes.c_long(self.thread.ident)
+        self._killed = True
+        ident = self.thread.ident
+        if ident is None or not self.thread.is_alive():
+            self.thread_pool.idle_workers.pop(self, None)
+            self.thread_pool.all_workers.pop(self, None)
+            self.thread_pool.release_full_lock()
+            return True
+
+        # 向线程发送异步终止异常（Windows 下线程 ID 为无符号长整型）
+        thread_id = ctypes.c_ulong(ident)
         res = ctypes.pythonapi.PyThreadState_SetAsyncExc(
             thread_id, ctypes.py_object(_JobKill))
         if res <= 1:
+            self.thread_pool.idle_workers.pop(self, None)
             self.thread_pool.all_workers.pop(self, None)
             self.thread_pool.release_full_lock()
             return True
@@ -299,8 +319,8 @@ class WorkerThread:
                 job = self.job
             except AttributeError:
                 job = None
-            logger.error(f'[设备-线程] 终止线程 {self.thread.ident} 失败，来自任务 {job}')
-            # 发送 SystemExit 失败，重置它
+            logger.error(f'[设备-线程] 终止线程 {ident} 失败，来自任务 {job}')
+            # 发送异步异常失败，重置它
             ctypes.pythonapi.PyThreadState_SetAsyncExc(thread_id, 0)
             return False
 

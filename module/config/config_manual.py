@@ -57,13 +57,14 @@ class ManualConfig:
     > OpsiDaily > OpsiShop > OpsiVoucher
     > OpsiScheduling
     > OpsiAbyssal > OpsiStronghold > OpsiObscure > OpsiArchive
+    > IslandFreebie > IslandCollect
+    > IslandBusiness > IslandSeasonTask
+    > IslandOrder > IslandTransport
     > Daily > LimitChallenge > Hard > OpsiAshBeacon > OpsiMonthBoss
     > Sos > EventSp > EventA > EventB > EventC > EventD
     > RaidDaily > CoalitionSp > WarArchives > MaritimeEscort
-    > IslandJuuEatery > IslandJuuCoffee > IslandGrill > IslandTeahouse > IslandRestaurant
-    > IslandFarm > IslandRancher > IslandMineForest > IslandDailyGather > IslandManufacture
-    > IslandAirDrop > IslandBusiness
     > Event > Event2 > Event3 > Raid > Hospital > HospitalEvent > Coalition > CoalitionScuttle > RaidScuttle > Main > Main2 > Main3
+    > IslandProduction
     > OpsiMeowfficerFarming
     > GemsFarming
     > Ambush11
@@ -218,6 +219,11 @@ class ManualConfig:
     # 导致必须选择的选项也会被跳过，例如深渊强制确认、塞壬扫描装置和记录装置交互
     # 在上述情况下禁止点击跳过（SKIP）
     STORY_ALLOW_SKIP = True
+
+    """
+    module.island_handler.recipe
+    """
+    ISLAND_IDLE_ACCUMULATING_DISPATCH_HOURS = 6
 
     """
     module.map.fleet

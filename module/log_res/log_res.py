@@ -146,7 +146,10 @@ class LogRes:
         task = getattr(getattr(self.config, 'task', None), 'command', None)
         source = self.__dict__.get('_observation_source') or task or 'task_observation'
         stamp = self.__dict__.get('_recorded_at') or now()
-        ProgramStore(Path(filepath_config(instance)).parent).observe(instance, name, value, stamp.isoformat(sep=' '), source)
+        try:
+            ProgramStore(Path(filepath_config(instance)).parent).observe(instance, name, value, stamp.isoformat(sep=' '), source)
+        except Exception as error:
+            logger.warning(f'[日志资源] 写入调度资源观察失败，已忽略: {type(error).__name__}: {error}')
         from module.statistics.resource_flow import observe
         observe(self.config, name, current, source, observed_at=stamp)
 

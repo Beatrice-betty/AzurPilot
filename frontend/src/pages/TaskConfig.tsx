@@ -109,6 +109,19 @@ export function TaskConfig() {
     }
   }
 
+  async function playWalk(route: string) {
+    setBusy(true)
+    try {
+      await queue.settled()
+      await api.request('islandWalk.play', {instance, route})
+      notify(ui('task.started'))
+    } catch (error) {
+      notify((error as Error).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const groups = schema?.args[task]
   const visibleGroups = Object.entries(groups ?? {}).map(([group, fields]) => {
     const visible = Object.entries(fields).filter(([arg, field]) => {
@@ -196,6 +209,8 @@ export function TaskConfig() {
         const readonly = ['disabled', 'readonly'].includes(field.display ?? '') || ['storage', 'stored', 'state', 'lock'].includes(field.type)
         // 「立刻运行」只对每个任务的调度时间有意义，其他时间字段（如仪表盘记录时间）不显示。
         const runNow = group === 'Scheduler' && arg === 'NextRun' && !readonly
+        const playWalkLabel = task === 'IslandGeneral' && group === 'IslandWalk'
+          ? ui('task.playWalk', {route: label}) : undefined
         const clearProgress = path === 'OpsiExplore.OpsiExplore.ExploreProgress'
           || path === 'OpsiScheduling.OpsiSmartExplore.Progress'
         const isMultiline = ['textarea', 'task_priority', 'yaml', 'storage'].includes(field.type) || field.mode === 'yaml'
@@ -247,6 +262,14 @@ export function TaskConfig() {
                       const {payload, text, error} = prepareValue('', field)
                       queue.change(path, text ?? '', payload, error)
                     }}><Play size={15}/></button>
+                </div>
+              )}
+              {playWalkLabel && (
+                <div className="field-actions">
+                  <button type="button" className="button subtle icon-only" aria-label={playWalkLabel} title={playWalkLabel}
+                    disabled={busy || connection !== 'ready'} onClick={() => { void playWalk(arg) }}>
+                    <Play size={15}/>
+                  </button>
                 </div>
               )}
               {clearProgress && (

@@ -310,3 +310,8 @@ def opsi_explore_cleanup_state_redirect(value):
     if isinstance(value, dict) and value.get('phase') in ('cleanup', 'done') and 'order' in value:
         return dict(value)
     return None
+
+
+def island_waitress_redirect(value):
+    """将旧版餐厅自动店员配置迁移为按经营等级优先。"""
+    return 'business_grade' if value in ('any', 'auto') else value
