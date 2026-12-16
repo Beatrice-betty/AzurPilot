@@ -204,11 +204,15 @@ class MissionHandler(GlobeOperation, ZoneManager):
                 if confirm_timer.reached():
                     logger.info('[大世界处理-任务] 未找到大世界任务')
                     break
-            elif self.is_in_os_mission() \
-                    and self.match_template_color(MISSION_CHECKOUT, offset=checkout_offset, similarity=0.78):
-                # 找到至少一个任务
-                logger.info('[大世界处理-任务] 至少找到一个大世界任务')
-                break
+            elif self.is_in_os_mission():
+                if self.match_template_color(MISSION_CHECKOUT, offset=checkout_offset, similarity=0.78):
+                    # 找到至少一个任务
+                    logger.info('[大世界处理-任务] 至少找到一个大世界任务')
+                    break
+                # 囤积大量消耗紫币的任务时，额外检查月度 Boss 任务避免卡死
+                if self.appear(MISSION_MONTHLY_BOSS, offset=(-20, -20, 20, 400)):
+                    logger.info('[大世界处理-任务] 找到月度 Boss 任务')
+                    break
             else:
                 confirm_timer.reset()
 

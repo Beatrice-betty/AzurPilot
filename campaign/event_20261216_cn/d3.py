@@ -7,7 +7,7 @@ from .d1 import Config as ConfigBase
 MAP = CampaignMap('D3')
 MAP.shape = 'I10'
 MAP.camera_data = ['D6', 'D8', 'F6', 'F8']
-MAP.camera_data_spawn_point = ['D8', 'F8']
+MAP.camera_data_spawn_point = ['D8']
 MAP.map_data = """
     -- -- ++ -- -- -- ++ -- --
     -- -- -- ++ ++ ++ -- -- --
@@ -56,6 +56,10 @@ A10, B10, C10, D10, E10, F10, G10, H10, I10, \
 
 class Config(ConfigBase):
     # ===== Start of generated config =====
+    MAP_CHAPTER_SWITCH_20241219 = True
+    STAGE_ENTRANCE = ['half', '20240725']
+    MAP_HAS_MODE_SWITCH = True
+    MAP_IS_ONE_TIME_STAGE = False
     MAP_SIREN_TEMPLATE = []
     MAP_SIREN_HAS_BOSS_ICON_SMALL = True
     MAP_HAS_SIREN = True

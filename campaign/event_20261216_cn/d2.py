@@ -50,6 +50,10 @@ A8, B8, C8, D8, E8, F8, G8, H8, I8, J8, \
 
 class Config(ConfigBase):
     # ===== Start of generated config =====
+    MAP_CHAPTER_SWITCH_20241219 = True
+    STAGE_ENTRANCE = ['half', '20240725']
+    MAP_HAS_MODE_SWITCH = True
+    MAP_IS_ONE_TIME_STAGE = False
     MAP_SIREN_TEMPLATE = []
     MAP_SIREN_HAS_BOSS_ICON_SMALL = True
     MAP_HAS_SIREN = True

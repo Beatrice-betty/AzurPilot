@@ -328,7 +328,7 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
         if self.config.MAP_HAS_MODE_SWITCH:
             # 切换难度会改变图标颜色，复用 CampaignOcr 捕获的入口图像并放宽匹配偏移
             button._match_init = True
-            entrance_offset = (5, 5)
+            entrance_offset = (5, 5)  # 避免与等大空白区域在 Button.match() 中误得 1.0 分
         self.map_clear_percentage_prev = -1
         self.map_clear_percentage_timer.reset()
 
@@ -482,9 +482,15 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
                     if hasattr(self, 'is_combat_loading') and self.is_combat_loading():
                         logger.warning('[地图-操作] 进入地图时战斗加载画面出现')
                         break
+                    if hasattr(self, 'is_combat_executing') and self.is_combat_executing():
+                        logger.warning('Entered map with is_combat_executing appeared')
+                        break
                 else:
                     if hasattr(self, 'is_combat_loading') and self.is_combat_loading():
                         logger.warning('[地图-操作] 进入地图时战斗加载画面出现')
+                        break
+                    if hasattr(self, 'is_combat_executing') and self.is_combat_executing():
+                        logger.warning('Entered map with is_combat_executing appeared')
                         break
                     if self.handle_in_map_with_enemy_searching():
                         # self.handle_map_after_combat_story()

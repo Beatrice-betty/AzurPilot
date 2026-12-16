@@ -45,6 +45,10 @@ A7, B7, C7, D7, E7, F7, G7, H7, I7, \
 
 class Config(ConfigBase):
     # ===== Start of generated config =====
+    MAP_CHAPTER_SWITCH_20241219 = True
+    STAGE_ENTRANCE = ['half', '20240725']
+    MAP_HAS_MODE_SWITCH = True
+    MAP_IS_ONE_TIME_STAGE = False
     MAP_SIREN_TEMPLATE = []
     MAP_SIREN_HAS_BOSS_ICON_SMALL = True
     MAP_HAS_SIREN = True
