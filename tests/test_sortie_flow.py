@@ -12,6 +12,7 @@ import module.config.server as server
 
 server.server = 'cn'
 
+from module.base.base import ModuleBase
 from module.campaign.multiple_sorties import (
     OCR_MULTIPLE_COUNT, OCR_MULTIPLE_OIL,
     MultipleSorties, multiple_sorties_count,
@@ -250,9 +251,9 @@ def test_continuous_sorties_delegate_to_the_existing_round_trip(dock_full):
         return False
 
     context = SimpleNamespace(
-        config=SimpleNamespace(Campaign_Mode='normal', Campaign_Use2xBook=False,
+        config=SimpleNamespace(Campaign_Mode='normal', Campaign_Use2xBook=False, MAP_HAS_MODE_SWITCH=False,
                                StopCondition_OilLimit=1000, StopCondition_OilLimitHardFloor=500),
-        device=SimpleNamespace(screenshot=Mock(), screenshot_interval_set=Mock()),
+        device=SimpleNamespace(image=None, screenshot=Mock(), screenshot_interval_set=Mock()),
         emotion=Mock(), map_get_info=Mock(), get_oil=lambda: 5000,
         MAP=object(), ENTRANCE=entrance, _map_battle=5, lv_reset=Mock(), enter_map=Mock(),
         multiple_sorties_result_appear=lambda: state['page'] == 'result',
@@ -260,6 +261,7 @@ def test_continuous_sorties_delegate_to_the_existing_round_trip(dock_full):
         handle_urgent_commission=lambda: False, handle_story_skip=lambda: False,
         auto_search_execute_a_battle=Mock(side_effect=battle),
     )
+    context.loop = ModuleBase.loop.__get__(context)
     assert MultipleSorties.run_multiple_sorties(context, 2) == (0 if dock_full else 2)
     context.auto_search_execute_a_battle.assert_called_once_with()
     assert context._multiple_sorties_requested == 0
