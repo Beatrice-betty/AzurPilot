@@ -234,9 +234,15 @@ def test_exchange_waits_for_real_quota_increase_after_confirmation_cooldown():
 
 
 @pytest.mark.parametrize('dock_full', [False, True])
-def test_continuous_sorties_delegate_to_the_existing_round_trip(dock_full):
+@pytest.mark.parametrize('entrance_offset', [0, (5, 5)])
+def test_continuous_sorties_delegate_to_the_existing_round_trip(dock_full, entrance_offset):
     state = {'page': 'map'}
     entrance = SimpleNamespace(button=(0, 0, 10, 10))
+
+    def appear(button, offset=0):
+        assert button is entrance
+        assert offset == entrance_offset
+        return state['page'] == 'chapter'
 
     def battle():
         context.config.DOCK_FULL_TRIGGERED = dock_full
@@ -256,7 +262,7 @@ def test_continuous_sorties_delegate_to_the_existing_round_trip(dock_full):
         emotion=Mock(), map_get_info=Mock(), get_oil=lambda: 5000,
         MAP=object(), ENTRANCE=entrance, _map_battle=5, lv_reset=Mock(), enter_map=Mock(),
         multiple_sorties_result_appear=lambda: state['page'] == 'result',
-        appear=lambda button: state['page'] == 'chapter', appear_then_click=click,
+        stage_entrance_offset=entrance_offset, appear=appear, appear_then_click=click,
         handle_urgent_commission=lambda: False, handle_story_skip=lambda: False,
         auto_search_execute_a_battle=Mock(side_effect=battle),
     )

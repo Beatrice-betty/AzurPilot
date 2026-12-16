@@ -324,6 +324,11 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
         fleet_click = 0
         checked_in_map = False
         self.stage_entrance = button
+        self.stage_entrance_offset = 0
+        if self.config.MAP_HAS_MODE_SWITCH:
+            # 切换难度后图标会变色，复用关卡 OCR 时截取的图标。扩大搜索范围，避免等大空白图误匹配。
+            button._match_init = True
+            self.stage_entrance_offset = (5, 5)
         self.map_clear_percentage_prev = -1
         self.map_clear_percentage_timer.reset()
 
@@ -464,7 +469,7 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
                     continue
 
                 # 进入战役
-                if campaign_timer.reached() and self.appear_then_click(button):
+                if campaign_timer.reached() and self.appear_then_click(button, offset=self.stage_entrance_offset):
                     campaign_click += 1
                     campaign_timer.reset()
                     continue

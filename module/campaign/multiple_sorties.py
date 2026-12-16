@@ -189,7 +189,7 @@ class MultipleSorties:
                     result_seen = True
                     if self.appear_then_click(MULTIPLE_SORTIES_RESULT_EXIT, offset=(20, 20), interval=2):
                         continue
-                if result_seen and self.appear(self.ENTRANCE):
+                if result_seen and self.appear(self.ENTRANCE, offset=self.stage_entrance_offset):
                     interrupted = (self._multiple_sorties_interrupted
                                    or self._multiple_sorties_stop_requested
                                    or self._multiple_sorties_dock_interrupted
