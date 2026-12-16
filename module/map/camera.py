@@ -73,9 +73,10 @@ class Camera(MapOperation):
         vector = np.array(vector)
         name = 'MAP_SWIPE_' + '_'.join([str(int(round(x))) for x in vector])
         if np.any(np.abs(vector) > self.config.MAP_SWIPE_DROP):
-            # 关卡给出的拖动距离已包含格距和相机倾角，不再乘触控倍率。
-            if self.config.MAP_SWIPE_DISTANCE is not None:
-                distance = np.asarray(self.config.MAP_SWIPE_DISTANCE, dtype=float)
+            # 优先使用地图主题推导的逐轴像素距离，否则回退到旧网格拟合倍率
+            distance = getattr(self.config, 'MAP_SWIPE_DISTANCE', None)
+            if distance is not None:
+                distance = np.asarray(distance, dtype=float)
             elif self.config.DEVICE_CONTROL_METHOD == 'minitouch':
                 distance = self.view.swipe_base * self.config.MAP_SWIPE_MULTIPLY_MINITOUCH
             elif self.config.DEVICE_CONTROL_METHOD == 'MaaTouch':

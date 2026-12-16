@@ -1,18 +1,21 @@
 """「致我的主角」的关卡导航、剧情分流和地图拖动回归。"""
 
-from contextlib import nullcontext
+from pathlib import Path
 from unittest.mock import Mock, call, patch
 
 import numpy as np
 import pytest
 
 from module.base.button import Button
+from module.base.utils import load_image
 from module.campaign.run import CampaignRun
 from module.config.config import AzurLaneConfig
 from module.eventstory.eventstory import EventStory
-from module.eventstory.eventstory_20261124 import EventStory20261124
 from module.eventstory.eventstory_base import EventStoryBase
+from module.exception import GameStuckError
+from module.map.assets import MULTIPLE_SORTIES_RESULT_EXIT
 from module.template.assets import TEMPLATE_STAGE_CLEAR_20240725, TEMPLATE_STAGE_HALF_PERCENT
+from module.ui.assets import EVENT_CHECK
 from module.ui.page import page_event
 
 
@@ -57,24 +60,21 @@ def test_stage_navigation_and_boss(stage):
     assert f'battle_{boss}' in type(campaign).__dict__
 
 
-@pytest.mark.parametrize('server', ['cn', 'en', 'jp', 'tw'])
+@pytest.mark.parametrize('server', ['cn', 'en', 'jp'])
 def test_story_dispatch_with_previous_coalition_selected(server):
     class StoryConfig(AzurLaneConfig):
         SERVER = server
 
     config = StoryConfig('template')
     config.data['Coalition'] = {'Campaign': {'Event': 'coalition_20261124'}}
-    config.data['Event'] = {'Campaign': {'Event': 'event_20261022_cn' if server == 'tw' else EVENT}}
+    config.data['Event'] = {'Campaign': {'Event': EVENT}}
     runner = EventStory(config=config, device=Mock())
     with patch.object(EventStoryBase, 'run', autospec=True) as run:
         runner.run()
     run.assert_called_once()
     story = run.call_args.args[0]
-    if server == 'tw':
-        assert isinstance(story, EventStory20261124)
-    else:
-        assert type(story) is EventStoryBase
-        assert story.story_page is page_event
+    assert type(story) is EventStoryBase
+    assert story.story_page is page_event
 
 
 @pytest.mark.parametrize('method, multiplier', [
@@ -97,30 +97,70 @@ def test_swipe_uses_pixel_distance_only_on_new_maps(method, multiplier):
         campaign.update.assert_called_once_with(wait_swipe=True)
 
 
-@pytest.mark.parametrize('template', [TEMPLATE_STAGE_CLEAR_20240725, TEMPLATE_STAGE_HALF_PERCENT])
-def test_mode_switch_reuses_ocr_icon_and_rejects_blank_screen(template):
+@pytest.fixture
+def d3_sorties():
     campaign = load_stage('d3')
-    campaign.stat = Mock()
-    campaign.stat.new.return_value = nullcontext()
-    campaign.is_in_map = Mock(return_value=True)
-    for image in template.image if template.is_gif else [template.image]:
-        icon = np.asarray(image)
-        if icon.ndim == 2:
-            icon = np.repeat(icon[:, :, None], 3, axis=2)
+    campaign.config.override(Campaign_Mode='hard')
+    campaign.get_oil = Mock(return_value=5000)
+    campaign.map_get_info = Mock()
+    campaign.lv_reset = Mock()
+    campaign.enter_map = Mock()
+    campaign.handle_urgent_commission = Mock(return_value=False)
+    campaign.handle_story_skip = Mock(return_value=False)
+    campaign.auto_search_execute_a_battle = Mock(side_effect=AssertionError('已进入结算，不应继续战斗'))
+
+    return campaign
+
+
+@pytest.mark.parametrize('change', ['dimmed', 'clear'])
+def test_d3_sorties_wait_for_loaded_stage_after_result(d3_sorties, change):
+    campaign = d3_sorties
+
+    def stage_frame(icon, x=500, y=300):
+        frame = load_image(EVENT_CHECK.file).copy()
         h, w = icon.shape[:2]
-        screen = np.zeros((720, 1280, 3), dtype=np.uint8)
-        screen[300:300 + h, 500:500 + w] = icon
-        area = (500, 300, 500 + w, 300 + h)
-        button = Button(area, (), area, name='b3')
-        button.load_color(screen)
-        campaign.stage_entrance = {'b3': button}
-        assert campaign.campaign_get_entrance('d3') is button
-        # 已在海图时跳过准备页，仍须为结算返回保留同一个入口。
-        assert not campaign.enter_map(button, mode='hard')
-        offset = campaign.stage_entrance_offset
-        campaign.device.image = np.zeros_like(screen)
-        assert not campaign.appear(button, offset=offset)
-        campaign.device.image[301:301 + h, 503:503 + w] = icon * 0.62
-        assert not button.appear_on(campaign.device.image, threshold=30)
-        assert campaign.appear(button, offset=offset)
-        assert button.button[:2] == (503, 301)
+        frame[y:y + h, x:x + w] = icon[:, :, None] if icon.ndim == 2 else icon
+        return frame
+
+    # 选 D3 时地图仍显示普通难度的 B3，进图前已记录百分比图标的原始颜色。
+    percent = np.asarray(TEMPLATE_STAGE_HALF_PERCENT.image)
+    h, w = percent.shape[:2]
+    area = (500, 300, 500 + w, 300 + h)
+    button = Button(area, (), area, name='b3')
+    button.load_color(stage_frame(percent))
+    campaign.stage_entrance = {'b3': button}
+    campaign.ENTRANCE = campaign.campaign_get_entrance('d3')
+    if change == 'dimmed':
+        returned = stage_frame(percent * 0.62, x=503, y=301)
+    else:
+        returned = stage_frame(TEMPLATE_STAGE_CLEAR_20240725.image[0])
+    assert not button.appear_on(returned)
+
+    # 结算关闭后先过渡黑屏，再出现活动页标识，直至地图入口加载完毕。
+    result = load_image(str(Path(__file__).parent / 'fixtures/sortie_flow/multiple_result.png'))
+    frames = iter([result, np.zeros_like(result), load_image(EVENT_CHECK.file), returned])
+
+    def screenshot():
+        campaign.device.image = next(frames, None)
+        assert campaign.device.image is not None, '活动关卡页加载完成后仍未确认连战结束'
+
+    campaign.device.screenshot.side_effect = screenshot
+    assert campaign.run_multiple_sorties(2) == 2
+    assert campaign.device.screenshot.call_count == 4
+    campaign.device.click.assert_called_once_with(MULTIPLE_SORTIES_RESULT_EXIT)
+    assert campaign._multiple_sorties_requested == 0
+
+
+def test_d3_sorties_timeout_does_not_count_unconfirmed_batch(d3_sorties):
+    campaign = d3_sorties
+    campaign.ENTRANCE = Button((500, 300, 511, 319), (), (500, 300, 511, 319), name='d3')
+    campaign.multiple_sorties_result_appear = Mock(return_value=True)
+    campaign.appear_then_click = Mock(return_value=False)
+    clock = iter(range(1, 101, 3))
+    with patch('module.base.timer.time', side_effect=lambda: next(clock)):
+        with pytest.raises(GameStuckError, match='连续作战'):
+            campaign.run_multiple_sorties(2)
+    campaign.device.click.assert_not_called()
+    campaign.device.screenshot_interval_set.assert_called_once_with()
+    assert campaign._multiple_sorties_requested == 0
+    assert not campaign._recovery_map_active

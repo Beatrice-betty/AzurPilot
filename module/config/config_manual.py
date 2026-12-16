@@ -280,7 +280,7 @@ class ManualConfig:
     MOVABLE_NORMAL_ENEMY_TURN = (1,)
 
     POOR_MAP_DATA = False
-    # 1280×720 画面中每格的横纵拖动像素。旧地图按实测网格和触控方式计算。
+    # 1280x720 画面下单格滑动像素距离 (X, Y)，旧地图仍沿用下方网格拟合倍率
     MAP_SWIPE_DISTANCE = None
     # 将地图网格距离转换为滑动距离
     # 通常范围在 1/0.62 到 1/0.61 之间

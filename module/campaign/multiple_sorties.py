@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from module.base.timer import Timer
-from module.exception import CampaignEnd, ScriptEnd
+from module.exception import CampaignEnd, GameStuckError, ScriptEnd
 from module.handler.assets import AUTO_SEARCH_MAP_OPTION_ON, NEW_SHIP_SKIP
 from module.logger import logger
 from module.map.assets import (
@@ -183,13 +183,17 @@ class MultipleSorties:
             self.ENTRANCE.area = self.ENTRANCE.button
             self.enter_map(self.ENTRANCE, mode=self.config.Campaign_Mode)
             self.map_is_auto_search = True
-            while True:
-                self.device.screenshot()
+            timeout = Timer(30, count=10)
+            for _ in self.loop(timeout=timeout, skip_first=False):
                 if self.multiple_sorties_result_appear():
-                    result_seen = True
+                    if not result_seen:
+                        result_seen = True
+                        timeout.reset()
                     if self.appear_then_click(MULTIPLE_SORTIES_RESULT_EXIT, offset=(20, 20), interval=2):
                         continue
-                if result_seen and self.appear(self.ENTRANCE, offset=self.stage_entrance_offset):
+                # 切难度后入口可能变色或从百分比变为 CLEAR。等结算页消失且关卡入口加载完毕。
+                elif result_seen and (self.is_in_stage() if self.config.MAP_HAS_MODE_SWITCH
+                                      else self.appear(self.ENTRANCE)):
                     interrupted = (self._multiple_sorties_interrupted
                                    or self._multiple_sorties_stop_requested
                                    or self._multiple_sorties_dock_interrupted
@@ -214,6 +218,9 @@ class MultipleSorties:
                 training = self.__dict__.get('_fleet_training_after_battle')
                 if training is not None:
                     training()
+                # 单场战斗和训练耗时不计入等待结算或返回关卡页的时间。
+                timeout.reset()
+            raise GameStuckError('[连续作战] 等待结算或返回关卡页超时')
         finally:
             self._multiple_sorties_dock_interrupted |= bool(self.config.DOCK_FULL_TRIGGERED)
             self._multiple_sorties_requested = 0
