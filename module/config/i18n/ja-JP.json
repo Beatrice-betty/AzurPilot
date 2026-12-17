@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "ゲーム再起動が何秒でスタック判定（秒）",
       "help": "ゲーム再起動時、ゲーム停止や起動がこの秒数以上引っかかったら、エミュレータが死んだとみなしてエミュレータを再起動します。\n上の「ゲーム再起動タイムアウト保護」をオンにする必要があります。\nデフォルト 120 秒。"
-    },
-    "LlmAnalysis": {
-      "name": "LLMエラー分析を有効にする",
-      "help": "未処理の例外が発生した際、LLMを使用してエラー原因を分析し改善提案を提供します。"
-    },
-    "LlmApiKey": {
-      "name": "LLM API キー",
-      "help": "https://platform.deepseek.com/ または https://platform.xiaomimimo.com/ でモデルサービスを購入し、API キーを取得してください。"
-    },
-    "LlmApiBase": {
-      "name": "LLM API ベース URL",
-      "help": "モデルサービス提供元の OpenAI 互換 Base URL を入力してください。接続方法は https://platform.deepseek.com/ または https://platform.xiaomimimo.com/ の説明を参照してください。"
-    },
-    "LlmModel": {
-      "name": "LLM モデル",
-      "help": "購入済みサービスで利用できるモデル名を入力してください。利用可能な名称は https://platform.deepseek.com/ または https://platform.xiaomimimo.com/ の表示に従ってください。"
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "ウォッチドッグ監視間隔（秒）",
       "help": "ウォッチドッグスレッドがタスクの状態を確認する間隔。タスクタイムアウトの検出精度はこれで決まります。小さい値ほど素早く反応し、負荷はわずかに増えます。\nデフォルトは 30 秒。"
-    },
-    "DailySummaryCheckInterval": {
-      "name": "デイリーサマリー確認間隔（秒）",
-      "help": "デイリーサマリーのタイマースレッドがトリガー時刻を確認する間隔。小さい値ほど正確に発火し、負荷はわずかに増えます。\nデフォルトは 1 秒。"
     },
     "WorkerHeartbeatTimeout": {
       "name": "ワーカー心拍フリーズタイムアウト（秒）",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "機能衝突リトライ間隔（分）",
       "help": "委託の終了時刻を読めない場合、衝突タスクを何分後にずらすか。\nデフォルトは 15 分。"
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "日次サマリー",
-      "help": "設定した時刻に日次の実行サマリーを生成してプッシュ通知します。先にデバッグ設定で OnePush と LLM を設定してください。"
-    },
-    "Enable": {
-      "name": "日次サマリーを有効にする",
-      "help": "有効にすると、設定した時刻に AzurPilot が当日の実行サマリーを生成してプッシュ通知します。",
-      "True": "有効",
-      "False": "無効"
-    },
-    "TriggerTime": {
-      "name": "生成時刻",
-      "help": "ゲームサーバーのタイムゾーンでレポートを生成する時刻です。20:00 のように HH:MM 形式で入力してください。"
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "雪風様のタスク管理",
+      "name": "タスク管理",
       "help": "タスク関連の優先度とスケジュールの設定。"
     },
     "TaskPriorityAdjustment": {

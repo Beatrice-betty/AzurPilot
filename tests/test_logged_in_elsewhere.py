@@ -353,23 +353,6 @@ class TestLoggedInElsewhereRuntime(unittest.TestCase):
         platform_mock.emulator_start.assert_called_once_with(deep=False, failures=0)
         script.config.task_call.assert_called_once_with('Restart')
 
-    def test_program_runtime_yields_on_logged_in_elsewhere(self):
-        runtime = SchedulerRuntime.__new__(SchedulerRuntime)
-        runtime.mode = 'program'
-        runtime.invocation = {'task': 'Main'}
-        runtime.yield_reason = ''
-        runtime.engine = MagicMock()
-        runtime.attach = MagicMock()
-        runtime.save = MagicMock()
-        runtime.script = SimpleNamespace(config=SimpleNamespace(task='Main', bind=MagicMock()))
-
-        runtime.task_finished('Main', 'logged_in_elsewhere')
-
-        runtime.engine.resume.assert_called_once()
-        payload = runtime.engine.resume.call_args[0][0]
-        self.assertEqual(payload['status'], 'yielded')
-        self.assertIn('别处登录', payload['reason'])
-
 
 if __name__ == '__main__':
     unittest.main()

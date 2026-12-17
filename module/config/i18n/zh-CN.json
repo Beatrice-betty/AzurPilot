@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "重启游戏卡多久算死（秒）",
       "help": "重启游戏时，关游戏或开游戏这一步卡住超过这个秒数，就当模拟器卡死了，直接去重启模拟器。\n得先开上面的「重启游戏超时保护」才管用。\n默认 120 秒。"
-    },
-    "LlmAnalysis": {
-      "name": "启用 LLM 错误分析",
-      "help": "在发生无法处理的异常时，自动调用 LLM 分析错误原因并提供改进建议。"
-    },
-    "LlmApiKey": {
-      "name": "LLM API Key",
-      "help": "请自行前往 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 购买模型服务并获取 API Key。"
-    },
-    "LlmApiBase": {
-      "name": "LLM API Base",
-      "help": "填写模型服务提供商的 OpenAI 兼容 Base URL，可参考 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 的接入说明。"
-    },
-    "LlmModel": {
-      "name": "LLM 模型",
-      "help": "填写已购买服务支持的模型名称，请以 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 平台展示为准。"
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "运行监护检查间隔（秒）",
       "help": "守护线程每隔多少秒检查一次任务运行状态，任务超时判定的检测精度由它决定。值越小响应越快、开销略增。\n默认 30 秒。"
-    },
-    "DailySummaryCheckInterval": {
-      "name": "日报检查间隔（秒）",
-      "help": "日报定时线程每隔多少秒核对一次触发时刻。值越小触发越准、开销略增。\n默认 1 秒。"
     },
     "WorkerHeartbeatTimeout": {
       "name": "工作进程心跳假死超时（秒）",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "功能冲突重试间隔（分）",
       "help": "读不到作战委托结束时间时，功能冲突推迟多少分钟重试。\n默认 15 分钟。"
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "每日总结",
-      "help": "每天在设定时间生成并推送运行总结。需要先在调试设置中配置 OnePush 和 LLM。"
-    },
-    "Enable": {
-      "name": "启用每日总结",
-      "help": "开启后，AzurPilot 会在设定时间生成并推送当日运行总结。",
-      "True": "开启",
-      "False": "关闭"
-    },
-    "TriggerTime": {
-      "name": "生成时间",
-      "help": "按游戏服务器时区生成日报的时间，格式为 HH:MM，例如 20:00。"
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "雪风大人的任务管理",
+      "name": "任务管理",
       "help": "任务相关的优先级与调度设置。"
     },
     "TaskPriorityAdjustment": {

@@ -804,11 +804,6 @@ class AzurLaneConfig(ConfigUpdater, ManualConfig, GeneratedConfig, ConfigWatcher
         Returns:
             bool: 是否成功调用。
         """
-        runtime = self.__dict__.get('_scheduler_runtime')
-        if runtime is not None and runtime.mode == 'takeover':
-            return runtime.request(task)
-        if runtime is not None and task == 'Restart' and runtime.mode == 'enhance':
-            runtime.request(task)
         if deep_get(self.data, keys=f"{task}.Scheduler.NextRun", default=None) is None:
             raise ScriptError(f"[配置] 要调用的任务: `{task}` 在用户配置中不存在")
 
@@ -852,8 +847,6 @@ class AzurLaneConfig(ConfigUpdater, ManualConfig, GeneratedConfig, ConfigWatcher
             if self.stop_event.is_set():
                 return True
         runtime = self.__dict__.get('_scheduler_runtime')
-        if runtime is not None and runtime.mode != 'native':
-            return runtime.should_yield(self)
         if runtime is not None:
             decision = runtime.oil_control.should_yield(self)
             if decision is not None:

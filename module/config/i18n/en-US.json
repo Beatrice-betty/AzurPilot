@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "How long before game restart is considered stuck (sec)",
       "help": "During game restart, if stopping or starting the game is stuck for longer than this many seconds, the emulator is considered dead and gets restarted.\nRequires 'Game restart timeout protection' above to be on.\nDefault 120 sec."
-    },
-    "LlmAnalysis": {
-      "name": "Enable LLM error analysis",
-      "help": "Automatically use LLM to analyze errors when they occur."
-    },
-    "LlmApiKey": {
-      "name": "LLM API key",
-      "help": "Purchase model service and get an API key from https://platform.deepseek.com/ or https://platform.xiaomimimo.com/."
-    },
-    "LlmApiBase": {
-      "name": "LLM API base",
-      "help": "Enter the provider's OpenAI-compatible Base URL. Refer to https://platform.deepseek.com/ or https://platform.xiaomimimo.com/ for setup instructions."
-    },
-    "LlmModel": {
-      "name": "LLM model",
-      "help": "Enter a model name supported by your purchased service, as shown on https://platform.deepseek.com/ or https://platform.xiaomimimo.com/."
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "Watchdog check interval (seconds)",
       "help": "How often the watchdog thread checks task status; determines the detection granularity of task timeouts. Smaller values react faster at slightly higher cost.\nDefault 30."
-    },
-    "DailySummaryCheckInterval": {
-      "name": "Daily summary check interval (seconds)",
-      "help": "How often the daily summary timer thread checks its trigger time. Smaller values trigger more precisely at slightly higher cost.\nDefault 1."
     },
     "WorkerHeartbeatTimeout": {
       "name": "Worker Heartbeat Freeze Timeout (s)",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "Task conflict retry interval (min)",
       "help": "When the commission end time cannot be read, postpone the conflicting task by this many minutes.\nDefault 15."
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "Daily summary",
-      "help": "Generate and push a daily automation summary at the configured time. Configure OnePush and LLM settings in Debug Settings first."
-    },
-    "Enable": {
-      "name": "Enable daily summary",
-      "help": "When enabled, AzurPilot generates and pushes the daily automation summary at the configured time.",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "TriggerTime": {
-      "name": "Generation time",
-      "help": "Time to generate the report in the game server time zone. Use HH:MM, for example 20:00."
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "Yukikaze-sama's task management",
+      "name": "Task management",
       "help": "Task-related priority and scheduling settings."
     },
     "TaskPriorityAdjustment": {

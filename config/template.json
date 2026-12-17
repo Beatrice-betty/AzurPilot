@@ -110,11 +110,7 @@
       "WatchdogTaskEnable": false,
       "WatchdogTaskTimeout": 120,
       "RestartOperationTimeoutEnable": false,
-      "RestartOperationTimeout": 120,
-      "LlmAnalysis": false,
-      "LlmApiKey": null,
-      "LlmApiBase": "https://api.xiaomimimo.com/v1",
-      "LlmModel": "mimo-v2.5-pro"
+      "RestartOperationTimeout": 120
     },
     "Optimization": {
       "OcrDevice": "auto",
@@ -3569,7 +3565,6 @@
   "RunParams": {
     "Watchdog": {
       "CheckInterval": 30,
-      "DailySummaryCheckInterval": 1,
       "WorkerHeartbeatTimeout": 300
     },
     "Reboot": {

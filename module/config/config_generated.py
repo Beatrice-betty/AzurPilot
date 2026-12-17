@@ -133,14 +133,9 @@ class GeneratedConfig:
     Error_WatchdogTaskTimeout = 120
     Error_RestartOperationTimeoutEnable = False
     Error_RestartOperationTimeout = 120
-    Error_LlmAnalysis = False
-    Error_LlmApiKey = None
-    Error_LlmApiBase = 'https://api.xiaomimimo.com/v1'
-    Error_LlmModel = 'mimo-v2.5-pro'
 
     # 配置组 `Watchdog`
     Watchdog_CheckInterval = 30
-    Watchdog_DailySummaryCheckInterval = 1
     Watchdog_WorkerHeartbeatTimeout = 300
 
     # 配置组 `Reboot`
@@ -186,10 +181,6 @@ class GeneratedConfig:
     Handover_MaintainLeadMinutes = 10
     Handover_MaintainCheckMinutes = 120
     Handover_ConflictRetryMinutes = 15
-
-    # 配置组 `DailySummary`
-    DailySummary_Enable = False  # True, False
-    DailySummary_TriggerTime = '20:00'
 
     # 配置组 `Optimization`
     Optimization_OcrDevice = 'auto'  # auto, qnn_npu, openvino_npu, openvino_gpu, gpu, openvino_cpu, cpu, ane

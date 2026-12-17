@@ -47,7 +47,6 @@ class Router:
         from module.runtime.launcher_trust import TRUST_SECRET_ENV
         self.launcher = LauncherService(os.environ.get(TRUST_SECRET_ENV))
         self._accounts = None
-        self._scheduler_programs = None
         self._opsi_simulator = None
         self._opsi_simulator_lock = threading.Lock()
         self.access_password = ''
@@ -87,13 +86,6 @@ class Router:
             'mind.recognize': Method(p.MindFileParams, lambda x: self.mind.recognize(x.instance, x.filename, x.content)),
             'scheduler.start': Method(p.InstanceParams, lambda x: runtime.start(x.instance), True),
             'scheduler.stop': Method(p.InstanceParams, lambda x: runtime.stop(x.instance), True),
-            'scheduler.program.catalog': Method(p.InstanceParams, lambda x: self.programs.catalog(x.instance)),
-            'scheduler.program.get': Method(p.InstanceParams, lambda x: self.programs.get(x.instance)),
-            'scheduler.program.save': Method(p.ProgramSaveParams, lambda x: self.programs.save(x.instance, x.revision, x.document), True),
-            'scheduler.program.validate': Method(p.ProgramValidateParams, lambda x: self.programs.validation(x.instance, x.document, x.mode)),
-            'scheduler.program.simulate': Method(p.ProgramSimulateParams, lambda x: self.programs.simulate(x.instance, x.document, x.context, x.outcomes, x.steps, x.mode)),
-            'scheduler.program.apply': Method(p.ProgramApplyParams, lambda x: self.programs.apply(x.instance, x.revision, x.mode), True),
-            'scheduler.program.state': Method(p.InstanceParams, lambda x: self.programs.state(x.instance)),
             'tasks.run': Method(p.TaskParams, lambda x: runtime.start(x.instance, x.task), True),
             'islandWalk.play': Method(p.IslandWalkPlayParams, lambda x: runtime.play_island_walk(x.instance, x.route), True),
             'logs.get': Method(p.LogsParams, lambda x: runtime.logs(x.instance, x.after)),
@@ -176,18 +168,6 @@ class Router:
             from module.api.account_service import AccountService
             self._accounts = AccountService(self.configs)
         return self._accounts
-
-    @property
-    def programs(self):
-        """获取调度程序服务单例。
-
-        Returns:
-            SchedulerService: 调度程序草稿、校验与模拟服务实例。
-        """
-        if self._scheduler_programs is None:
-            from module.api.scheduler_service import SchedulerService
-            self._scheduler_programs = SchedulerService(self.configs, self.runtime)
-        return self._scheduler_programs
 
     @property
     def announcements(self):

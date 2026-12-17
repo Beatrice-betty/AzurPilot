@@ -42,7 +42,6 @@ class TestProcessManagerRegistry(unittest.TestCase):
                 patch(f'{module}.prepare_statistics', calls.storage), \
                 patch(f'{module}.logger.warning', calls.warn), \
                 patch('module.runtime.worker_events.initialize'), \
-                patch('module.scheduler.state_channel.initialize'), \
                 patch.object(ProcessManager, '_run_process', return_value=WorkerResult.FINISHED) as run:
             error = FileNotFoundError('缺少总库')
             calls.storage.side_effect = error

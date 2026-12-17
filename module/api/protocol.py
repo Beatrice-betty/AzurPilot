@@ -6,8 +6,6 @@
 
 from typing import Any, Literal
 
-from module.scheduler.models import Mode, ProgramDocument
-
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 
 VERSION = 1
@@ -230,35 +228,6 @@ class TaskParams(InstanceParams):
 
 class IslandWalkPlayParams(InstanceParams):
     route: StrictStr = Field(min_length=1, max_length=80)
-
-
-class ProgramValidateParams(InstanceParams):
-    """调度程序草稿的校验请求。"""
-
-    document: ProgramDocument
-    mode: Mode = 'takeover'
-
-
-class ProgramSaveParams(InstanceParams):
-    """按修订号保存调度程序草稿。"""
-
-    document: ProgramDocument
-    revision: StrictStr
-
-
-class ProgramApplyParams(InstanceParams):
-    """把草稿应用到运行中的调度器。"""
-
-    revision: StrictStr
-    mode: Mode
-
-
-class ProgramSimulateParams(ProgramValidateParams):
-    """带模拟上下文与步数上限的试运行请求。"""
-
-    context: dict[str, Any] = Field(default_factory=dict)
-    outcomes: list[Literal['completed', 'yielded', 'recoverable', 'failed']] = Field(default_factory=list, max_length=1000)
-    steps: StrictInt = Field(default=100, ge=1, le=1000)
 
 
 class ConfigChange(Params):

@@ -570,23 +570,6 @@
           10,
           600
         ]
-      },
-      "LlmAnalysis": {
-        "type": "checkbox",
-        "value": false
-      },
-      "LlmApiKey": {
-        "type": "textarea",
-        "value": ""
-      },
-      "LlmApiBase": {
-        "type": "textarea",
-        "value": "https://api.xiaomimimo.com/v1"
-      },
-      "LlmModel": {
-        "type": "input",
-        "value": "mimo-v2.5-pro",
-        "valuetype": "str"
       }
     },
     "Optimization": {
@@ -18500,14 +18483,6 @@
         "validate": [
           5,
           600
-        ]
-      },
-      "DailySummaryCheckInterval": {
-        "type": "input",
-        "value": 1,
-        "validate": [
-          1,
-          60
         ]
       },
       "WorkerHeartbeatTimeout": {
