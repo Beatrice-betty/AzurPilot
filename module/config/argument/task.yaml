@@ -6,7 +6,6 @@ Alas:
       - Emulator
       - EmulatorInfo
       - Error
-      - DailySummary
       - Optimization
       - DropRecord
       - Backup
@@ -153,6 +152,9 @@ Event:
     EventShop:
       - Scheduler
       - EventShop
+    EventStory:
+      - Scheduler
+      - EventStory
     WarArchives:
       - Scheduler
       - Campaign
@@ -471,8 +473,6 @@ Tool:
       - Daemon
     OpsiDaemon:
       - OpsiDaemon
-    EventStory:
-      - EventStory
     BoxDisassemble:
       - BoxDisassemble
     AutoEquip:

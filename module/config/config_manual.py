@@ -61,7 +61,7 @@ class ManualConfig:
     > IslandBusiness > IslandSeasonTask
     > IslandOrder > IslandTransport
     > Daily > LimitChallenge > Hard > OpsiAshBeacon > OpsiMonthBoss
-    > Sos > EventSp > EventA > EventB > EventC > EventD
+    > Sos > EventStory > EventSp > EventA > EventB > EventC > EventD
     > RaidDaily > CoalitionSp > WarArchives > MaritimeEscort
     > Event > Event2 > Event3 > Raid > Hospital > HospitalEvent > Coalition > CoalitionScuttle > RaidScuttle > Main > Main2 > Main3
     > IslandProduction

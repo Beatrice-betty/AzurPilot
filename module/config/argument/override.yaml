@@ -507,6 +507,17 @@ EventShop:
     SuccessInterval: 30
     FailureInterval: 30
     ServerUpdate: 00:00
+EventStory:
+  Scheduler:
+    SuccessInterval: 30
+    FailureInterval: 30
+    ServerUpdate: 00:00
+  EventStory:
+    SkipBattle:
+      type: lock
+      value: true
+      option: [true]
+      option_bold: [true]
 
 # ==================== Reward ====================
 
@@ -707,16 +718,6 @@ IslandCollect:
 IslandTransport:
   Scheduler:
     ServerUpdate: 03:00, 18:00
-
-# ==================== Tool ====================
-
-EventStory:
-  EventStory:
-    SkipBattle:
-      type: lock
-      value: true
-      option: [true]
-      option_bold: [true]
 
 # ==================== Dashboard ====================
 Dashboard:

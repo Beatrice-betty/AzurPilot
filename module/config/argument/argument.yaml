@@ -1962,6 +1962,10 @@ EventStory:
     type: checkbox
     value: false
     option: [ true, false ]
+  DisableAfterRun:
+    type: checkbox
+    value: true
+    option: [ true, false ]
 BoxDisassemble:
   UsePurpleBox: false
   PurpleBoxLimit: 100

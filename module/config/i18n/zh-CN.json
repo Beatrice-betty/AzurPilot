@@ -126,6 +126,10 @@
       "name": "活动商店",
       "help": ""
     },
+    "EventStory": {
+      "name": "活动剧情",
+      "help": ""
+    },
     "WarArchives": {
       "name": "作战档案",
       "help": "由于作战档案缺少维护，开荒功能不一定能正常使用，如果发现AzurPilot运行异常，请手动完成开荒后使用自律寻敌功能"
@@ -380,10 +384,6 @@
     },
     "OpsiDaemon": {
       "name": "大世界半自动",
-      "help": ""
-    },
-    "EventStory": {
-      "name": "活动剧情",
       "help": ""
     },
     "BoxDisassemble": {
@@ -4940,6 +4940,12 @@
     "SkipBattle": {
       "name": "杀游戏跳过战斗",
       "help": "",
+      "True": "开启",
+      "False": "关闭"
+    },
+    "DisableAfterRun": {
+      "name": "运行一次后关闭",
+      "help": "活动剧情运行完成后自动关闭任务开关；关闭此项则在完成后延后至次日服务器刷新再次检查",
       "True": "开启",
       "False": "关闭"
     }

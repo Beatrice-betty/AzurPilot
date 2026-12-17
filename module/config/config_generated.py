@@ -983,6 +983,7 @@ class GeneratedConfig:
 
     # 配置组 `EventStory`
     EventStory_SkipBattle = False  # True, False
+    EventStory_DisableAfterRun = True  # True, False
 
     # 配置组 `BoxDisassemble`
     BoxDisassemble_UsePurpleBox = False

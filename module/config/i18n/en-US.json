@@ -126,6 +126,10 @@
       "name": "Event Shop",
       "help": ""
     },
+    "EventStory": {
+      "name": "Event Story",
+      "help": ""
+    },
     "WarArchives": {
       "name": "War Archives",
       "help": "Due to lack of maintenance for War Archives, the clearing function may not work properly. If you find AzurPilot running abnormally, please complete the clearing manually and then use the auto-search function."
@@ -380,10 +384,6 @@
     },
     "OpsiDaemon": {
       "name": "OpSi Semi-Auto",
-      "help": ""
-    },
-    "EventStory": {
-      "name": "Event Story",
       "help": ""
     },
     "BoxDisassemble": {
@@ -4940,6 +4940,12 @@
     "SkipBattle": {
       "name": "Kill the game to skip battle",
       "help": "",
+      "True": "Enabled",
+      "False": "Disabled"
+    },
+    "DisableAfterRun": {
+      "name": "Disable after one run",
+      "help": "Automatically disable Event Story after completing one run. When disabled, reschedule to the next server update.",
       "True": "Enabled",
       "False": "Disabled"
     }

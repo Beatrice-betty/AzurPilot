@@ -116,10 +116,6 @@
       "LlmApiBase": "https://api.xiaomimimo.com/v1",
       "LlmModel": "mimo-v2.5-pro"
     },
-    "DailySummary": {
-      "Enable": false,
-      "TriggerTime": "20:00"
-    },
     "Optimization": {
       "OcrDevice": "auto",
       "OcrBackend": "auto",
@@ -1478,6 +1474,25 @@
       "BuyURShip": 2,
       "PresetFilter": "all",
       "CustomFilter": "EquipUR > EquipSSR > Cube > GachaTicket\n> Array > Chip > CatT3 \n> Meta > SkinBox\n> Oil > Coin > Medal > ExpBookT1 > FoodT1\n> DR > PR\n> AugmentCore > AugmentEnhanceT2 > AugmentChangeT2 > AugmentChangeT1\n> CatT2 > CatT1 > PlateGeneralT3 > PlateT3 > BoxT4\n> ShipSSR"
+    },
+    "Storage": {
+      "Storage": {}
+    }
+  },
+  "EventStory": {
+    "Scheduler": {
+      "Enable": false,
+      "PushNotification": false,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "EventStory",
+      "SuccessInterval": 30,
+      "FailureInterval": 30,
+      "ServerUpdate": "00:00",
+      "Sensitive": false
+    },
+    "EventStory": {
+      "SkipBattle": true,
+      "DisableAfterRun": true
     },
     "Storage": {
       "Storage": {}
@@ -3631,14 +3646,6 @@
     "OpsiDaemon": {
       "RepairShip": true,
       "SelectEnemy": true
-    },
-    "Storage": {
-      "Storage": {}
-    }
-  },
-  "EventStory": {
-    "EventStory": {
-      "SkipBattle": true
     },
     "Storage": {
       "Storage": {}
