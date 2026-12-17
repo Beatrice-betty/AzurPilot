@@ -21,8 +21,8 @@ class FarmingEventStopTests(unittest.TestCase):
         config.data['ThreeOilLowCost']['Scheduler']['Enable'] = True
         config.data['GemsFarming']['Campaign'].update(Name=gems_stage, Event='event_20241219_cn')
         config.data['GemsFarming']['Scheduler']['Enable'] = True
-        config.data['ThreeOilLowCost']['GemsFarming']['EventFallbackStage'] = fallback
-        config.data['GemsFarming']['GemsFarming']['EventFallbackStage'] = gems_fallback
+        config.data['ThreeOilLowCost']['Campaign']['EventFallbackStage'] = fallback
+        config.data['GemsFarming']['Campaign']['EventFallbackStage'] = gems_fallback
         config.override(
             Campaign_Name=stage if command == 'ThreeOilLowCost' else gems_stage,
             Campaign_Event='event_20241219_cn',
@@ -177,16 +177,30 @@ class FarmingEventStopTests(unittest.TestCase):
         args = read_file('module/config/argument/args.json')
         for task in ('ThreeOilLowCost', 'GemsFarming'):
             with self.subTest(task=task):
-                self.assertNotIn(args[task]['GemsFarming']['EventFallbackStage'].get('display'),
+                campaign_keys = list(args[task]['Campaign'].keys())
+                self.assertEqual(
+                    campaign_keys.index('EventFallbackStage'),
+                    campaign_keys.index('DefeatWithdraw') + 1,
+                )
+                self.assertNotIn('EventFallbackStage', args[task]['GemsFarming'])
+                self.assertNotIn(args[task]['Campaign']['EventFallbackStage'].get('display'),
                                  ('hide', 'disabled'))
                 config = make_config(task)
-                self.assertEqual(config.GemsFarming_EventFallbackStage, '2-4')
+                self.assertEqual(config.Campaign_EventFallbackStage, '2-4')
                 for stage in (0, '0', '7-2'):
-                    config = make_config(task, GemsFarming={'EventFallbackStage': stage})
+                    config = make_config(task, Campaign={'EventFallbackStage': stage})
                     config.data = config.config_update(config.data)
                     config.bind(task)
-                    self.assertEqual(str(config.GemsFarming_EventFallbackStage), str(stage))
-        self.assertEqual(args['Ambush11']['GemsFarming']['EventFallbackStage']['display'], 'hide')
+                    self.assertEqual(str(config.Campaign_EventFallbackStage), str(stage))
+                # 验证旧配置键 GemsFarming.EventFallbackStage 可自动迁移到 Campaign.EventFallbackStage
+                legacy = make_config(task)
+                legacy.data[task]['Campaign'].pop('EventFallbackStage', None)
+                legacy.data[task]['GemsFarming']['EventFallbackStage'] = '7-2'
+                legacy.data = legacy.config_update(legacy.data)
+                legacy.bind(task)
+                self.assertEqual(legacy.Campaign_EventFallbackStage, '7-2')
+        self.assertEqual(args['Ambush11']['Campaign']['EventFallbackStage']['display'], 'hide')
+        self.assertEqual(args['Main']['Campaign']['EventFallbackStage']['display'], 'hide')
 
     def test_all_event_cleanup_paths_use_each_farming_tasks_fallback(self):
         for trigger in ('pt', 'time', 'entrance', 'activity'):

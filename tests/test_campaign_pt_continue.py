@@ -13,8 +13,8 @@ from tests.test_farming_combat_config import make_config
 class CampaignPtContinueTests(unittest.TestCase):
     def make_runner(self, task='ThreeOilLowCost', limit=93100, stage='C2', gain=100, achievement='non_stop',
                     fallback=0):
-        config = make_config(task, Campaign={'Name': stage, 'Event': 'event_20260908_cn'},
-                             GemsFarming={'EventFallbackStage': fallback})
+        config = make_config(task, Campaign={'Name': stage, 'Event': 'event_20260908_cn',
+                                             'EventFallbackStage': fallback})
         config.override(EventGeneral_PtLimit=limit, EventGeneral_TimeLimit=DEFAULT_TIME,
                         StopCondition_MapAchievement=achievement, TaskBalancer_Enable=False)
         config.task_switched = Mock(return_value=False)

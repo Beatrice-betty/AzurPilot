@@ -1611,6 +1611,10 @@
       "withdraw_continue": "Withdraw & continue task",
       "switch_fleet": "Switch fleet & continue",
       "withdraw_stop": "Withdraw & stop task"
+    },
+    "EventFallbackStage": {
+      "name": "Stage after event",
+      "help": "When the event PT limit or time limit is reached, or the event is unavailable, continue on this main campaign stage. Default: 2-4. Enter 0 to disable the task and keep the event stage. Only applies to tasks currently farming an event stage."
     }
   },
   "OperationHandover": {
@@ -2109,10 +2113,6 @@
     "_info": {
       "name": "Urgent Commission Farming",
       "help": "Warning: This feature allows players to earn a small amount of Gems, but it is not an efficient way to farm Gems.\nPlayers new to Azur Lane tend to overvalue 0 limit break and low oil cost while neglecting ship development.\nRunning this feature only makes you feel productive, while your account actually makes zero progress.\nThe main purpose of this feature is to let players with established fleets farm extra Wisdom Cubes; treat Gems as a by-product rationally.\n\nThis feature replaces the flagship after it reaches level 32.\nFor the urgent commission refresh mechanism, see https://bbs.nga.cn/read.php?tid=27134956\nOil cost per commission: A3 > A1 > 2-4 > 2-1. When an event map is available, choose the event map; 2-1 picks up question mark boxes for more supplies.\nThe first fleet does all the fighting: the vanguard should be a level 100 0-limit-break destroyer with damage equipment, and the back row should be white-rarity 0-limit-break carriers at level 33 or below.\nThe second fleet should provide cross-fleet support (cross-fleet barrage, cross-fleet support).\n\nIf fleet roles cannot be set, the task stops in the following ways to prevent the cross-support fleet from sortying and burning a lot of oil:\nIf error push is configured, a task-stopped message is pushed and the task stops.\nIf error push is not configured, AzurPilot is stopped directly."
-    },
-    "EventFallbackStage": {
-      "name": "Stage after event",
-      "help": "When the event PT limit or time limit is reached, or the event is unavailable, continue on this main campaign stage. Default: 2-4. Enter 0 to disable the task and keep the event stage. Only applies to tasks currently farming an event stage."
     },
     "ChangeFlagship": {
       "name": "Change flagship",

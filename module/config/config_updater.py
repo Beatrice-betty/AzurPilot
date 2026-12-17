@@ -884,6 +884,10 @@ class ConfigUpdater:
         (f'{task}.GemsFarming.ALLowLowVanguardLevel', f'{task}.GemsFarming.AllowLowVanguardLevel')
         for task in [*GEMS_FARMINGS, 'Ambush11']
     ]
+    redirection += [
+        (f'{task}.GemsFarming.EventFallbackStage', f'{task}.Campaign.EventFallbackStage')
+        for task in GEMS_FARMINGS
+    ]
     # 旧版等级枚举（0/1/2）→ 布尔开关：0→false，1/2/3→true（等级已合并成同一个效率模式）。
     # 放在此处迁移，使存量的数字值被清洗成布尔，避免复选框里留着数字。
     redirection += [
