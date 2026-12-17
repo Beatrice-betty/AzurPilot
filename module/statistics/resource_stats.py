@@ -141,21 +141,38 @@ def get_resource_timeline(
         _ensure_table()
         with _database().transaction(write=False) as conn:
             conn.row_factory = sqlite3.Row
+            # 动态拼接时间窗口条件并按 (ts, id) 倒序，命中 resource_snapshots_window(instance, ts, id) 索引，
+            # 避免 `(? IS NULL OR ts >= ?)` 导致索引范围失效和临时 B-Tree 排序。
+            clauses = ['instance = ?']
+            params: List[Any] = [instance]
+            if since is not None:
+                clauses.append('ts >= ?')
+                params.append(since)
+            if until is not None:
+                clauses.append('ts <= ?')
+                params.append(until)
+            params.append(limit)
+            where_sql = ' AND '.join(clauses)
+            if include_opsi:
+                columns_sql = '*'
+            else:
+                columns_sql = (
+                    'id, instance, ts, oil, coin, gem, pt, cube, core, medal, merit, guild_coin, '
+                    'NULL AS action_point, NULL AS yellow_coin, NULL AS purple_coin'
+                )
             rows = conn.execute(
-                '''
-                SELECT * FROM resource_snapshots
-                WHERE instance = ? AND (? IS NULL OR ts >= ?) AND (? IS NULL OR ts <= ?)
-                ORDER BY id DESC
+                f'''
+                SELECT {columns_sql} FROM resource_snapshots
+                WHERE {where_sql}
+                ORDER BY ts DESC, id DESC
                 LIMIT ?
                 ''',
-                (instance, since, since, until, until, limit),
+                params,
             ).fetchall()
             if include_opsi:
                 result = [_overlay_opsi_snapshot(dict(row)) for row in rows]
             else:
                 result = [dict(row) for row in rows]
-                for item in result:
-                    item.update(action_point=None, yellow_coin=None, purple_coin=None)
             result.reverse()
             return result
     except Exception as e:

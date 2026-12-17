@@ -101,19 +101,74 @@ def compact_axis(series_list: list) -> dict:
     if not series_list or not series_list[0]['points']:
         return {'series': series_list}
     times = [point['t'] for point in series_list[0]['points']]
-    if any([point['t'] for point in item['points']] != times for item in series_list):
-        return {'series': series_list}
+    expected_len = len(times)
+    for item in series_list[1:]:
+        points = item['points']
+        if len(points) != expected_len:
+            return {'series': series_list}
+        for idx, point in enumerate(points):
+            if point['t'] != times[idx]:
+                return {'series': series_list}
     columns = []
     for item in series_list:
+        points = item['points']
         column = {'key': item['key'], 'label': item['label'],
-                  'values': [point['v'] for point in item['points']]}
+                  'values': [point['v'] for point in points]}
         if item.get('icon'):
             column['icon'] = item['icon']
-        sources = [point.get('s', '') for point in item['points']]
+        sources = [point.get('s', '') for point in points]
         if any(sources):
             column['sources'] = sources
         columns.append(column)
     return {'axis': times, 'series': columns}
+
+
+def series_batch(rows: list[dict], items: list[tuple[str, str]]) -> list[dict]:
+    """从同一批快照行一次性提取多条时间序列，避免重复解析时间戳与重复排序。
+
+    与逐条调用 ``series(rows, key, label)`` 语义完全一致：跳过无效时间戳或非有限数值，
+    绝不把缺失值补充为零，每条序列按时间升序返回。
+    """
+    parsed = []
+    prev_t = None
+    in_order = True
+    fromisoformat = datetime.fromisoformat
+    for row in rows:
+        raw_ts = row.get('ts')
+        if raw_ts is None:
+            continue
+        try:
+            t = wallclock_micros(fromisoformat(str(raw_ts)))
+        except (ValueError, TypeError):
+            continue
+        if prev_t is not None and t < prev_t:
+            in_order = False
+        prev_t = t
+        parsed.append((t, row.get('source'), row))
+    if not in_order:
+        parsed.sort(key=lambda item: item[0])
+
+    isfinite = math.isfinite
+    results = []
+    for key, label in items:
+        points = []
+        append = points.append
+        for t, source, row in parsed:
+            value = row.get(key)
+            if value is None:
+                continue
+            try:
+                num = float(value)
+            except (ValueError, TypeError):
+                continue
+            if not isfinite(num):
+                continue
+            if source:
+                append({'t': t, 'v': num, 's': source})
+            else:
+                append({'t': t, 'v': num})
+        results.append({'key': key, 'label': label, 'points': points})
+    return results
 
 
 def series(rows: list[dict], key: str, label: str) -> dict:
@@ -308,13 +363,24 @@ def _report(configs, instance: str, category: str, month: str, days: int, period
                 result['notes'].append('记录超过 50,000 条，当前展示最近 50,000 条，请缩短时间范围查看细节。')
                 rows = rows[-50000:]
             resource_items = [
-                (name, key) for name, key in RESOURCE_COLUMNS.items()
+                (key, RESOURCE_LABELS[name]) for name, key in RESOURCE_COLUMNS.items()
                 if name not in ('ActionPoint', 'YellowCoin', 'PurpleCoin')
             ]
-            result['series'] = [series(rows, key, RESOURCE_LABELS[name]) for name, key in resource_items]
+            result['series'] = series_batch(rows, resource_items)
         return result
 
     from module.statistics.cl1_database import db
+    with db.read_cache():
+        return _report_with_cl1(configs, db, instance, category, selected, now, year, month_number,
+                                days, period, research_series, research_scope, loot_task, include_series,
+                                result, metric)
+
+
+def _report_with_cl1(configs, db, instance: str, category: str, selected: datetime, now: datetime,
+                     year: int, month_number: int, days: int, period: str,
+                     research_series: int, research_scope: str, loot_task: str,
+                     include_series: bool, result: dict, metric) -> dict:
+    """在单次请求级月度快照缓存内生成依赖 cl1_data 的各类报表。"""
     if category == 'opsi':
         from module.statistics.opsi_month import get_opsi_stats, compute_monthly_cl1_akashi_ap
         summary = get_opsi_stats(instance).summary(year, month_number)
