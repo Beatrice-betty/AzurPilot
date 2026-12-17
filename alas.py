@@ -17,7 +17,6 @@ from module.base.decorator import del_cached_property
 from module.base.runtime_params import (
     WATCHDOG_CHECK_INTERVAL,
     WATCHDOG_TASK_TIMEOUT_DEFAULT,
-    DAILY_SUMMARY_CHECK_INTERVAL,
     EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT,
     RESTART_EMULATOR_OP_TIMEOUT,
 )
@@ -154,294 +153,9 @@ class AzurLaneAutoScript:
         # 「冷启动（模拟器曾关闭）」与「仅启动游戏（模拟器保持运行）」耗时差异大，分别记录。
         self._warmup_measured_cold_seconds = None       # 模拟器曾关闭（冷启动）
         self._warmup_measured_game_only_seconds = None  # 模拟器保持运行，仅启动游戏
-        # 日报关闭时不创建线程同步原语、服务或数据库；所有对象均在启用后按需创建。
-        self._daily_summary_enabled = False
-        self._daily_summary_service = None
-        self._daily_summary_stop = None
-        self._daily_summary_thread = None
-        self._daily_summary_settings_mtime = None
-        self._daily_summary_settings = None
         self._config_loaded_once = False
         self._emulator_op_busy_since = None
         self._emulator_op_busy_count = 0
-
-    def _get_daily_summary_service(self):
-        """惰性获取实例级日报服务，避免普通运行引入额外 I/O。
-
-        Returns:
-            DailySummaryService: 日报服务实例。
-        """
-        if getattr(self, '_daily_summary_service', None) is None:
-            from module.statistics.daily_summary import DailySummaryService
-
-            self._daily_summary_service = DailySummaryService(self.config_name)
-        return self._daily_summary_service
-
-    @staticmethod
-    def _daily_summary_settings_from_config(config):
-        """从主线程已加载的配置创建日报专用只读快照。
-
-        Args:
-            config: 主配置对象。
-
-        Returns:
-            SimpleNamespace: 日报配置快照。
-        """
-        return SimpleNamespace(
-            DailySummary_Enable=bool(
-                getattr(config, 'DailySummary_Enable', False)
-            ),
-            DailySummary_TriggerTime=getattr(
-                config, 'DailySummary_TriggerTime', '20:00'
-            ),
-            Emulator_PackageName=getattr(
-                config, 'Emulator_PackageName', 'auto'
-            ),
-            Emulator_ServerName=getattr(
-                config, 'Emulator_ServerName', 'disabled'
-            ),
-            Error_LlmApiKey=getattr(config, 'Error_LlmApiKey', ''),
-            Error_LlmApiBase=getattr(config, 'Error_LlmApiBase', ''),
-            Error_LlmModel=getattr(config, 'Error_LlmModel', ''),
-            Error_OnePushConfig=getattr(config, 'Error_OnePushConfig', ''),
-        )
-
-    @staticmethod
-    def _daily_summary_settings_from_data(data):
-        """仅从配置文件数据创建日报快照，不访问调度器配置对象。
-
-        Args:
-            data (dict): 配置字典数据。
-
-        Returns:
-            SimpleNamespace: 日报配置快照。
-        """
-        alas = data.get('Alas') if isinstance(data, dict) else None
-        if not isinstance(alas, dict):
-            alas = {}
-
-        def read(group, key, default):
-            values = alas.get(group)
-            return values.get(key, default) if isinstance(values, dict) else default
-
-        return SimpleNamespace(
-            DailySummary_Enable=bool(read('DailySummary', 'Enable', False)),
-            DailySummary_TriggerTime=read('DailySummary', 'TriggerTime', '20:00'),
-            Emulator_PackageName=read('Emulator', 'PackageName', 'auto'),
-            Emulator_ServerName=read('Emulator', 'ServerName', 'disabled'),
-            Error_LlmApiKey=read('Error', 'LlmApiKey', ''),
-            Error_LlmApiBase=read('Error', 'LlmApiBase', ''),
-            Error_LlmModel=read('Error', 'LlmModel', ''),
-            Error_OnePushConfig=read('Error', 'OnePushConfig', ''),
-        )
-
-    def _check_daily_summary(self, config=None):
-        """检查日报，不连接设备，也不影响调度器主流程。
-
-        Args:
-            config (SimpleNamespace, optional): 日报配置快照。默认为 None。
-        """
-        try:
-            if config is None:
-                config = self._get_daily_summary_settings()
-            if not bool(getattr(config, 'DailySummary_Enable', False)):
-                return
-            current_server = (
-                server_config.server if 'device' in self.__dict__ else None
-            )
-            self._get_daily_summary_service().check_due(
-                config,
-                current_server=current_server,
-                now=current_time(),
-            )
-        except Exception as error:
-            logger.warning(f'[日报] 调度检查失败，已忽略: {type(error).__name__}')
-
-    def _get_daily_summary_settings(self):
-        """读取最新日报设置，不重载正在执行任务的完整配置对象。
-
-        Returns:
-            SimpleNamespace: 日报配置快照。
-        """
-        try:
-            config_path = filepath_config(self.config_name)
-            modified_at = os.stat(config_path).st_mtime_ns
-        except OSError:
-            return self._daily_summary_settings or self._daily_summary_settings_from_data({})
-
-        if (
-            self._daily_summary_settings is not None
-            and self._daily_summary_settings_mtime == modified_at
-        ):
-            return self._daily_summary_settings
-
-        try:
-            with open(config_path, encoding='utf-8') as file:
-                data = json.load(file)
-        except (OSError, json.JSONDecodeError):
-            logger.warning('[日报] 读取最新配置失败，继续使用日报配置快照')
-            return self._daily_summary_settings or self._daily_summary_settings_from_data({})
-
-        self._daily_summary_settings = self._daily_summary_settings_from_data(data)
-        self._daily_summary_settings_mtime = modified_at
-        return self._daily_summary_settings
-
-    def _daily_summary_interval(self):
-        """日报定时线程的检查间隔（秒）。
-
-        通过 __dict__ 读取 config，避免在守护线程里意外触发配置懒加载；
-        配置尚未加载时使用兜底默认值。
-        """
-        config = self.__dict__.get('config')
-        if config is None:
-            return DAILY_SUMMARY_CHECK_INTERVAL
-        return read_run_param(
-            config, 'Watchdog_DailySummaryCheckInterval', DAILY_SUMMARY_CHECK_INTERVAL)
-
-    def _daily_summary_loop(self):
-        """独立检查日报时间，避免长任务或服务器等待错过触发时刻。"""
-        stop_event = self._daily_summary_stop
-        if stop_event is None:
-            return
-        try:
-            while not stop_event.is_set():
-                config = self._get_daily_summary_settings()
-                if not bool(getattr(config, 'DailySummary_Enable', False)):
-                    self._daily_summary_enabled = False
-                    logger.info('[日报] 功能已关闭，停止独立定时检查')
-                    return
-                self._check_daily_summary(config)
-                stop_event.wait(self._daily_summary_interval())
-        finally:
-            if self._daily_summary_thread is threading.current_thread():
-                self._daily_summary_stop = None
-                self._daily_summary_thread = None
-
-    def _start_daily_summary_scheduler(self, config=None):
-        """启动不依赖游戏任务的日报定时检查线程。
-
-        Args:
-            config (AzurLaneConfig, optional): 配置对象。默认为 None。
-
-        Returns:
-            bool: 启动成功或已在运行返回 True，否则返回 False。
-        """
-        # 只使用调用方已经持有的配置；绝不通过 self.config 触发懒加载。
-        if config is None or not bool(
-            getattr(config, 'DailySummary_Enable', False)
-        ):
-            return False
-        if (
-            self._daily_summary_thread is not None
-            and self._daily_summary_thread.is_alive()
-        ):
-            return True
-        settings = self._daily_summary_settings_from_config(config)
-        try:
-            settings_mtime = os.stat(
-                filepath_config(self.config_name)
-            ).st_mtime_ns
-        except OSError:
-            settings_mtime = None
-
-        # 在线程启动前由主线程完成服务初始化，避免定时线程和任务线程同时创建服务。
-        try:
-            self._get_daily_summary_service()
-        except Exception as error:
-            logger.warning(f'[日报] 初始化失败，未启动定时检查: {type(error).__name__}')
-            return False
-
-        stop_event = threading.Event()
-        thread = threading.Thread(
-            target=self._daily_summary_loop,
-            daemon=True,
-            name=f'daily-summary-scheduler-{self.config_name}',
-        )
-        self._daily_summary_settings = settings
-        self._daily_summary_settings_mtime = settings_mtime
-        self._daily_summary_stop = stop_event
-        self._daily_summary_thread = thread
-        self._daily_summary_enabled = True
-        try:
-            thread.start()
-        except Exception as error:
-            self._daily_summary_enabled = False
-            self._daily_summary_stop = None
-            self._daily_summary_thread = None
-            logger.warning(f'[日报] 定时检查启动失败: {type(error).__name__}')
-            return False
-        logger.info('[日报] 独立定时检查已启动')
-        return True
-
-    def _stop_daily_summary_scheduler(self):
-        """停止日报定时检查线程。
-
-        Returns:
-            bool: 成功停止返回 True，未运行或无需停止返回 False。
-        """
-        stop_event = self._daily_summary_stop
-        thread = self._daily_summary_thread
-        if stop_event is None and thread is None:
-            return False
-        if stop_event is not None:
-            stop_event.set()
-        if thread is not None and thread is not threading.current_thread():
-            thread.join(timeout=5)
-        self._daily_summary_enabled = False
-        self._daily_summary_stop = None
-        self._daily_summary_thread = None
-        logger.info('[日报] 独立定时检查已停止')
-        return True
-
-    def _record_daily_summary_task_start(self, task: str):
-        """为启用日报的实例记录任务开始，不向调度器传播存储错误。
-
-        Args:
-            task (str): 任务名称。
-
-        Returns:
-            Any: 任务运行记录 ID，失败或未启用时返回 None。
-        """
-        if not self._daily_summary_enabled:
-            return None
-        try:
-            return self._get_daily_summary_service().store.record_task_start(
-                self.config_name, task, current_time()
-            )
-        except Exception as error:
-            logger.warning(f'[日报] 记录任务开始失败，已忽略: {type(error).__name__}')
-            return None
-
-    def _record_daily_summary_task_finish(
-        self, run_id, success, started_at: datetime
-    ):
-        """记录任务结果；日报存储异常不能改变既有错误恢复逻辑。
-
-        Args:
-            run_id: 任务运行记录 ID。
-            success (bool | str): 任务执行结果。
-            started_at (datetime): 任务开始时间。
-        """
-        if run_id is None:
-            return
-        try:
-            if success is True:
-                status = 'success'
-            elif success == 'recoverable':
-                status = 'recoverable'
-            elif success == 'scheduled_restart':
-                status = 'scheduled_restart'
-            elif success == 'logged_in_elsewhere':
-                status = 'logged_in_elsewhere'
-            else:
-                status = 'failed'
-            finished_at = current_time()
-            duration = max(0.0, (finished_at - started_at).total_seconds())
-            self._get_daily_summary_service().store.record_task_finish(
-                self.config_name, run_id, finished_at, status, duration
-            )
-        except Exception as error:
-            logger.warning(f'[日报] 记录任务结果失败，已忽略: {type(error).__name__}')
 
     def _deep_restart_enabled(self):
         """判断本次模拟器重启是否改用「深度重启」。
@@ -2008,7 +1722,6 @@ class AzurLaneAutoScript:
         """
         保存错误现场：最近截图和日志文件到 ./log/error/<config-name>/<timestamp>/。
 
-        同时触发 LLM 错误分析（如果启用）。
         """
         import pathlib
         from module.base.utils import save_image
@@ -2016,23 +1729,6 @@ class AzurLaneAutoScript:
                                                    handle_sensitive_logs)
 
         initial_log_file = getattr(logger, 'log_file', None)
-        # LLM 错误分析放在最前面，避免后续截图保存时二次崩溃导致分析未执行
-        try:
-            if hasattr(self, 'config') and getattr(self.config, 'Error_LlmAnalysis', False):
-                from module.llm import analyze_exception
-                import sys
-                _, exc_value, _ = sys.exc_info()
-                if exc_value is not None:
-                    analyze_exception(self.config, exc_value)
-        except Exception as e:
-            logger.exception_context(
-                title='LLM 错误分析失败',
-                exc=e,
-                impact='不影响任务恢复，但本次错误不会生成 LLM 分析结果。',
-                action='检查 LLM API 配置、网络和配额；直接根据错误现场排查。',
-                level=30,
-            )
-
         if getattr(self.config, 'Error_SaveError', False):
             config_folder = pathlib.Path(f"./log/error/{self.config_name}")
             folder = config_folder.joinpath(str(int(time.time() * 1000)))
@@ -2685,19 +2381,10 @@ class AzurLaneAutoScript:
                 heartbeat(WorkerHeartbeatMode.IDLE_WAIT, 'wait_until')
                 time.sleep(5)
 
-                runtime = self.__dict__.get('_program_runtime')
-                if runtime and runtime.program_changed():
-                    return False
                 if self.config.should_reload():
                     return False
         finally:
             heartbeat(WorkerHeartbeatMode.ACTIVE, 'wait_until_done')
-
-    def scheduler_refresh(self):
-        """在任务边界只读取卡片要求的资源，异常复用已有恢复入口。"""
-        from module.scheduler.resources import refresh_resources
-        runtime = self.__dict__['_program_runtime']
-        runtime.refresh_result = refresh_resources(self.config, self.device, runtime.refresh_names)
 
     def oil_control(self):
         """原调度在已有任务边界观察石油，必要时进入后宅购粮。"""
@@ -2706,7 +2393,7 @@ class AzurLaneAutoScript:
     def _restart_emulator_for_task(self, task):
         """任务再次需要模拟器恢复时检查上限，重启完成后才累计一次。"""
         task = inflection.camelize(inflection.underscore(task))
-        if task in ('GotoMain', 'SchedulerRefresh', 'OilControl'):
+        if task in ('GotoMain', 'OilControl'):
             # 等待导航和资源检查没有独立任务排期，保持原有系统恢复流程。
             return self._try_restart_emulator()
         if self._record_task_restart(task, False):
@@ -3013,11 +2700,9 @@ class AzurLaneAutoScript:
 
         from module.config.utils import is_oobe_needed
 
-        # 调度器本身需要先加载配置；日报关闭时不创建任何附加线程或服务。
-        config = self.config
+        # 调度器本身需要先加载配置
+        _ = self.config
         self._log_source_watermark()
-        if config.DailySummary_Enable:
-            self._start_daily_summary_scheduler(config)
 
         # 启动运行监护：守护线程在任务执行期间监测日志心跳，若主线程长时间
         # 无日志输出（如卡死在 u2 HTTP 调用或 ADB shell 中），则强制杀死
@@ -3075,7 +2760,6 @@ class AzurLaneAutoScript:
                     if self.stop_event.is_set():
                         logger.info('[AzurPilot] 检测到更新事件')
                         logger.info(f"[AzurPilot] [{self.config_name}] 已退出。原因: 更新 | Reason: Update")
-                        self._stop_daily_summary_scheduler()
                         break
                 # 若上次任务因检测到「您在别处登录」而关闭模拟器，
                 # 在调度循环顶部（运行监护未激活状态）等待冷却结束，到期后重启模拟器并安排 Restart。
@@ -3172,10 +2856,6 @@ class AzurLaneAutoScript:
                 self._watchdog_active = True
                 self._watchdog_task_start = time.monotonic()
                 self._watchdog_task_name = task
-                task_started_at = current_time()
-                daily_summary_run_id = None
-                if self._daily_summary_enabled:
-                    daily_summary_run_id = self._record_daily_summary_task_start(task)
                 success = None
                 try:
                     success = self.run(inflection.underscore(task))
@@ -3183,9 +2863,6 @@ class AzurLaneAutoScript:
                     self._watchdog_active = False
                     self._watchdog_task_start = 0.0
                     self._watchdog_task_name = ''
-                    self._record_daily_summary_task_finish(
-                        daily_summary_run_id, success, task_started_at
-                    )
                     runtime = self.__dict__.get('_program_runtime')
                     if runtime is not None:
                         runtime.task_finished(task, success)
@@ -3263,7 +2940,6 @@ class AzurLaneAutoScript:
                     exit(1)
 
                 if success not in (True, 'scheduled_restart', 'logged_in_elsewhere') and not self.config.Error_HandleError:
-                    self._stop_daily_summary_scheduler()
                     mark_policy_stop('handle_error_disabled')
                     return False
 
@@ -3323,7 +2999,6 @@ class AzurLaneAutoScript:
                     self.checker.check_now()
                     continue
                 else:
-                    self._stop_daily_summary_scheduler()
                     mark_policy_stop('handle_error_disabled')
                     return False
 
@@ -3356,14 +3031,6 @@ class AzurLaneAutoScript:
                 if task is not None:
                     # 任务初始化和收尾异常也须遵守敏感任务保护，先检查再执行恢复。
                     self._check_sensitive_exit(task, e)
-
-                # 即使没有达到重启或失败上限，也第一时间自动请求分析崩溃原因
-                try:
-                    if hasattr(self, 'config') and getattr(self.config, 'Error_LlmAnalysis', False):
-                        from module.llm import analyze_exception
-                        analyze_exception(self.config, e)
-                except Exception as ex:
-                    logger.error(f'[AzurPilot] LLM错误分析失败: {ex}')
 
                 logger.warning(
                     f">>> 这是第 {consecutive_global_failures} 次连续全局失败，"

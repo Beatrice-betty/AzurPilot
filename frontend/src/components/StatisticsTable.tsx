@@ -4,7 +4,7 @@
 
 import type {ReactNode} from 'react'
 import { ArrowDown, ArrowUp, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { StatTable, TableSort } from '../api/types'
 import { downloadCsv } from './statisticsData'
 import { DEFAULT_TABLE_ROWS } from '../app/statisticsLayout'
@@ -78,12 +78,37 @@ export function StatisticsTable({data, foldControl, editControls, rows: rowsPerP
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<TableSort>()
   const activeSort = sort ?? data.defaultSort
-  const rows = data.rows.filter(row => row.some(value => String(value ?? '').toLowerCase().includes(search.toLowerCase())))
-  if (activeSort) rows.sort((a, b) => {
-    const av = a[activeSort.index], bv = b[activeSort.index]
-    const order = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av ?? '').localeCompare(String(bv ?? ''), localeForLanguage(language), {numeric: true})
-    return order * (activeSort.descending ? -1 : 1)
-  })
+  const rows = useMemo(() => {
+    const query = search.toLowerCase()
+    const filtered = query
+      ? data.rows.filter(row => row.some(value => String(value ?? '').toLowerCase().includes(query)))
+      : activeSort ? [...data.rows] : data.rows
+    if (!activeSort || filtered.length <= 1) return filtered
+    const {index, descending} = activeSort
+    const sign = descending ? -1 : 1
+    // 等长 ISO 时间戳列（如原始记录时间）直接按字典序比较，与 numeric collation 完全等价且快两个数量级。
+    const isoTimestamp = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/
+    const allIso = filtered.every(row => {
+      const value = row[index]
+      return typeof value === 'string' && isoTimestamp.test(value)
+    })
+    if (allIso) {
+      filtered.sort((a, b) => {
+        const av = a[index] as string, bv = b[index] as string
+        return (av < bv ? -1 : av > bv ? 1 : 0) * sign
+      })
+      return filtered
+    }
+    const collator = new Intl.Collator(localeForLanguage(language), {numeric: true})
+    filtered.sort((a, b) => {
+      const av = a[index], bv = b[index]
+      const order = typeof av === 'number' && typeof bv === 'number'
+        ? av - bv
+        : collator.compare(String(av ?? ''), String(bv ?? ''))
+      return order * sign
+    })
+    return filtered
+  }, [data.rows, search, activeSort, language])
 /* 接口会把数值当字符串发回来（'98'、'5,122'），补图标时两种都要当成数值。 */
 function numericValue(value: StatTable['rows'][number][number]): number | undefined {
   if (typeof value === 'number') return value

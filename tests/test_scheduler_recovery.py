@@ -42,7 +42,6 @@ class TestSchedulerRecovery(unittest.TestCase):
         script.is_first_task = False
         script._channel_float_done = True
         script.__dict__['config'] = Mock(
-            DailySummary_Enable=False,
             EmulatorManagement_ScheduledEmulatorRestart=False,
             Scheduler_PushNotification=False,
             Error_StrictRestart=strict,
@@ -50,7 +49,6 @@ class TestSchedulerRecovery(unittest.TestCase):
             Error_GameStuckRestart=True,
             Error_GameStuckThreshold=3,
             Error_HandleError=True,
-            Error_LlmAnalysis=False,
         )
         script.config.cross_get.return_value = sensitive
         script.__dict__['device'] = Mock()
@@ -59,8 +57,6 @@ class TestSchedulerRecovery(unittest.TestCase):
         script.checker.is_available.return_value = True
         script.save_error_log = Mock()
         script._start_watchdog = Mock()
-        script._stop_daily_summary_scheduler = Mock()
-        script._record_daily_summary_task_finish = Mock()
         script._try_restart_emulator = Mock(return_value=True)
         script.handle_channel_float = Mock()
         script.restart = Mock()
@@ -81,7 +77,6 @@ class TestSchedulerRecovery(unittest.TestCase):
 
         self.assertIs(self.run_tasks(script, ['Commission']), False)
 
-        script._stop_daily_summary_scheduler.assert_called_once_with()
         script._try_restart_emulator.assert_not_called()
         script.config.task_call.assert_not_called()
 
@@ -123,7 +118,7 @@ class TestSchedulerRecovery(unittest.TestCase):
                 elif stage == 'initialization':
                     script.device.stuck_record_clear.side_effect = error
                 else:
-                    script._record_daily_summary_task_finish.side_effect = error
+                    script.__dict__['_program_runtime'] = Mock(task_finished=Mock(side_effect=error))
 
                 with self.assertRaises(SystemExit) as caught:
                     self.run_tasks(script, tasks)
@@ -160,7 +155,6 @@ class TestSchedulerRecovery(unittest.TestCase):
 
                 script._try_restart_emulator.assert_not_called()
                 script.config.task_call.assert_not_called()
-                script._stop_daily_summary_scheduler.assert_called_once_with()
 
     def test_watchdog_timeout_respects_recovery_switch(self):
         for enabled in (False, True):
@@ -492,7 +486,7 @@ class TestSchedulerRecovery(unittest.TestCase):
         self.assertEqual(script.task_restart_record, {})
 
     def test_internal_navigation_and_resource_checks_do_not_create_task_cooldowns(self):
-        for command in ('goto_main', 'scheduler_refresh', 'oil_control'):
+        for command in ('goto_main', 'oil_control'):
             with self.subTest(command=command):
                 script = self.make_script()
                 script.config.Error_TaskRestartLimit = 1
@@ -894,11 +888,6 @@ class TestSchedulerRecovery(unittest.TestCase):
                     self.assertEqual(script.failure_record['Commission'], 1)
                     self.assertEqual(script.task_restart_record, {})
                     self.assertEqual(script.consecutive_adb_offline, 0)
-                    script._record_daily_summary_task_finish.assert_called_once()
-                    self.assertEqual(
-                        script._record_daily_summary_task_finish.call_args.args[1],
-                        'scheduled_restart',
-                    )
 
     def test_force_scheduled_restart_does_not_mask_script_or_unknown_errors(self):
         """计划中断标记不得吞掉 ScriptError、业务识别异常或未知脚本错误。"""

@@ -110,11 +110,7 @@
       "WatchdogTaskEnable": false,
       "WatchdogTaskTimeout": 120,
       "RestartOperationTimeoutEnable": false,
-      "RestartOperationTimeout": 120,
-      "LlmAnalysis": false,
-      "LlmApiKey": null,
-      "LlmApiBase": "https://api.xiaomimimo.com/v1",
-      "LlmModel": "mimo-v2.5-pro"
+      "RestartOperationTimeout": 120
     },
     "Optimization": {
       "OcrDevice": "auto",
@@ -264,7 +260,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -355,7 +352,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -446,7 +444,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -526,7 +525,6 @@
       "Sensitive": false
     },
     "GemsFarming": {
-      "EventFallbackStage": "2-4",
       "ChangeFlagship": "ship_equip",
       "CommonCV": "any",
       "CommonCVFilter": "bogue > ranger > langley > hermes",
@@ -557,7 +555,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -627,7 +626,6 @@
       "Sensitive": false
     },
     "GemsFarming": {
-      "EventFallbackStage": "2-4",
       "ChangeFlagship": "ship_equip",
       "CommonCV": "any",
       "CommonCVFilter": "bogue > ranger > langley > hermes",
@@ -658,7 +656,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -728,7 +727,6 @@
       "Sensitive": false
     },
     "GemsFarming": {
-      "EventFallbackStage": 0,
       "ChangeFlagship": "ship_equip",
       "CommonCV": "any",
       "CommonCVFilter": "bogue > ranger > langley > hermes",
@@ -759,7 +757,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -852,7 +851,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -943,7 +943,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1034,7 +1035,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1129,7 +1131,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1192,7 +1195,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1318,7 +1322,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "Coalition": {
       "Mode": "hard",
@@ -1381,7 +1386,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "Coalition": {
       "Mode": "hard",
@@ -1521,7 +1527,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1626,7 +1633,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1721,7 +1729,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1816,7 +1825,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -1911,7 +1921,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -2002,7 +2013,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -2096,7 +2108,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "StopCondition": {
       "OilLimit": 1000,
@@ -2155,7 +2168,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "Coalition": {
       "Mode": "hard",
@@ -2481,7 +2495,8 @@
       "Use2xBook": false,
       "AmbushEvade": true,
       "UseRecommendFleet": false,
-      "DefeatWithdraw": "withdraw_stop"
+      "DefeatWithdraw": "withdraw_stop",
+      "EventFallbackStage": "2-4"
     },
     "OperationHandover": {
       "Count": 1,
@@ -3569,7 +3584,6 @@
   "RunParams": {
     "Watchdog": {
       "CheckInterval": 30,
-      "DailySummaryCheckInterval": 1,
       "WorkerHeartbeatTimeout": 300
     },
     "Reboot": {

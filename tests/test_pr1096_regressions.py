@@ -8,10 +8,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from module.base import backup
-from module.scheduler.models import ProgramDocument
-from module.scheduler.runtime import SchedulerRuntime
-from module.scheduler.templates import node
-from module.scheduler.validation import validate
 
 
 class ReviewRegressionTests(unittest.TestCase):
@@ -37,40 +33,6 @@ class ReviewRegressionTests(unittest.TestCase):
                 observe.assert_called_once_with(resource, {'Value': 300})
                 self.assertNotIn(f'Dashboard.{resource}.Limit', config.modified)
                 self.assertTrue(all(call.kwargs['require_valid'] for call in runner._get_num.call_args_list))
-
-    def test_program_change_storage_failure_retries(self):
-        runtime = SchedulerRuntime(SimpleNamespace(config_name='fixture'))
-        runtime.store = Mock()
-        runtime.generation = 1
-        for method in ('exists', 'get'):
-            for error in (ValueError('损坏'), TimeoutError('超时'), sqlite3.OperationalError('锁定')):
-                with self.subTest(method=method, error=type(error)):
-                    runtime.store.exists.side_effect = None
-                    runtime.store.exists.return_value = True
-                    runtime.store.get.side_effect = None
-                    getattr(runtime.store, method).side_effect = error
-                    self.assertFalse(runtime.program_changed())
-                    getattr(runtime.store, method).side_effect = None
-                    runtime.store.get.return_value = {'generation': 2}
-                    self.assertTrue(runtime.program_changed())
-
-    def test_time_parameter_formats(self):
-        for kind, key, value, valid in (
-            ('time_window', 'start', '09:00', True),
-            ('time_window', 'start', '9:00', False),
-            ('time_window', 'end', '09:00,10:00', False),
-            ('time_window', 'start', '2026-09-30T09:00:00', False),
-            ('server_day', 'reset', '09:00,18:00', True),
-            ('server_day', 'reset', '2026-09-30T09:00:00', False),
-            ('wait_until', 'time', '09:00', True),
-            ('wait_until', 'time', '2026-09-30T09:00:00', True),
-            ('wait_until', 'time', '09:00,18:00', False),
-            ('wait_until', 'time', '25:00', False),
-        ):
-            with self.subTest(kind=kind, value=value):
-                doc = ProgramDocument(entry='start', nodes=[node('start', 'entry'), node('time', kind, **{key: value})])
-                errors = [d for d in validate(doc)['diagnostics'] if '时间格式无效' in d['message']]
-                self.assertEqual(not valid, bool(errors))
 
     def test_backup_failure_does_not_publish_a_partial_daily_snapshot(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -841,7 +841,6 @@ class TestAlasResidualBlindspots(unittest.TestCase):
         script.checker.is_recovered.return_value = False
         script.checker.is_available.return_value = True
         script._start_watchdog = Mock()
-        script._stop_daily_summary_scheduler = Mock()
         script._try_restart_emulator = Mock(return_value=True)
         script.stop_event = Mock()
         script.stop_event.is_set.side_effect = [False, True]

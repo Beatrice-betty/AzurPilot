@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "How long before game restart is considered stuck (sec)",
       "help": "During game restart, if stopping or starting the game is stuck for longer than this many seconds, the emulator is considered dead and gets restarted.\nRequires 'Game restart timeout protection' above to be on.\nDefault 120 sec."
-    },
-    "LlmAnalysis": {
-      "name": "Enable LLM error analysis",
-      "help": "Automatically use LLM to analyze errors when they occur."
-    },
-    "LlmApiKey": {
-      "name": "LLM API key",
-      "help": "Purchase model service and get an API key from https://platform.deepseek.com/ or https://platform.xiaomimimo.com/."
-    },
-    "LlmApiBase": {
-      "name": "LLM API base",
-      "help": "Enter the provider's OpenAI-compatible Base URL. Refer to https://platform.deepseek.com/ or https://platform.xiaomimimo.com/ for setup instructions."
-    },
-    "LlmModel": {
-      "name": "LLM model",
-      "help": "Enter a model name supported by your purchased service, as shown on https://platform.deepseek.com/ or https://platform.xiaomimimo.com/."
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "Watchdog check interval (seconds)",
       "help": "How often the watchdog thread checks task status; determines the detection granularity of task timeouts. Smaller values react faster at slightly higher cost.\nDefault 30."
-    },
-    "DailySummaryCheckInterval": {
-      "name": "Daily summary check interval (seconds)",
-      "help": "How often the daily summary timer thread checks its trigger time. Smaller values trigger more precisely at slightly higher cost.\nDefault 1."
     },
     "WorkerHeartbeatTimeout": {
       "name": "Worker Heartbeat Freeze Timeout (s)",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "Task conflict retry interval (min)",
       "help": "When the commission end time cannot be read, postpone the conflicting task by this many minutes.\nDefault 15."
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "Daily summary",
-      "help": "Generate and push a daily automation summary at the configured time. Configure OnePush and LLM settings in Debug Settings first."
-    },
-    "Enable": {
-      "name": "Enable daily summary",
-      "help": "When enabled, AzurPilot generates and pushes the daily automation summary at the configured time.",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "TriggerTime": {
-      "name": "Generation time",
-      "help": "Time to generate the report in the game server time zone. Use HH:MM, for example 20:00."
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "Yukikaze-sama's task management",
+      "name": "Task management",
       "help": "Task-related priority and scheduling settings."
     },
     "TaskPriorityAdjustment": {
@@ -1647,6 +1611,10 @@
       "withdraw_continue": "Withdraw & continue task",
       "switch_fleet": "Switch fleet & continue",
       "withdraw_stop": "Withdraw & stop task"
+    },
+    "EventFallbackStage": {
+      "name": "Stage after event",
+      "help": "When the event PT limit or time limit is reached, or the event is unavailable, continue on this main campaign stage. Default: 2-4. Enter 0 to disable the task and keep the event stage. Only applies to tasks currently farming an event stage."
     }
   },
   "OperationHandover": {
@@ -2145,10 +2113,6 @@
     "_info": {
       "name": "Urgent Commission Farming",
       "help": "Warning: This feature allows players to earn a small amount of Gems, but it is not an efficient way to farm Gems.\nPlayers new to Azur Lane tend to overvalue 0 limit break and low oil cost while neglecting ship development.\nRunning this feature only makes you feel productive, while your account actually makes zero progress.\nThe main purpose of this feature is to let players with established fleets farm extra Wisdom Cubes; treat Gems as a by-product rationally.\n\nThis feature replaces the flagship after it reaches level 32.\nFor the urgent commission refresh mechanism, see https://bbs.nga.cn/read.php?tid=27134956\nOil cost per commission: A3 > A1 > 2-4 > 2-1. When an event map is available, choose the event map; 2-1 picks up question mark boxes for more supplies.\nThe first fleet does all the fighting: the vanguard should be a level 100 0-limit-break destroyer with damage equipment, and the back row should be white-rarity 0-limit-break carriers at level 33 or below.\nThe second fleet should provide cross-fleet support (cross-fleet barrage, cross-fleet support).\n\nIf fleet roles cannot be set, the task stops in the following ways to prevent the cross-support fleet from sortying and burning a lot of oil:\nIf error push is configured, a task-stopped message is pushed and the task stops.\nIf error push is not configured, AzurPilot is stopped directly."
-    },
-    "EventFallbackStage": {
-      "name": "Stage after event",
-      "help": "When the event PT limit or time limit is reached, or the event is unavailable, continue on this main campaign stage. Default: 2-4. Enter 0 to disable the task and keep the event stage. Only applies to tasks currently farming an event stage."
     },
     "ChangeFlagship": {
       "name": "Change flagship",

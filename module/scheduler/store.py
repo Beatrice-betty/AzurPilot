@@ -13,7 +13,6 @@ from module.config.transaction import config_transaction
 from module.persistence.database import DEFAULT_DIRECTORY, SCHEMA_V1, create_schema, get_database, register_instance
 from module.persistence import scheduler as native
 from module.scheduler.history_store import AuthenticatedHistoryStore, HISTORY_ERRORS
-from module.scheduler.templates import default_program
 
 
 class ConflictError(Exception):
@@ -49,66 +48,6 @@ class ProgramStore:
         with self.database.transaction(write=write) as connection:
             yield connection
 
-    @staticmethod
-    def default():
-        return {'mode': 'native', 'draft': default_program().model_dump(), 'active': None, 'generation': 0}
-
-    @staticmethod
-    def _read_program(connection, instance):
-        data = native.read_program(connection, instance) if connection else None
-        if data is not None:
-            return data
-        data = ProgramStore.default()
-        return {**data, 'revision': hashlib.sha256(encode(data).encode()).hexdigest()}
-
-    def exists(self, instance):
-        with self.connection(instance) as connection:
-            return bool(connection and connection.execute('SELECT 1 FROM scheduler_programs WHERE instance=?', (instance,)).fetchone())
-
-    def get(self, instance):
-        with self.connection(instance) as connection:
-            return self._read_program(connection, instance)
-
-    def update(self, instance, revision, **changes):
-        with self.connection(instance, write=True) as connection:
-            current = self._read_program(connection, instance)
-            if current.pop('revision') != revision:
-                raise ConflictError('调度方案已被其他窗口修改，请重新加载')
-            current.update(copy.deepcopy(changes))
-            native.save_program(connection, instance, current, uuid4().hex)
-            result = self._read_program(connection, instance)
-        return result
-
-    @staticmethod
-    def import_bundle(data):
-        """导入只接收调度定义，不接收运行状态和账号信息。"""
-        from module.scheduler.models import ProgramDocument
-        if not isinstance(data, dict) or set(data) - {'mode', 'draft', 'active'} or data.get('mode') not in ('native', 'enhance', 'takeover'):
-            raise ValueError('调度导入格式无效')
-        draft = ProgramDocument.model_validate(data['draft'])
-        active = ProgramDocument.model_validate(data['active']) if data.get('active') else None
-        if data['mode'] != 'native':
-            from module.scheduler.validation import validate
-            if not active or not validate(active, mode=data['mode'])['valid']:
-                raise ValueError('已应用的调度程序未通过校验')
-        return {'mode': data['mode'], 'draft': draft.model_dump(), 'active': active.model_dump() if active else None, 'generation': 0}
-
-    def export(self, instance):
-        document = self.get(instance)
-        return {key: document[key] for key in ('mode', 'draft', 'active')}
-
-    def import_program(self, instance, data):
-        with self.connection(instance, write=True) as connection:
-            native.save_program(connection, instance, self.import_bundle(data), uuid4().hex)
-
-    def persistent(self, instance):
-        with self.connection(instance) as connection:
-            return native.read_persistent(connection, instance) if connection else {}
-
-    def save_persistent(self, instance, data):
-        with self.connection(instance, write=True) as connection:
-            native.save_persistent(connection, instance, data)
-
     def observations(self, instance):
         with self.connection(instance) as connection:
             return native.read_observations(connection, instance) if connection else {}
@@ -130,10 +69,6 @@ class ProgramStore:
                 logger.warning(f'[认证历史] 记录失败，交易同步将停止：{type(error).__name__}')
         with self.connection(instance, write=True) as connection:
             native.write_observation(connection, instance, name, value, timestamp, source)
-
-    def copy(self, source, target):
-        if self.exists(source):
-            self.import_program(target, self.export(source))
 
     def backup(self, instance, target):
         """只导出一个实例的调度切片，重新分配所有内部引用。"""

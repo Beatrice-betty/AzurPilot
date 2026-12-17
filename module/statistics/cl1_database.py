@@ -7,6 +7,7 @@
 # -*- coding: utf-8 -*-
 import json
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional, Tuple
@@ -19,6 +20,11 @@ from module.logger import logger
 COINS_EXACT_DAYS = 3
 COINS_HISTORY_VERSION = 2
 COINS_CLEANUP_VERSION = 1
+
+# 单次只读报表请求期间的月度快照缓存：按 (总库路径, 实例, 月份) 复用已解析的 dict，退出作用域立即释放。
+_stats_read_cache: ContextVar[Optional[Dict[Tuple[Path, str, str], Dict[str, Any]]]] = ContextVar(
+    'cl1_stats_read_cache', default=None
+)
 
 
 def thin_coins_snapshots(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -183,9 +189,32 @@ class Cl1Database:
         return self.store.directory
 
 
+    @contextmanager
+    def read_cache(self):
+        """在单次只读统计请求期间缓存月度快照，避免同一份大 JSON 被反复反序列化。"""
+        existing = _stats_read_cache.get()
+        if existing is not None:
+            yield existing
+            return
+        cache: Dict[Tuple[Path, str, str], Dict[str, Any]] = {}
+        token = _stats_read_cache.set(cache)
+        try:
+            yield cache
+        finally:
+            _stats_read_cache.reset(token)
+
     def get_stats(self, instance: str, month: str) -> Dict[str, Any]:
+        cache = _stats_read_cache.get()
+        if cache is not None:
+            cache_key = (self.store.path, instance, month)
+            cached = cache.get(cache_key)
+            if cached is not None:
+                return cached
         with self.store.transaction(write=False) as connection:
-            return self._get_stats_in_connection(connection, instance, month)
+            data = self._get_stats_in_connection(connection, instance, month)
+        if cache is not None:
+            cache[(self.store.path, instance, month)] = data
+        return data
 
 
     def _empty_data(self, month: str) -> Dict[str, Any]:
@@ -486,6 +515,9 @@ class Cl1Database:
     def _save_stats_in_connection(self, conn, instance, month, data):
         from module.persistence.snapshots import save_month
         save_month(conn, instance, month, data)
+        cache = _stats_read_cache.get()
+        if cache is not None:
+            cache.pop((self.store.path, instance, month), None)
 
 
     def _get_stats_in_connection(self, conn, instance, month):
@@ -772,7 +804,8 @@ class Cl1Database:
                     if self._coerce_int(snapshots[-1].get("yellow_coin", -1)) == yellow_coin:
                         return
             snapshots.append(snapshot)
-            data["yellow_coin_snapshots"] = snapshots
+            # 按与 coins_snapshots 相同的策略抽稀，防止单月黄币历史无限膨胀拖慢所有月度统计读写。
+            data["yellow_coin_snapshots"] = thin_coins_snapshots(snapshots)
             self._save_stats_in_connection(conn, instance, month, data)
 
     def add_coins_snapshot(

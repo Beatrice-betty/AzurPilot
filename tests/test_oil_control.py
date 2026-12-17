@@ -1,21 +1,74 @@
 """隔离验证原调度清油、委托恢复和后宅有界购粮。"""
+import gc
+import json
+import tempfile
+import threading
 import unittest
 from collections import deque
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import Mock, patch
 
+from alas import AzurLaneAutoScript
 from module.campaign.run import CampaignRun
 from module.commission.commission import RewardCommission
 from module.config.config import TaskEnd
+from module.config.schedule_time import schedule_local
 from module.dorm.dorm import RewardDorm, TEMPLATE_DORM_OIL_COST, FOOD_PLUS
 from module.exception import OilMaxed
-from tests import test_scheduler_live_loop as live
+from module.scheduler.runtime import SchedulerRuntime
+from tests.test_api import fixture
+
+
+class BoundaryReached(BaseException):
+    """到达等待边界后结束隔离验收，不让主循环的恢复逻辑吞掉断言。"""
 
 
 class OilControlTests(unittest.TestCase):
-    setUp = live.LiveLoopTests.setUp
-    virtual_wait = live.LiveLoopTests.virtual_wait
-    apply = live.LiveLoopTests.apply
+    def setUp(self):
+        self.directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.root = fixture(self.directory)
+        self.enterContext(patch('module.statistics.resource_stats._LOCAL_DB', str(self.root / 'config/azurstats_local.db')))
+        self.path = self.root / 'config/testpilot.json'
+        self.time = datetime(2026, 9, 28, 10)
+        data = json.loads(self.path.read_text(encoding='utf-8'))
+        for task in data.values():
+            if 'Scheduler' in task:
+                task['Scheduler']['Enable'] = False
+                task['Scheduler']['NextRun'] = '2026-09-28 09:00:00'
+        data['Alas']['Optimization']['TaskHoardingDuration'] = 0
+        data['Alas']['Backup']['Enable'] = False
+        data['Alas']['EmulatorManagement']['ScheduledEmulatorRestart'] = False
+        data['General']['OilControl']['Enable'] = False
+        data['General']['YukikazeTaskManager']['TaskPriorityAdjustment'] = 'Main > Research > Commission'
+        self.path.write_text(json.dumps(data), encoding='utf-8')
+        for module in ('module.config.config', 'module.config.config_updater', 'module.config.utils', 'module.config.watcher'):
+            self.enterContext(patch(f'{module}.filepath_config', side_effect=lambda name, *args: str(self.root / f'config/{name}.json')))
+        for module in ('module.config.config', 'alas'):
+            self.enterContext(patch(f'{module}.current_time', side_effect=lambda: self.time))
+        self.script = AzurLaneAutoScript('testpilot')
+        self.script.stop_event = threading.Event()
+        self.script.__dict__['device'] = Mock()
+        self.script.__dict__['checker'] = Mock()
+        self.script.checker.is_recovered.return_value = False
+        self.script._channel_float_done = True
+        self.runtime = self.script.__dict__['_program_runtime'] = SchedulerRuntime(self.script, self.root / 'config')
+        self.script.wait_until = self.virtual_wait
+        self.script._start_watchdog = Mock()
+        self.script._is_strict_restart = Mock(return_value=False)
+        self.script._notify_recoverable = Mock()
+        self.script._check_sensitive_exit = Mock()
+        self.enterContext(patch('module.config.utils.is_oobe_needed', return_value=False))
+        self.enterContext(patch('module.base.backup.backup'))
+        self.enterContext(patch('alas.logger.set_file_logger'))
+        self.enterContext(patch('alas.time.sleep', side_effect=BoundaryReached('发生意外恢复')))
+        self.calls = []
+        self.addCleanup(gc.collect)
+
+    def virtual_wait(self, deadline):
+        self.time = max(self.time, schedule_local(deadline) + timedelta(milliseconds=1))
+        if self.time > datetime(2026, 9, 28, 10, 5):
+            raise BoundaryReached('程序未在五分钟虚拟时间内选出任务')
+        return True
 
     def enable(self, *tasks, target=24000):
         config = self.script.config
@@ -296,18 +349,6 @@ class OilControlTests(unittest.TestCase):
         self.runtime.task_finished('Commission', True)
         self.assertIsNone(self.oil.blocked_task)
         self.assertEqual(0, self.oil.blocked_attempts)
-
-    def test_program_change_clears_native_cleanup_state(self):
-        from module.scheduler.templates import default_program
-        self.enable('Commission', 'Main')
-        self.readings(25000)
-        self.assertEqual('Main', self.script.get_next_task())
-        self.apply(default_program())
-        self.assertTrue(self.script.config.task_switched())
-        self.runtime.task_finished('Main', True)
-        self.runtime.load_program()
-        self.assertEqual({}, self.runtime.overlay)
-        self.assertFalse(self.runtime.oil_control.active)
 
     def test_only_existing_tasks_wake_instance(self):
         self.enable('Commission')

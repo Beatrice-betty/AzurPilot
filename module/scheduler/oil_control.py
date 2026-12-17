@@ -240,7 +240,7 @@ class NativeOilControl:
                 self.tried.clear()
                 self.buy_attempts = 0
                 return True
-            if not self.enabled or self.runtime.program_changed() or self.recovery_due():
+            if not self.enabled or self.recovery_due():
                 return True
             deadline = config.cross_get(f'{config.task.command}.Scheduler.NextRun')
             if (not config.is_task_enabled(config.task.command)
