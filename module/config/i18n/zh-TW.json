@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "重啟遊戲卡多久算死（秒）",
       "help": "重啟遊戲時，關遊戲或開遊戲這一步卡住超過這個秒數，就當模擬器卡死了，直接去重啟模擬器。\n得先開上面的「重啟遊戲逾時保護」才管用。\n預設 120 秒。"
-    },
-    "LlmAnalysis": {
-      "name": "啟用 LLM 錯誤分析",
-      "help": "在發生無法處理的異常時，自動調用 LLM 分析錯誤原因並提供改進建議。"
-    },
-    "LlmApiKey": {
-      "name": "LLM API Key",
-      "help": "請自行前往 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 購買模型服務並取得 API Key。"
-    },
-    "LlmApiBase": {
-      "name": "LLM API Base",
-      "help": "填寫模型服務提供商的 OpenAI 相容 Base URL，可參考 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 的接入說明。"
-    },
-    "LlmModel": {
-      "name": "LLM 模型",
-      "help": "填寫已購買服務支援的模型名稱，請以 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 平台展示為準。"
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "執行監護檢查間隔（秒）",
       "help": "守護執行緒每隔多少秒檢查一次任務執行狀態，任務逾時判定的偵測精度由它決定。值越小反應越快、開銷略增。\n預設 30 秒。"
-    },
-    "DailySummaryCheckInterval": {
-      "name": "每日摘要檢查間隔（秒）",
-      "help": "每日摘要定時執行緒每隔多少秒核對一次觸發時刻。值越小觸發越準、開銷略增。\n預設 1 秒。"
     },
     "WorkerHeartbeatTimeout": {
       "name": "工作行程心跳假死逾時（秒）",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "功能衝突重試間隔（分）",
       "help": "讀不到作戰委託結束時間時，功能衝突推遲多少分鐘重試。\n預設 15 分鐘。"
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "每日總結",
-      "help": "每天在設定時間產生並推送執行總結。請先在除錯設定中設定 OnePush 和 LLM。"
-    },
-    "Enable": {
-      "name": "啟用每日總結",
-      "help": "啟用後，AzurPilot 會在設定時間產生並推送當日執行總結。",
-      "True": "啟用",
-      "False": "停用"
-    },
-    "TriggerTime": {
-      "name": "產生時間",
-      "help": "依遊戲伺服器時區產生日報的時間，格式為 HH:MM，例如 20:00。"
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "雪風大人的任務管理",
+      "name": "任務管理",
       "help": "任務相關的優先順序與排程設定。"
     },
     "TaskPriorityAdjustment": {
@@ -1647,6 +1611,10 @@
       "withdraw_continue": "撤退後繼續任務",
       "switch_fleet": "切換隊伍繼續出擊",
       "withdraw_stop": "撤退後關閉任務"
+    },
+    "EventFallbackStage": {
+      "name": "活動結束後關卡",
+      "help": "活動 PT 達到上限、時間到期或活動不可用時，切換到指定主線關卡繼續執行。預設 2-4；填 0 停止任務並保留活動關卡。僅對目前選擇活動關卡的任務生效。"
     }
   },
   "OperationHandover": {
@@ -2145,10 +2113,6 @@
     "_info": {
       "name": "刷緊急委託",
       "help": "警告: 這個功能可以讓玩家獲取少量的鑽石，但不是一個能高效獲取鑽石的方法\n玩碧藍航線不久的玩家, 很容易迷信零破和低耗等, 而忽視了角色養成\n執行這個功能只會讓你自己感覺很充實, 而你的帳號實際零提升\n這個功能的主要用途，是讓陣容成型的玩家獲取額外的魔方，請理性地把鑽石當作副產物\n\n這個功能將在旗艦32級之後更換旗艦\n關於緊急委託重新整理機制, 可閱讀 https://bbs.nga.cn/read.php?tid=27134956\n委託油耗比: A3 > A1 > 2-4 > 2-1, 有活動圖時建議選活動圖, 2-1會撿問號有更多物資\n一隊會完成所有的戰鬥, 前排應當為百級零破驅逐帶輸出裝, 後排應該為33級及以下白皮零破航母\n二隊應提供跨隊支援（跨隊彈幕、跨隊輔助）\n\n無法設定艦隊職能時，以以下方式停止任務以免跨隊隊伍出擊，石油被大量消耗：\n若設定了錯誤推送則推送任務停止的訊息並停止該任務。\n若沒有設定錯誤推送，則直接停止AzurPilot。"
-    },
-    "EventFallbackStage": {
-      "name": "活動結束後關卡",
-      "help": "活動 PT 達到上限、時間到期或活動不可用時，切換到指定主線關卡繼續執行。預設 2-4；填 0 停止任務並保留活動關卡。僅對目前選擇活動關卡的任務生效。"
     },
     "ChangeFlagship": {
       "name": "更換旗艦",

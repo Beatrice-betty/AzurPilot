@@ -19,6 +19,25 @@ describe('统计表格', () => {
     expect(html.indexOf('2026-09-03 19:42:03')).toBeLessThan(html.indexOf('2026-09-01 09:16:17'))
   })
 
+  it('带微秒的 ISO 时间戳按正确顺序降序排列', () => {
+    const html = renderToStaticMarkup(
+      <AppContext.Provider value={context}>
+        <StatisticsTable data={{
+          title: '原始记录',
+          columns: ['时间', '数值'],
+          rows: [
+            ['2026-12-17 10:00:00.000100', 1],
+            ['2026-12-17 10:00:00.500000', 2],
+            ['2026-12-17 09:59:59', 3],
+          ],
+          defaultSort: {index: 0, descending: true},
+        }}/>
+      </AppContext.Provider>,
+    )
+    expect(html.indexOf('10:00:00.500000')).toBeLessThan(html.indexOf('10:00:00.000100'))
+    expect(html.indexOf('10:00:00.000100')).toBeLessThan(html.indexOf('09:59:59'))
+  })
+
   it('只有一页时不渲染分页栏', () => {
     const html = renderToStaticMarkup(
       <AppContext.Provider value={context}>

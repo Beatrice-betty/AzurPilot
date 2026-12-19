@@ -135,3 +135,84 @@ def test_wallclock_micros_keeps_utc_field_semantics():
     for moment in moments:
         expected = calendar.timegm(moment.timetuple()) * 1000000 + moment.microsecond
         assert wallclock_micros(moment) == expected, moment
+
+
+def test_series_batch_matches_individual_series():
+    """批量提取序列与逐条调用 series() 结果一致，包含乱序、空值与来源字段。"""
+    from module.api.statistics_service import series, series_batch
+
+    rows = [
+        {'ts': '2026-01-01T12:00:00', 'oil': 200, 'coin': None, 'source': 'combat'},
+        {'ts': '2026-01-01T10:00:00', 'oil': 100, 'coin': 5000},
+        {'ts': 'bad-ts', 'oil': 999, 'coin': 999},
+        {'ts': '2026-01-01T11:00:00', 'oil': float('nan'), 'coin': 6000, 'source': 'commission'},
+    ]
+    items = [('oil', '石油'), ('coin', '物资')]
+    expected = [series(rows, key, label) for key, label in items]
+    assert series_batch(rows, items) == expected
+
+
+def test_timeline_query_uses_window_index_without_temp_btree():
+    """资源时间线窗口查询应直接命中 resource_snapshots_window 索引，无临时排序。"""
+    import sqlite3
+    directory = tempfile.mkdtemp(prefix='azurpilot-resource-')
+    case = unittest.TestCase()
+    install_store(case, directory)
+    database = Path(directory) / 'config' / 'azurstats_local.db'
+    original_db, original_ensured = resource_stats._LOCAL_DB, resource_stats._table_ensured
+    resource_stats._LOCAL_DB, resource_stats._table_ensured = str(database), False
+    try:
+        resource_stats._ensure_table()
+        with resource_stats._database().transaction(write=False) as conn:
+            plan = conn.execute(
+                '''
+                EXPLAIN QUERY PLAN
+                SELECT id, instance, ts, oil FROM resource_snapshots
+                WHERE instance = ? AND ts >= ? AND ts <= ?
+                ORDER BY ts DESC, id DESC
+                LIMIT ?
+                ''',
+                ('default', '2026-01-01T00:00:00', '2026-01-31T23:59:59', 50001),
+            ).fetchall()
+        details = ' '.join(str(row[3]) for row in plan)
+        assert 'resource_snapshots_window' in details, details
+        assert 'TEMP B-TREE' not in details, details
+    finally:
+        resource_stats._LOCAL_DB, resource_stats._table_ensured = original_db, original_ensured
+        case.doCleanups()
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_cl1_read_cache_reuses_month_snapshot_and_thins_yellow_coins():
+    """单次请求级读缓存复用同月快照、写入后失效；黄币快照按抽稀策略收敛并保留最新值。"""
+    from datetime import timedelta
+    from module.statistics.cl1_database import Cl1Database
+
+    directory = tempfile.mkdtemp(prefix='azurpilot-cl1-')
+    case = unittest.TestCase()
+    install_store(case, directory)
+    cl1 = Cl1Database(Path(directory) / 'config' / 'cl1_data.db')
+    try:
+        old_day = datetime.now() - timedelta(days=10)
+        base = old_day.replace(minute=0, second=0, microsecond=0)
+        for idx in range(5):
+            cl1.add_yellow_coin_snapshot('inst', 100 + idx, observed_at=base + timedelta(minutes=idx * 5))
+        month_key = base.strftime('%Y-%m')
+        data = cl1.get_stats('inst', month_key)
+        assert len(data['yellow_coin_snapshots']) == 1
+        assert data['yellow_coin_snapshots'][-1]['yellow_coin'] == 104
+
+        with patch.object(cl1, '_get_stats_in_connection', wraps=cl1._get_stats_in_connection) as spy:
+            with cl1.read_cache():
+                first = cl1.get_stats('inst', month_key)
+                second = cl1.get_stats('inst', month_key)
+                assert first is second
+                assert spy.call_count == 1
+                # 写入同月后必须使缓存失效，避免读到旧数据。
+                cl1.add_yellow_coin_snapshot('inst', 200, observed_at=base + timedelta(hours=1))
+                third = cl1.get_stats('inst', month_key)
+                assert third['yellow_coin_snapshots'][-1]['yellow_coin'] == 200
+                assert spy.call_count == 3  # 1st read + 1 write-tx read + 1 post-invalidation read
+    finally:
+        case.doCleanups()
+        shutil.rmtree(directory, ignore_errors=True)

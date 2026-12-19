@@ -2,7 +2,6 @@
  * @fileoverview 后端 WebSocket API 接口与数据模型类型定义。
  */
 
-import type {Catalog, ProgramSaved, ProgramSimulation, ProgramValidation, RuntimeProgramState} from '../scheduler/types'
 import type {MindCatalog, MindShip} from '../mind/types'
 import type {Catalog as FleetTechCatalog, Report as FleetTechReport} from '../fleet-tech/types'
 
@@ -193,15 +192,8 @@ export interface Results {
   'opsi.simulator.start': OpsiSimulatorStatus
   'opsi.simulator.stop': OpsiSimulatorStatus
   'opsi.simulator.figure': {instance: string; image: string | null}
-  'config.export': Values & {_schedulerProgram?: Pick<ProgramSaved, 'mode' | 'draft' | 'active'>}
+  'config.export': Values
   'background.access': {token: string}
-  'scheduler.program.catalog': Catalog
-  'scheduler.program.get': ProgramSaved
-  'scheduler.program.save': ProgramSaved
-  'scheduler.program.apply': ProgramSaved
-  'scheduler.program.validate': ProgramValidation
-  'scheduler.program.simulate': ProgramSimulation
-  'scheduler.program.state': RuntimeProgramState
   'accounts.status': AccountStatus
   'accounts.manage': AccountStatus
   'announcement.get': Announcement | null

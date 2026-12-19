@@ -533,8 +533,7 @@ def import_scheduler(connection, source, tables, instance):
     from module.persistence.scheduler import read_program, read_persistent
     program = read_program(connection, instance)
     if program:
-        from module.scheduler.models import ProgramDocument
-        verify_snapshot(ProgramDocument.model_validate(json.loads(row['draft'])).model_dump(), program['draft'])
+        verify_snapshot(json.loads(row['draft']), program['draft'])
     persistent = {name: {row['name']: json.loads(row['value']) for row in source.execute(f'SELECT * FROM {name}')}
                   for name in ('variables', 'records') if name in tables}
     if 'runtime' in tables:

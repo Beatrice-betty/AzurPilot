@@ -745,8 +745,12 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(cursor.lastrowid, 101)
 
     def test_old_scheduler_sqlite_and_json_keep_drafts_runtime_and_priority(self):
-        from module.scheduler.templates import default_program
-        document = default_program().model_dump()
+        from module.persistence.scheduler import read_persistent, read_program
+        document = {
+            'schemaVersion': 1, 'name': 'fixture', 'entry': 'start',
+            'nodes': [{'id': 'start', 'type': 'entry', 'label': '', 'comment': '', 'params': {}, 'position': {'x': 0, 'y': 0}}],
+            'edges': [], 'subgraphs': [], 'variables': [], 'viewport': {},
+        }
         directory = self.config / 'scheduler'
         directory.mkdir()
         path = directory / 'inst.sqlite3'
@@ -760,49 +764,54 @@ class MigrationTests(unittest.TestCase):
             connection.execute("INSERT INTO records VALUES('rotation','{\"node\": 2}')")
             connection.execute("INSERT INTO runtime VALUES(1,'Commission')")
         (directory / 'programs').mkdir()
-        (directory / 'programs' / 'inst.json').write_text(json.dumps(ProgramStore.default()), encoding='utf-8')
-        program = ProgramStore(store=self.database)
-        self.assertEqual(program.get('inst')['revision'], 'revision')
-        self.assertEqual(program.persistent('inst'), {'variables': {'huge': 2 ** 100}, 'records': {'rotation': {'node': 2}}, 'inFlight': 'Commission'})
+        (directory / 'programs' / 'inst.json').write_text(json.dumps({'mode': 'native', 'draft': document, 'active': None, 'generation': 0}), encoding='utf-8')
+        self.database.ensure_ready()
+        with self.database.transaction(write=False) as connection:
+            self.assertEqual(read_program(connection, 'inst')['revision'], 'revision')
+            self.assertEqual(read_persistent(connection, 'inst'), {'variables': {'huge': 2 ** 100}, 'records': {'rotation': {'node': 2}}, 'inFlight': 'Commission'})
         self.assertTrue(path.exists())
 
     def test_single_instance_slice_restore_and_rename_preserve_other_statistics(self):
+        from module.persistence.scheduler import read_persistent, save_persistent
         store = ProgramStore(store=self.database)
         for name in ('first', 'other'):
-            current = store.get(name)
-            store.update(name, current['revision'])
-            store.save_persistent(name, {'variables': {'name': name}})
             store.observe(name, 'Oil', 20, 'old-time', 'fixture')
+            with self.database.transaction() as connection:
+                save_persistent(connection, name, {'variables': {'name': name}})
         with self.database.transaction() as connection:
             save_month(connection, 'first', '2026-09', {'battle_count': 5})
         backup = self.root / 'archive'
-        other = store.get('other')
+        other = store.observations('other')
         store.archive('first', backup)
-        self.assertFalse(store.exists('first'))
-        self.assertEqual(store.get('other'), other)
+        self.assertEqual(store.observations('first'), {})
+        self.assertEqual(store.observations('other'), other)
         slice_path = backup / 'business' / 'first.sqlite3'
         with closing(sqlite3.connect(slice_path)) as connection:
-            self.assertEqual(connection.execute('SELECT instance FROM scheduler_programs').fetchall(), [('first',)])
+            self.assertEqual(connection.execute('SELECT instance FROM scheduler_observations').fetchall(), [('first',)])
             self.assertEqual(connection.execute('SELECT COUNT(*) FROM cl1_months').fetchone()[0], 0)
         store.restore('first', slice_path)
         store.relocate('first', 'renamed')
-        self.assertEqual(store.persistent('renamed')['variables'], {'name': 'first'})
-        self.assertFalse(store.exists('first'))
-        self.assertEqual(store.get('other'), other)
+        with self.database.transaction(write=False) as connection:
+            self.assertEqual(read_persistent(connection, 'renamed')['variables'], {'name': 'first'})
+        self.assertEqual(store.observations('first'), {})
+        self.assertEqual(store.observations('other'), other)
         with self.database.transaction(write=False) as connection:
             self.assertEqual(read_month(connection, 'first', '2026-09'), {'battle_count': 5})
             self.assertIsNone(read_month(connection, 'renamed', '2026-09'))
 
     def test_slice_rejects_live_target_and_restore_does_not_overwrite_runtime(self):
+        from module.persistence.scheduler import read_persistent, save_persistent
         store = ProgramStore(store=self.database)
-        store.save_persistent('inst', {'variables': {'keep': 1}})
+        with self.database.transaction() as connection:
+            save_persistent(connection, 'inst', {'variables': {'keep': 1}})
         with self.assertRaises(ValueError):
             store.backup('inst', self.database.path)
         path = self.root / 'inst.sqlite3'
         store.backup('inst', path)
         with self.assertRaises(ConflictError):
             store.restore('inst', path)
-        self.assertEqual(store.persistent('inst')['variables'], {'keep': 1})
+        with self.database.transaction(write=False) as connection:
+            self.assertEqual(read_persistent(connection, 'inst')['variables'], {'keep': 1})
 
     def test_explicit_statistics_export_roundtrip_and_late_conflict_rolls_back(self):
         from dev_tools.business_storage import check, export_statistics, import_statistics

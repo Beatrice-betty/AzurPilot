@@ -289,10 +289,11 @@ class FixtureMigrationTests(StoreCase):
         with database.store.transaction(write=False) as conn:
             raw = read_month(conn, 'alpha', month)['battle_count']
         self.assertEqual(raw, 1)
-        from module.statistics.daily_summary_store import DailySummaryStore
-        store = DailySummaryStore(self.root / 'config' / 'daily_summary.db')
-        self.assertEqual(store.get_period('alpha', '2026-09-03')['report_text'],
-                         '今日完成委托 12 次，获得钻石 20。')
+        with closing(sqlite3.connect(self.root / 'config' / 'daily_summary.db')) as conn:
+            report_text = conn.execute(
+                "SELECT report_text FROM daily_summary_periods WHERE instance='alpha' AND period_key='2026-09-03'"
+            ).fetchone()[0]
+        self.assertEqual(report_text, '今日完成委托 12 次，获得钻石 20。')
         from module.statistics.ship_exp_stats import ShipExpStats
         ships = ShipExpStats(path=self.root / 'log' / 'cl1' / 'alpha' / 'ship_exp_data.json', instance_name='alpha')
         self.assertEqual(ships.data['battle_times'], [22.1, 24.5])

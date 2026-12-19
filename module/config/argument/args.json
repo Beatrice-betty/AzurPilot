@@ -570,23 +570,6 @@
           10,
           600
         ]
-      },
-      "LlmAnalysis": {
-        "type": "checkbox",
-        "value": false
-      },
-      "LlmApiKey": {
-        "type": "textarea",
-        "value": ""
-      },
-      "LlmApiBase": {
-        "type": "textarea",
-        "value": "https://api.xiaomimimo.com/v1"
-      },
-      "LlmModel": {
-        "type": "input",
-        "value": "mimo-v2.5-pro",
-        "valuetype": "str"
       }
     },
     "Optimization": {
@@ -1347,6 +1330,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -1830,6 +1818,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -2313,6 +2306,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -2731,10 +2729,6 @@
       }
     },
     "GemsFarming": {
-      "EventFallbackStage": {
-        "type": "input",
-        "value": "2-4"
-      },
       "ChangeFlagship": {
         "type": "select",
         "value": "ship_equip",
@@ -2927,6 +2921,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "display"
       }
     },
     "StopCondition": {
@@ -3318,10 +3317,6 @@
       }
     },
     "GemsFarming": {
-      "EventFallbackStage": {
-        "type": "input",
-        "value": "2-4"
-      },
       "ChangeFlagship": {
         "type": "select",
         "value": "ship_equip",
@@ -3514,6 +3509,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "display"
       }
     },
     "StopCondition": {
@@ -3905,11 +3905,6 @@
       }
     },
     "GemsFarming": {
-      "EventFallbackStage": {
-        "type": "input",
-        "value": "0",
-        "display": "hide"
-      },
       "ChangeFlagship": {
         "type": "select",
         "value": "ship_equip",
@@ -4090,6 +4085,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -4615,6 +4615,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -5116,6 +5121,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -5616,6 +5626,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -6137,6 +6152,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -6470,6 +6490,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -7179,6 +7204,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "Coalition": {
@@ -7521,6 +7551,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "Coalition": {
@@ -8552,6 +8587,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -9110,6 +9150,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -9629,6 +9674,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -10148,6 +10198,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -10667,6 +10722,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -11175,6 +11235,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -11692,6 +11757,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -12015,6 +12085,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "Coalition": {
@@ -13764,6 +13839,11 @@
           "switch_fleet",
           "withdraw_stop"
         ],
+        "display": "hide"
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
         "display": "hide"
       }
     },
@@ -18500,14 +18580,6 @@
         "validate": [
           5,
           600
-        ]
-      },
-      "DailySummaryCheckInterval": {
-        "type": "input",
-        "value": 1,
-        "validate": [
-          1,
-          60
         ]
       },
       "WorkerHeartbeatTimeout": {

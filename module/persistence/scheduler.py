@@ -27,8 +27,7 @@ def numeric_value(row):
 
 def save_document(connection, instance, slot, document):
     """持久化指定实例的调度定义文档。"""
-    from module.scheduler.models import ProgramDocument
-    document = ProgramDocument.model_validate(normalize(document)).model_dump()
+    document = normalize(document)
     connection.execute('DELETE FROM scheduler_documents WHERE instance=? AND slot=?', (instance, slot))
     document_id = insert(connection, 'scheduler_documents', dict(instance=instance, slot=slot,
         schema_version=document['schemaVersion'], name=document['name']))

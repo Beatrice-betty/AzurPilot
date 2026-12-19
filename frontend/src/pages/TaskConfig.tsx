@@ -3,7 +3,7 @@
  */
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { CalendarClock, Clock3, ListTree, Play, RotateCcw, Search, Settings2, Terminal } from 'lucide-react'
 import { api } from '../api/client'
 import type { Config } from '../api/types'
@@ -225,8 +225,6 @@ export function TaskConfig() {
               {field.type === 'task_priority'
                 ? <p>{ui('priority.help')}</p>
                 : help && help !== 'help' && help !== arg && <p>{htmlToPlainText(help)}</p>}
-              {/* 优先级调整直接跳到图形调度编辑器：它才是真正编排顺序的地方。 */}
-              {task === 'General' && group === 'YukikazeTaskManager' && arg === 'TaskPriorityAdjustment' && <Link className="button secondary" to={`/i/${instance}/task/SchedulerProgram`}>{ui('nav.schedulerProgram')}</Link>}
               {/* 多行控件的提示跟标题同一行，浮在它右端。 */}
               {isMultiline && <EditStatus id={path} edit={edit} retry={queue.retry} queue={queue} />}
             </div>

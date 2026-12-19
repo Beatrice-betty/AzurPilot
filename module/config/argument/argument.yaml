@@ -226,23 +226,10 @@ Error:
   RestartOperationTimeout:
     value: 120
     validate: [10, 600]
-  LlmAnalysis: false
-  LlmApiKey:
-    type: textarea
-    value: ""
-  LlmApiBase:
-    type: textarea
-    value: "https://api.xiaomimimo.com/v1"
-  LlmModel:
-    value: "mimo-v2.5-pro"
-    valuetype: str
 Watchdog:
   CheckInterval:
     value: 30
     validate: [5, 600]
-  DailySummaryCheckInterval:
-    value: 1
-    validate: [1, 60]
   WorkerHeartbeatTimeout:
     value: 300
     validate: [0, 3600]
@@ -353,14 +340,6 @@ Handover:
   ConflictRetryMinutes:
     value: 15
     validate: [5, 120]
-DailySummary:
-  Enable:
-    type: checkbox
-    value: false
-    option: [true, false]
-  TriggerTime:
-    value: "20:00"
-    valuetype: str
 Optimization:
   OcrDevice:
     value: auto
@@ -582,6 +561,10 @@ Campaign:
   DefeatWithdraw:
     value: withdraw_stop
     option: [ withdraw_continue, switch_fleet, withdraw_stop ]
+  EventFallbackStage:
+    type: input
+    value: 2-4
+    display: hide
 OperationHandover:
   Count:
     value: 1
@@ -836,9 +819,6 @@ C124LargeLeveling:
     value: 3
     option: [3, 4, 5]
 GemsFarming:
-  EventFallbackStage:
-    type: input
-    value: 2-4
   ChangeFlagship:
     value: ship_equip
     option: [ ship, ship_equip ]

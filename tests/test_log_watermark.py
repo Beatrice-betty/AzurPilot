@@ -242,7 +242,7 @@ class TestErrorLogIntegration(unittest.TestCase):
         self.source.write_text('old line\nstart\n' + '═' * 30 + '\nerror\n', encoding='utf-8')
         self.script = AzurLaneAutoScript.__new__(AzurLaneAutoScript)
         self.script.config_name = 'test'
-        self.script.__dict__['config'] = SimpleNamespace(Error_SaveError=True, Error_LlmAnalysis=False)
+        self.script.__dict__['config'] = SimpleNamespace(Error_SaveError=True)
         self.script.cleanup_error_logs = Mock()
         self.logger = self.enterContext(patch('alas.logger'))
         self.logger.log_file = str(self.source)
@@ -329,7 +329,7 @@ class TestErrorLogRollover(unittest.TestCase):
 
         self.script = AzurLaneAutoScript.__new__(AzurLaneAutoScript)
         self.script.config_name = 'account_a'
-        self.script.__dict__['config'] = SimpleNamespace(Error_SaveError=True, Error_LlmAnalysis=False)
+        self.script.__dict__['config'] = SimpleNamespace(Error_SaveError=True)
         self.script.cleanup_error_logs = Mock()
         logger.set_file_logger(self.script.config_name)
         handler, = logger.handlers
@@ -399,17 +399,15 @@ class TestStartupWatermark(unittest.TestCase):
             ):
                 script = AzurLaneAutoScript('test')
                 script.__dict__['config'] = SimpleNamespace(
-                    Error_LogWatermark=False, DailySummary_Enable=False,
+                    Error_LogWatermark=False,
                     Backup_Enable=False, Backup_KeepDays=7,
                 )
                 script._start_watchdog = Mock()
-                script._stop_daily_summary_scheduler = Mock()
                 script.stop_event = Mock()
                 script.stop_event.is_set.return_value = True
                 script.loop()
                 start.assert_called_once_with(cached=False)
                 script._start_watchdog.assert_called_once()
-                script._stop_daily_summary_scheduler.assert_called_once()
                 self.assertNotIn('device', script.__dict__)
 
 
