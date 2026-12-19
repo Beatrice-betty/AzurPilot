@@ -1,6 +1,17 @@
+import cv2
+import numpy as np
+
 from module.base.decorator import cached_property
 from module.base.timer import Timer
-from module.base.utils import rgb2gray
+from module.base.utils import (
+    area_offset,
+    color_similar,
+    crop,
+    get_color,
+    lower_template_match_similarity,
+    rgb2gray,
+    rgb2luma,
+)
 from module.campaign.campaign_ui import CampaignUI
 from module.combat.combat import Combat
 from module.eventstory.assets import *
@@ -115,6 +126,85 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
             return True
         return False
 
+    def match_event_story_node(self, button, offset=(20, 20), interval=0, similarity=0.85, threshold=30):
+        """
+        在搜索区域内枚举全部满足亮度模板相似度的候选节点，并按颜色筛选未完成节点。
+
+        活动剧情存在上下双分支布局（同列上方为已完成金色节点、下方为未完成白色节点）。
+        普通 `appear()` 仅做 TM_CCOEFF_NORMED 模板匹配，对线性缩放不敏感，会把金色节点误判为未完成；
+        普通 `match_template_color()` 仅校验亮度最高分单个候选，上支金色分高于下支白色时会漏检下支。
+        此处按相似度由高到低依次抑制已检候选并校验颜色，避免误点已完成节点或漏检未完成分支。
+        """
+        button = self.ensure_button(button)
+        self.device.stuck_record_add(button)
+
+        if interval:
+            if button.name in self.interval_timer:
+                if self.interval_timer[button.name].limit != interval:
+                    self.interval_timer[button.name] = Timer(interval)
+            else:
+                self.interval_timer[button.name] = Timer(interval)
+            if not self.interval_timer[button.name].reached():
+                return False
+
+        sim_threshold = lower_template_match_similarity(similarity)
+        button.ensure_template()
+        button.ensure_luma_template()
+
+        if isinstance(offset, tuple):
+            if len(offset) == 2:
+                offset_arr = np.array((-offset[0], -offset[1], offset[0], offset[1]))
+            else:
+                offset_arr = np.array(offset)
+        else:
+            offset_arr = np.array((-3, -offset, 3, offset))
+
+        image_crop = crop(self.device.image, offset_arr + button.area, copy=False)
+        image_luma = rgb2luma(image_crop)
+        templates = button.image_luma if button.is_gif else (button.image_luma,)
+
+        matched = False
+        for template in templates:
+            res = cv2.matchTemplate(template, image_luma, cv2.TM_CCOEFF_NORMED)
+            h, w = template.shape[:2]
+            suppress_x = max(1, w // 2)
+            suppress_y = max(1, h // 2)
+            while True:
+                _, sim, _, point = cv2.minMaxLoc(res)
+                if sim <= sim_threshold:
+                    break
+                diff = offset_arr[:2] + np.array(point)
+                area = area_offset(button.area, offset=diff)
+                color = get_color(self.device.image, area)
+                if color_similar(color1=color, color2=button.color, threshold=threshold):
+                    button._button_offset = area_offset(button._button, offset=diff)
+                    matched = True
+                    break
+                px, py = point
+                x1 = max(0, px - suppress_x)
+                y1 = max(0, py - suppress_y)
+                x2 = min(res.shape[1], px + suppress_x + 1)
+                y2 = min(res.shape[0], py + suppress_y + 1)
+                res[y1:y2, x1:x2] = -1.0
+            if matched:
+                break
+
+        if matched and interval:
+            self.interval_timer[button.name].reset()
+
+        return matched
+
+    def click_event_story_node(self, button, offset=(20, 20), interval=0, similarity=0.85, threshold=30):
+        """
+        匹配并点击未完成的活动剧情/战斗节点。
+        """
+        if self.match_event_story_node(
+            button, offset=offset, interval=interval, similarity=similarity, threshold=threshold
+        ):
+            self.device.click(button)
+            return True
+        return False
+
     def handle_event_story(self, interval=2):
         if self.handle_event_20250724():
             return True
@@ -156,7 +246,7 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
                 continue
 
             # Clicks
-            if self.appear_then_click(STORY_FIRST, offset=(20, 20), interval=3):
+            if self.click_event_story_node(STORY_FIRST, offset=(20, 20), interval=3):
                 self.story_skip_interval_clear()
                 self.popup_interval_clear()
                 self.device.click_record_clear()
@@ -167,12 +257,12 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
                 self.popup_interval_clear()
                 self.device.click_record_clear()
                 continue
-            if self.appear_then_click(STORY_MIDDLE, offset=(20, 200), interval=3):
+            if self.click_event_story_node(STORY_MIDDLE, offset=(20, 200), interval=3):
                 self.story_skip_interval_clear()
                 self.popup_interval_clear()
                 self.device.click_record_clear()
                 continue
-            if self.appear_then_click(BATTLE_MIDDLE, offset=(20, 200), interval=3):
+            if self.click_event_story_node(BATTLE_MIDDLE, offset=(20, 200), interval=3):
                 self.story_skip_interval_clear()
                 self.popup_interval_clear()
                 self.device.click_record_clear()
@@ -239,18 +329,31 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
         if self.appear(REWARD_GOT, offset=(50, 30)):
             return 'finish'
 
-        if self.appear_then_click(STORY_FIRST, offset=(20, 20)):
+        if self.click_event_story_node(STORY_FIRST, offset=(20, 20)):
             return 'story'
         if self.match_template_color(STORY_LAST, offset=(20, 20)):
             return 'story'
-        if self.appear_then_click(STORY_MIDDLE, offset=(20, 200)):
+        if self.click_event_story_node(STORY_MIDDLE, offset=(20, 200)):
             return 'story'
-        if self.appear_then_click(BATTLE_MIDDLE, offset=(20, 200)):
+        if self.click_event_story_node(BATTLE_MIDDLE, offset=(20, 200)):
             return 'story'
         if self.get_event_20250724_button():
             return 'story_alchemist'
 
         return 'unknown'
+
+    def _finish_event_story_schedule(self):
+        """
+        根据「运行一次后关闭」配置处理活动剧情结束后的调度状态。
+        """
+        if self.config.EventStory_DisableAfterRun:
+            logger.info('[活动剧情] 运行完成，已自动关闭活动剧情任务')
+            if 'Scheduler_Enable' in self.config.bound:
+                self.config.Scheduler_Enable = False
+            else:
+                self.config.cross_set('EventStory.Scheduler.Enable', False)
+        else:
+            self.config.task_delay(server_update=True)
 
     def run(self):
         event = self.config.cross_get('Event.Campaign.Event', '')
@@ -259,6 +362,7 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
             'event_20260226_cn',
         ]:
             logger.info(f'Current event ({event}) does not have event story, stopped')
+            self._finish_event_story_schedule()
             return
 
         if not self.device.app_is_running():
@@ -268,7 +372,7 @@ class EventStoryBase(CampaignUI, Combat, LoginHandler):
         self.run_event_story()
 
         # Scheduler
-        pass
+        self._finish_event_story_schedule()
 
 
 if __name__ == '__main__':

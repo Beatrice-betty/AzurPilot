@@ -126,6 +126,10 @@
       "name": "活動商店",
       "help": ""
     },
+    "EventStory": {
+      "name": "活動劇情",
+      "help": ""
+    },
     "WarArchives": {
       "name": "作戰檔案",
       "help": "由於作戰檔案缺少維護，開荒功能不一定能正常使用，如果發現AzurPilot執行異常，請手動完成開荒後使用自律尋敵功能"
@@ -382,10 +386,6 @@
       "name": "大世界半自動",
       "help": ""
     },
-    "EventStory": {
-      "name": "活動劇情",
-      "help": ""
-    },
     "BoxDisassemble": {
       "name": "拆裝備箱",
       "help": ""
@@ -510,105 +510,105 @@
       "com.YoStarEN.AzurLane": "國際服",
       "com.YoStarJP.AzurLane": "日服",
       "com.hkmanjuu.azurlane.gp": "臺服",
-      "com.bilibili.blhx.huawei": "國服 com.bilibili.blhx.huawei",
-      "com.bilibili.blhx.honor": "國服 com.bilibili.blhx.honor",
-      "com.bilibili.blhx.mi": "國服 com.bilibili.blhx.mi",
-      "com.tencent.tmgp.bilibili.blhx": "國服 com.tencent.tmgp.bilibili.blhx",
-      "com.bilibili.blhx.baidu": "國服 com.bilibili.blhx.baidu",
-      "com.bilibili.blhx.qihoo": "國服 com.bilibili.blhx.qihoo",
-      "com.bilibili.blhx.nearme.gamecenter": "國服 com.bilibili.blhx.nearme.gamecenter",
-      "com.bilibili.blhx.vivo": "國服 com.bilibili.blhx.vivo",
-      "com.bilibili.blhx.mz": "國服 com.bilibili.blhx.mz",
-      "com.bilibili.blhx.dl": "國服 com.bilibili.blhx.dl",
-      "com.bilibili.blhx.lenovo": "國服 com.bilibili.blhx.lenovo",
-      "com.bilibili.blhx.uc": "國服 com.bilibili.blhx.uc",
-      "com.bilibili.blhx.mzw": "國服 com.bilibili.blhx.mzw",
-      "com.yiwu.blhx.yx15": "國服 com.yiwu.blhx.yx15",
-      "com.bilibili.blhx.m4399": "國服 com.bilibili.blhx.m4399",
-      "com.bilibili.blhx.bilibiliMove": "國服 com.bilibili.blhx.bilibiliMove",
+      "com.bilibili.blhx.huawei": "國服 华为渠道服 com.bilibili.blhx.huawei",
+      "com.bilibili.blhx.honor": "國服 荣耀渠道服 com.bilibili.blhx.honor",
+      "com.bilibili.blhx.mi": "國服 小米渠道服 com.bilibili.blhx.mi",
+      "com.tencent.tmgp.bilibili.blhx": "國服 腾讯应用宝渠道服 com.tencent.tmgp.bilibili.blhx",
+      "com.bilibili.blhx.baidu": "國服 百度渠道服 com.bilibili.blhx.baidu",
+      "com.bilibili.blhx.qihoo": "國服 360渠道服 com.bilibili.blhx.qihoo",
+      "com.bilibili.blhx.nearme.gamecenter": "國服 oppo渠道服 com.bilibili.blhx.nearme.gamecenter",
+      "com.bilibili.blhx.vivo": "國服 vivo渠道服 com.bilibili.blhx.vivo",
+      "com.bilibili.blhx.mz": "國服 魅族渠道服 com.bilibili.blhx.mz",
+      "com.bilibili.blhx.dl": "國服 当乐渠道服 com.bilibili.blhx.dl",
+      "com.bilibili.blhx.lenovo": "國服 联想渠道服 com.bilibili.blhx.lenovo",
+      "com.bilibili.blhx.uc": "國服 UC九游渠道服 com.bilibili.blhx.uc",
+      "com.bilibili.blhx.mzw": "國服 拇指玩渠道服 com.bilibili.blhx.mzw",
+      "com.yiwu.blhx.yx15": "國服 一五游戏渠道服 com.yiwu.blhx.yx15",
+      "com.bilibili.blhx.m4399": "國服 4399渠道服 com.bilibili.blhx.m4399",
+      "com.bilibili.blhx.bilibiliMove": "國服 迁移渠道服 com.bilibili.blhx.bilibiliMove",
       "com.hkmanjuu.azurlane.gp.mc": "臺服 MyCard渠道服 com.hkmanjuu.azurlane.gp.mc"
     },
     "ServerName": {
       "name": "遊戲內伺服器",
       "help": "選擇遊戲內所在的伺服器以啟用伺服器狀態檢測；\n當伺服器維護或網路不可用時可自動掛起直到恢復，避免維護時AzurPilot反覆重啟模擬器。\n*此項非必填。若伺服器狀態 API 無法連線，請停用此功能。",
       "disabled": "不使用檢測",
-      "cn_android-0": "[国服] 莱茵演习",
-      "cn_android-1": "[国服] 巴巴罗萨",
-      "cn_android-2": "[国服] 霸王行动",
-      "cn_android-3": "[国服] 冰山行动",
-      "cn_android-4": "[国服] 彩虹计划",
-      "cn_android-5": "[国服] 发电机计划",
-      "cn_android-6": "[国服] 瞭望台行动",
-      "cn_android-7": "[国服] 十字路口行动",
-      "cn_android-8": "[国服] 朱诺行动",
-      "cn_android-9": "[国服] 杜立特空袭",
-      "cn_android-10": "[国服] 地狱犬行动",
-      "cn_android-11": "[国服] 开罗宣言",
-      "cn_android-12": "[国服] 奥林匹克行动",
-      "cn_android-13": "[国服] 小王冠行动",
-      "cn_android-14": "[国服] 波茨坦公告",
-      "cn_android-15": "[国服] 白色方案",
-      "cn_android-16": "[国服] 瓦尔基里行动",
-      "cn_android-17": "[国服] 曼哈顿计划",
-      "cn_android-18": "[国服] 八月风暴",
-      "cn_android-19": "[国服] 秋季旅行",
-      "cn_android-20": "[国服] 水星行动",
-      "cn_android-21": "[国服] 莱茵河卫兵",
-      "cn_android-22": "[国服] 北极光计划",
-      "cn_android-23": "[国服] 长戟计划",
-      "cn_android-24": "[国服] 暴雨行动",
-      "cn_android-25": "[国服] 水仙行动",
-      "cn_android-26": "[国服] 冬月计划",
-      "cn_android-27": "[国服] 长弓计划",
-      "cn_android-28": "[国服] 裁决协议",
-      "cn_android-29": "[国服] 帷幕计划",
-      "cn_ios-0": "[国服] 夏威夷",
-      "cn_ios-1": "[国服] 珊瑚海",
-      "cn_ios-2": "[国服] 中途岛",
-      "cn_ios-3": "[国服] 铁底湾",
-      "cn_ios-4": "[国服] 所罗门",
-      "cn_ios-5": "[国服] 马里亚纳",
-      "cn_ios-6": "[国服] 莱特湾",
-      "cn_ios-7": "[国服] 硫磺岛",
-      "cn_ios-8": "[国服] 冲绳岛",
-      "cn_ios-9": "[国服] 阿留申群岛",
-      "cn_ios-10": "[国服] 马耳他",
-      "cn_channel-0": "[国服] 皇家巡游",
-      "cn_channel-1": "[国服] 大西洋宪章",
-      "cn_channel-2": "[国服] 十字军行动",
-      "cn_channel-3": "[国服] 龙骑兵行动",
-      "cn_channel-4": "[国服] 冥王星行动",
-      "cn_channel-5": "[国服] 群岛计划",
-      "en-0": "[EN] Avrora",
-      "en-1": "[EN] Lexington",
-      "en-2": "[EN] Sandy",
-      "en-3": "[EN] Washington",
-      "en-4": "[EN] Amagi",
-      "en-5": "[EN] Little Enterprise",
-      "en-6": "[EN] Belfast",
-      "jp-0": "[JP] ブレスト",
-      "jp-1": "[JP] 横須賀",
-      "jp-2": "[JP] 佐世保",
-      "jp-3": "[JP] 呉",
-      "jp-4": "[JP] 舞鶴",
-      "jp-5": "[JP] ルルイエ",
-      "jp-6": "[JP] サモア",
-      "jp-7": "[JP] 大湊",
-      "jp-8": "[JP] トラック",
-      "jp-9": "[JP] ラバウル",
-      "jp-10": "[JP] 鹿児島",
-      "jp-11": "[JP] マドラス",
-      "jp-12": "[JP] サンディエゴ",
-      "jp-13": "[JP] 竹敷",
-      "jp-14": "[JP] キール",
-      "jp-15": "[JP] 若松",
-      "jp-16": "[JP] オデッサ",
-      "jp-17": "[JP] スイートバン",
-      "tw-0": "[TW] 珍珠港",
-      "tw-1": "[TW] 珊瑚海",
-      "tw-2": "[TW] 中途島",
-      "tw-3": "[TW] 瓜達康納爾",
-      "tw-4": "[TW] 雷伊泰灣"
+      "cn_android-0": "[國服安卓] 莱茵演习",
+      "cn_android-1": "[國服安卓] 巴巴罗萨",
+      "cn_android-2": "[國服安卓] 霸王行动",
+      "cn_android-3": "[國服安卓] 冰山行动",
+      "cn_android-4": "[國服安卓] 彩虹计划",
+      "cn_android-5": "[國服安卓] 发电机计划",
+      "cn_android-6": "[國服安卓] 瞭望台行动",
+      "cn_android-7": "[國服安卓] 十字路口行动",
+      "cn_android-8": "[國服安卓] 朱诺行动",
+      "cn_android-9": "[國服安卓] 杜立特空袭",
+      "cn_android-10": "[國服安卓] 地狱犬行动",
+      "cn_android-11": "[國服安卓] 开罗宣言",
+      "cn_android-12": "[國服安卓] 奥林匹克行动",
+      "cn_android-13": "[國服安卓] 小王冠行动",
+      "cn_android-14": "[國服安卓] 波茨坦公告",
+      "cn_android-15": "[國服安卓] 白色方案",
+      "cn_android-16": "[國服安卓] 瓦尔基里行动",
+      "cn_android-17": "[國服安卓] 曼哈顿计划",
+      "cn_android-18": "[國服安卓] 八月风暴",
+      "cn_android-19": "[國服安卓] 秋季旅行",
+      "cn_android-20": "[國服安卓] 水星行动",
+      "cn_android-21": "[國服安卓] 莱茵河卫兵",
+      "cn_android-22": "[國服安卓] 北极光计划",
+      "cn_android-23": "[國服安卓] 长戟计划",
+      "cn_android-24": "[國服安卓] 暴雨行动",
+      "cn_android-25": "[國服安卓] 水仙行动",
+      "cn_android-26": "[國服安卓] 冬月计划",
+      "cn_android-27": "[國服安卓] 长弓计划",
+      "cn_android-28": "[國服安卓] 裁决协议",
+      "cn_android-29": "[國服安卓] 帷幕计划",
+      "cn_ios-0": "[國服iOS] 夏威夷",
+      "cn_ios-1": "[國服iOS] 珊瑚海",
+      "cn_ios-2": "[國服iOS] 中途岛",
+      "cn_ios-3": "[國服iOS] 铁底湾",
+      "cn_ios-4": "[國服iOS] 所罗门",
+      "cn_ios-5": "[國服iOS] 马里亚纳",
+      "cn_ios-6": "[國服iOS] 莱特湾",
+      "cn_ios-7": "[國服iOS] 硫磺岛",
+      "cn_ios-8": "[國服iOS] 冲绳岛",
+      "cn_ios-9": "[國服iOS] 阿留申群岛",
+      "cn_ios-10": "[國服iOS] 马耳他",
+      "cn_channel-0": "[國服渠道服] 皇家巡游",
+      "cn_channel-1": "[國服渠道服] 大西洋宪章",
+      "cn_channel-2": "[國服渠道服] 十字军行动",
+      "cn_channel-3": "[國服渠道服] 龙骑兵行动",
+      "cn_channel-4": "[國服渠道服] 冥王星行动",
+      "cn_channel-5": "[國服渠道服] 群岛计划",
+      "en-0": "[國際服] Avrora",
+      "en-1": "[國際服] Lexington",
+      "en-2": "[國際服] Sandy",
+      "en-3": "[國際服] Washington",
+      "en-4": "[國際服] Amagi",
+      "en-5": "[國際服] Little Enterprise",
+      "en-6": "[國際服] Belfast",
+      "jp-0": "[日服] ブレスト",
+      "jp-1": "[日服] 横須賀",
+      "jp-2": "[日服] 佐世保",
+      "jp-3": "[日服] 呉",
+      "jp-4": "[日服] 舞鶴",
+      "jp-5": "[日服] ルルイエ",
+      "jp-6": "[日服] サモア",
+      "jp-7": "[日服] 大湊",
+      "jp-8": "[日服] トラック",
+      "jp-9": "[日服] ラバウル",
+      "jp-10": "[日服] 鹿児島",
+      "jp-11": "[日服] マドラス",
+      "jp-12": "[日服] サンディエゴ",
+      "jp-13": "[日服] 竹敷",
+      "jp-14": "[日服] キール",
+      "jp-15": "[日服] 若松",
+      "jp-16": "[日服] オデッサ",
+      "jp-17": "[日服] スイートバン",
+      "tw-0": "[台服] 珍珠港",
+      "tw-1": "[台服] 珊瑚海",
+      "tw-2": "[台服] 中途島",
+      "tw-3": "[台服] 瓜達康納爾",
+      "tw-4": "[台服] 雷伊泰灣"
     },
     "ScreenshotMethod": {
       "name": "選擇截圖方案",
@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "重啟遊戲卡多久算死（秒）",
       "help": "重啟遊戲時，關遊戲或開遊戲這一步卡住超過這個秒數，就當模擬器卡死了，直接去重啟模擬器。\n得先開上面的「重啟遊戲逾時保護」才管用。\n預設 120 秒。"
-    },
-    "LlmAnalysis": {
-      "name": "啟用 LLM 錯誤分析",
-      "help": "在發生無法處理的異常時，自動調用 LLM 分析錯誤原因並提供改進建議。"
-    },
-    "LlmApiKey": {
-      "name": "LLM API Key",
-      "help": "請自行前往 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 購買模型服務並取得 API Key。"
-    },
-    "LlmApiBase": {
-      "name": "LLM API Base",
-      "help": "填寫模型服務提供商的 OpenAI 相容 Base URL，可參考 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 的接入說明。"
-    },
-    "LlmModel": {
-      "name": "LLM 模型",
-      "help": "填寫已購買服務支援的模型名稱，請以 https://platform.deepseek.com/ 或 https://platform.xiaomimimo.com/ 平台展示為準。"
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "執行監護檢查間隔（秒）",
       "help": "守護執行緒每隔多少秒檢查一次任務執行狀態，任務逾時判定的偵測精度由它決定。值越小反應越快、開銷略增。\n預設 30 秒。"
-    },
-    "DailySummaryCheckInterval": {
-      "name": "每日摘要檢查間隔（秒）",
-      "help": "每日摘要定時執行緒每隔多少秒核對一次觸發時刻。值越小觸發越準、開銷略增。\n預設 1 秒。"
     },
     "WorkerHeartbeatTimeout": {
       "name": "工作行程心跳假死逾時（秒）",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "功能衝突重試間隔（分）",
       "help": "讀不到作戰委託結束時間時，功能衝突推遲多少分鐘重試。\n預設 15 分鐘。"
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "每日總結",
-      "help": "每天在設定時間產生並推送執行總結。請先在除錯設定中設定 OnePush 和 LLM。"
-    },
-    "Enable": {
-      "name": "啟用每日總結",
-      "help": "啟用後，AzurPilot 會在設定時間產生並推送當日執行總結。",
-      "True": "啟用",
-      "False": "停用"
-    },
-    "TriggerTime": {
-      "name": "產生時間",
-      "help": "依遊戲伺服器時區產生日報的時間，格式為 HH:MM，例如 20:00。"
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "雪風大人的任務管理",
+      "name": "任務管理",
       "help": "任務相關的優先順序與排程設定。"
     },
     "TaskPriorityAdjustment": {
@@ -1538,6 +1502,7 @@
       "event_20261008_cn": "自選輕量復刻",
       "event_20261022_cn": "飓风与雾霭回廊",
       "event_20261203_cn": "Capsule Rerun",
+      "event_20261216_cn": "To You My Hero",
       "raid_20200624": "特別演習埃塞克斯級(復刻)",
       "raid_20210708": "復刻穿越彼方的水線",
       "raid_20220127": "演習神秘事件調查",
@@ -1646,6 +1611,10 @@
       "withdraw_continue": "撤退後繼續任務",
       "switch_fleet": "切換隊伍繼續出擊",
       "withdraw_stop": "撤退後關閉任務"
+    },
+    "EventFallbackStage": {
+      "name": "活動結束後關卡",
+      "help": "活動 PT 達到上限、時間到期或活動不可用時，切換到指定主線關卡繼續執行。預設 2-4；填 0 停止任務並保留活動關卡。僅對目前選擇活動關卡的任務生效。"
     }
   },
   "OperationHandover": {
@@ -2145,10 +2114,6 @@
       "name": "刷緊急委託",
       "help": "警告: 這個功能可以讓玩家獲取少量的鑽石，但不是一個能高效獲取鑽石的方法\n玩碧藍航線不久的玩家, 很容易迷信零破和低耗等, 而忽視了角色養成\n執行這個功能只會讓你自己感覺很充實, 而你的帳號實際零提升\n這個功能的主要用途，是讓陣容成型的玩家獲取額外的魔方，請理性地把鑽石當作副產物\n\n這個功能將在旗艦32級之後更換旗艦\n關於緊急委託重新整理機制, 可閱讀 https://bbs.nga.cn/read.php?tid=27134956\n委託油耗比: A3 > A1 > 2-4 > 2-1, 有活動圖時建議選活動圖, 2-1會撿問號有更多物資\n一隊會完成所有的戰鬥, 前排應當為百級零破驅逐帶輸出裝, 後排應該為33級及以下白皮零破航母\n二隊應提供跨隊支援（跨隊彈幕、跨隊輔助）\n\n無法設定艦隊職能時，以以下方式停止任務以免跨隊隊伍出擊，石油被大量消耗：\n若設定了錯誤推送則推送任務停止的訊息並停止該任務。\n若沒有設定錯誤推送，則直接停止AzurPilot。"
     },
-    "EventFallbackStage": {
-      "name": "活動結束後關卡",
-      "help": "活動 PT 達到上限、時間到期或活動不可用時，切換到指定主線關卡繼續執行。預設 2-4；填 0 停止任務並保留活動關卡。僅對目前選擇活動關卡的任務生效。"
-    },
     "ChangeFlagship": {
       "name": "更換旗艦",
       "help": "當旗艦等級>=32或紅臉時更換旗艦\n尋找等級在1-31之間的白皮航母，同時會在退役時選擇更換下來的旗艦。所有等級大於1級的白皮航母均會被視為退役目標，請務必鎖定不是目標的船。換船時更換旗艦裝備，這透過記錄之前的裝備完成。\n\n換裝備只會更換正在裝備中的欄位，即使是白裝也會更換。如果指定了旗艦，則會更換全部5個裝備，未指定旗艦只會更換裝置。",
@@ -2335,7 +2300,8 @@
       "event_20260908_cn": "幽影迷城",
       "event_20261008_cn": "自選輕量復刻",
       "event_20261022_cn": "飓风与雾霭回廊",
-      "event_20261203_cn": "Capsule Rerun"
+      "event_20261203_cn": "Capsule Rerun",
+      "event_20261216_cn": "To You My Hero"
     },
     "PtLimit": {
       "name": "活動PT達到 X 後停止",
@@ -4938,6 +4904,12 @@
     "SkipBattle": {
       "name": "殺遊戲跳過戰鬥",
       "help": "",
+      "True": "開啟",
+      "False": "關閉"
+    },
+    "DisableAfterRun": {
+      "name": "執行一次後關閉",
+      "help": "活動劇情執行完成後自動關閉任務開關；關閉此項則在完成後延後至次日伺服器刷新再次檢查",
       "True": "開啟",
       "False": "關閉"
     }

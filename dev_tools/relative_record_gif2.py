@@ -5,77 +5,59 @@ from tqdm import tqdm
 
 import module.config.server as server
 
-server.server = 'cn'  # 无需修改，用于避免服务器配置未初始化的异常。
+server.server = 'cn'  # Don't need to edit, it's used to avoid error.
 
 from dev_tools.relative_record import FOLDER, NAME
 from module.base.utils import *
 from module.map_detection.utils import *
 
 """
-通过暴力搜索生成最优塞壬 GIF 动态模板。
+Generate better siren template with brute-force.
 
-使用说明：
-    参见 relative_record.py。
+Usage:
+    See relative_record.py
 
-参数说明：
-    FOLDER:     来自 relative_record 的保存目录。
-    NAME:       来自 relative_record 的塞壬名称。
-                生成的 GIF 文件保存至 <FOLDER>/<NAME>_gif/<frame_count>_<average_similarity>_<size>.gif。
-    THRESHOLD:  去重相似度阈值，高于该阈值的候选帧将被丢弃。
-                实际检测阈值为 0.85，为保证提取精度，此处的阈值应高于 0.85。
-    MAX_FRAME:  GIF 模板的最大允许帧数。
+Arguments:
+    FOLDER:     Save folder from relative_record.
+    NAME:       Siren name from relative_record.
+                Save gif file to <FOLDER>/<NAME>_gif/<frame_count>_<average_similarity>_<size>.gif
+    THRESHOLD:  If the similarity between a template and existing templates greater than THRESHOLD,
+                this template will be dropped.
+                Threshold in real detection is 0.85, for higher accuracy, threshold here should higher than 0.85.
+    MAX_FRAME:  Maximum number of frames in gif.
 """
-# 参数 FOLDER 默认从 relative_record.py 导入，如需修改在此处赋值。
+# Argument `FOLDER` import from relative_record.py by default. If you want to modify, change here.
 # FOLDER = ''
-# 参数 NAME 默认从 relative_record.py 导入，如需修改在此处赋值。
+# Argument `NAME` import from relative_record.py by default. If you want to modify, change here.
 # NAME = 'Dace'
 THRESHOLD = 0.92
 MAX_FRAME = 6
 
 
 def crop(image, area):
-    """在 OpenCV / NumPy 下实现类似 PIL 的图像区域裁剪。
+    """Crop image like pillow, when using opencv / numpy
 
     Args:
-        image (np.ndarray): 原始输入图像。
-        area (tuple[int, int, int, int]): 裁剪区域 (x1, y1, x2, y2)。
+        image (np.ndarray):
+        area:
 
     Returns:
-        np.ndarray: 裁剪后的图像数组。
+        np.ndarray:
     """
     x1, y1, x2, y2 = area
     return image[y1:y2, x1:x2]
 
 
 class RelativeRecord:
-    """塞壬 GIF 动态模板暴力搜索与生成器。
-
-    Attributes:
-        images (np.ndarray): 录制的所有帧图像数组。
-        images_amount (int): 图像总帧数。
-        folder (str): GIF 模板保存目录。
-    """
-
-    def __init__(self):
-        """初始化生成器并加载录制的图像序列。"""
-        self.images = [np.array(Image.open(os.path.join(FOLDER, NAME, file)).convert('RGB')) for file in
-                       os.listdir(os.path.join(FOLDER, NAME))
-                       if file[-4:] == '.png']
-        self.images = np.array(self.images)
+    def __init__(self, folder=FOLDER, name=NAME):
+        source = os.path.join(folder, name)
+        self.images = np.array([np.array(Image.open(os.path.join(source, file)).convert('L'))
+                                for file in sorted(os.listdir(source)) if file.endswith('.png')])
         self.images_amount = len(self.images)
-        self.folder = os.path.join(FOLDER, f'{NAME}_gif')
-        if not os.path.exists(self.folder):
-            os.mkdir(self.folder)
+        self.folder = os.path.join(folder, f'{name}_gif')
+        os.makedirs(self.folder, exist_ok=True)
 
     def count(self, area):
-        """计算覆盖所有帧所需的最少模板帧数。
-
-        Args:
-            area (tuple[int, int, int, int]): 候选裁剪区域。
-
-        Returns:
-            int: 覆盖所需的帧数。
-        """
         mask = np.full(self.images_amount, False, dtype=bool)
 
         template = crop(self.images[0], area=area)
@@ -98,18 +80,9 @@ class RelativeRecord:
         return count
 
     def count_by_size(self, size, padding=10):
-        """在指定尺寸下网格化搜索满足最大帧数限制的候选区域。
-
-        Args:
-            size (tuple[int, int]): 裁剪窗口的 (宽度, 高度)。
-            padding (int): 边缘留白像素，默认为 10。
-
-        Returns:
-            set[tuple[int, int, int, int]]: 满足条件的裁剪区域集合。
-        """
         image_size = self.images[0].shape
         stats = set()
-        print('正在 2x2 网格中尝试候选模板')
+        print('Trying templates in 2x2 grid')
         area_list = [(x, y, x + size[0], y + size[1])
                      for x in range(padding, image_size[0] - size[0] - padding, 2)
                      for y in range(padding, image_size[1] - size[1] - padding, 2)]
@@ -118,7 +91,7 @@ class RelativeRecord:
                 if count < MAX_FRAME:
                     stats.add(area)
 
-        print('正在生成所有候选模板区域')
+        print('Generating all template area')
         offset_list = np.array([(1, 0, 1, 0), (-1, 0, -1, 0), (0, 1, 0, 1), (0, -1, 0, -1)])
         out = stats.copy()
         visited = set()
@@ -134,14 +107,6 @@ class RelativeRecord:
         return out
 
     def get_gif(self, area):
-        """为指定区域提取动态模板帧序列并计算平均匹配相似度。
-
-        Args:
-            area (tuple[int, int, int, int]): 裁剪区域。
-
-        Returns:
-            tuple[float, list[np.ndarray]]: (平均相似度, 模板帧列表)。
-        """
         templates = [crop(self.images[0], area=area)]
         sim_list = []
         for n, image in enumerate(self.images):
@@ -163,15 +128,10 @@ class RelativeRecord:
         return np.mean(sim_list), templates
 
     def run_by_size(self, size):
-        """针对指定尺寸搜索最佳模板并保存为 GIF 文件。
-
-        Args:
-            size (tuple[int, int]): 裁剪区域尺寸 (宽度, 高度)。
-        """
         sim_dict = {}
         template_dict = {}
         area_list = self.count_by_size(size)
-        print('正在测试所有候选模板')
+        print('Trying all templates')
         for area in tqdm(area_list):
             sim, templates = self.get_gif(area)
             count = len(templates)
@@ -180,22 +140,18 @@ class RelativeRecord:
                 sim_dict[count] = sim
                 template_dict[count] = templates
 
-        print('正在保存 GIF 模板')
+        print('Saving gif')
         for count, sim, templates in zip(sim_dict.keys(), sim_dict.values(), template_dict.values()):
             sim = str(int((1 - sim) * 1000000)).rjust(6, '0')
             name = f'{count}_{sim}_{"-".join([str(x) for x in size])}'
-            file = os.path.join(self.folder, f'{name}.gif')
-            # 用 PIL 保存多帧 GIF。imageio.mimsave 在此环境生成的文件
-            # 无法被 imageio.mimread 解析（codec configuration error），
-            # 而 template.py / button_extract.py 均使用 imageio.mimread 读取。
+            # Keep a full grayscale palette so the detector reads grayscale frames.
             frames = [Image.fromarray(template) for template in templates]
-            frames[0].save(
-                file, save_all=True, append_images=frames[1:],
-                duration=1000 / 3, loop=0,
-            )
-        print(f'{size} 处理完成')
+            frames[0].save(os.path.join(self.folder, f'{name}.gif'), save_all=True,
+                           append_images=frames[1:], duration=330, loop=0, optimize=False)
+        print(f'{size} done')
 
 
-r = RelativeRecord()
-r.run_by_size((15, 18))
-print('relative_record_gif2 处理完成')
+if __name__ == '__main__':
+    r = RelativeRecord()
+    r.run_by_size((15, 18))
+    print('relative_record_gif2 done')

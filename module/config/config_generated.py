@@ -133,14 +133,9 @@ class GeneratedConfig:
     Error_WatchdogTaskTimeout = 120
     Error_RestartOperationTimeoutEnable = False
     Error_RestartOperationTimeout = 120
-    Error_LlmAnalysis = False
-    Error_LlmApiKey = None
-    Error_LlmApiBase = 'https://api.xiaomimimo.com/v1'
-    Error_LlmModel = 'mimo-v2.5-pro'
 
     # 配置组 `Watchdog`
     Watchdog_CheckInterval = 30
-    Watchdog_DailySummaryCheckInterval = 1
     Watchdog_WorkerHeartbeatTimeout = 300
 
     # 配置组 `Reboot`
@@ -186,10 +181,6 @@ class GeneratedConfig:
     Handover_MaintainLeadMinutes = 10
     Handover_MaintainCheckMinutes = 120
     Handover_ConflictRetryMinutes = 15
-
-    # 配置组 `DailySummary`
-    DailySummary_Enable = False  # True, False
-    DailySummary_TriggerTime = '20:00'
 
     # 配置组 `Optimization`
     Optimization_OcrDevice = 'auto'  # auto, qnn_npu, openvino_npu, openvino_gpu, gpu, openvino_cpu, cpu, ane
@@ -283,6 +274,7 @@ class GeneratedConfig:
     Campaign_AmbushEvade = True
     Campaign_UseRecommendFleet = False
     Campaign_DefeatWithdraw = 'withdraw_stop'  # withdraw_continue, switch_fleet, withdraw_stop
+    Campaign_EventFallbackStage = '2-4'
 
     # 配置组 `OperationHandover`
     OperationHandover_Count = 1
@@ -386,7 +378,6 @@ class GeneratedConfig:
     C124LargeLeveling_PickupAmmo = 3  # 3, 4, 5
 
     # 配置组 `GemsFarming`
-    GemsFarming_EventFallbackStage = '2-4'
     GemsFarming_ChangeFlagship = 'ship_equip'  # ship, ship_equip
     GemsFarming_CommonCV = 'any'  # custom, any, eagle, langley, bogue, ranger, hermes
     GemsFarming_CommonCVFilter = 'bogue > ranger > langley > hermes'
@@ -983,6 +974,7 @@ class GeneratedConfig:
 
     # 配置组 `EventStory`
     EventStory_SkipBattle = False  # True, False
+    EventStory_DisableAfterRun = True  # True, False
 
     # 配置组 `BoxDisassemble`
     BoxDisassemble_UsePurpleBox = False

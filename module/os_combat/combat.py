@@ -67,6 +67,7 @@ class Combat(Combat_, MapEventHandler):
         # 检查是否已在战斗执行中（暂停按钮可见）
         # 处理自动搜索跳过战斗准备界面的情况
         if self.is_combat_executing():
+            logger.info('is_combat_executing')
             return True
 
         if self.appear(BATTLE_PREPARATION):

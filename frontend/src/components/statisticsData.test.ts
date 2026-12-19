@@ -13,6 +13,20 @@ describe('仓库趋势传输', () => {
         points: [{time: '2026-10-03 00:00:00', value: 1204, source: '仓库统计'}]})
     }
   })
+
+  it('共用时间轴在多条序列间复用相同的格式化时间文本', () => {
+    const wire = {
+      instance: 'test', category: 'resources', month: '2026-10', metrics: [], tables: [], notes: [],
+      axis: [1790985600000000, 1790989200000000],
+      series: [
+        {key: 'oil', label: '石油', values: [1000, 1200]},
+        {key: 'coin', label: '物资', values: [5000, 6000]},
+      ],
+    }
+    const normalized = normalizeReport(wire)
+    expect(normalized.series[0].points.map(p => p.time)).toEqual(['2026-10-03 00:00:00', '2026-10-03 01:00:00'])
+    expect(normalized.series[1].points.map(p => p.time)).toEqual(['2026-10-03 00:00:00', '2026-10-03 01:00:00'])
+  })
 })
 
 describe('统计时间聚合', () => {

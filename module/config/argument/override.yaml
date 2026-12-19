@@ -39,6 +39,8 @@ GemsFarming:
     UseFleetLock: true
     Use2xBook: false
     AmbushEvade: true
+    EventFallbackStage:
+      display: display
   StopCondition:
     RunCount: 0
     MapAchievement: non_stop
@@ -71,6 +73,8 @@ ThreeOilLowCost:
     UseFleetLock: true
     Use2xBook: false
     AmbushEvade: true
+    EventFallbackStage:
+      display: display
   StopCondition:
     RunCount: 0
     MapAchievement: non_stop
@@ -117,7 +121,6 @@ Ambush11:
     AutoSearchMode: sub_standby
     DistanceToBoss: use_open_ocean_support
   GemsFarming:
-    EventFallbackStage: '0'
     VanguardLevelMin: 1
     VanguardLevelMax: 28
 
@@ -507,6 +510,17 @@ EventShop:
     SuccessInterval: 30
     FailureInterval: 30
     ServerUpdate: 00:00
+EventStory:
+  Scheduler:
+    SuccessInterval: 30
+    FailureInterval: 30
+    ServerUpdate: 00:00
+  EventStory:
+    SkipBattle:
+      type: lock
+      value: true
+      option: [true]
+      option_bold: [true]
 
 # ==================== Reward ====================
 
@@ -707,16 +721,6 @@ IslandCollect:
 IslandTransport:
   Scheduler:
     ServerUpdate: 03:00, 18:00
-
-# ==================== Tool ====================
-
-EventStory:
-  EventStory:
-    SkipBattle:
-      type: lock
-      value: true
-      option: [true]
-      option_bold: [true]
 
 # ==================== Dashboard ====================
 Dashboard:

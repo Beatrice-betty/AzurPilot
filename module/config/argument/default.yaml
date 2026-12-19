@@ -34,6 +34,9 @@ EventD:
   EventDaily:
     StageFilter: |-
       D1 > D2 > D3
+EventStory:
+  Scheduler:
+    Enable: false
 
 # ==================== Reward ====================
 

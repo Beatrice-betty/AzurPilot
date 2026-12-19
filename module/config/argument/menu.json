@@ -35,6 +35,7 @@
       "CoalitionScuttle",
       "MaritimeEscort",
       "EventShop",
+      "EventStory",
       "WarArchives"
     ]
   },
@@ -147,7 +148,6 @@
       "DockScan",
       "Daemon",
       "OpsiDaemon",
-      "EventStory",
       "BoxDisassemble",
       "AutoEquip",
       "Benchmark",

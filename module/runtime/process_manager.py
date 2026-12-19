@@ -130,8 +130,6 @@ class ProcessManager:
             ConsoleRenderable | TaskEvent | HeartbeatEvent | ExitEvent
         ] = State.manager.Queue()
         self._preview_queue = None
-        self._program_queue = None
-        self.program_state = None
         self.current_task = None
         self.started_func = None
         self.run_id = None
@@ -289,7 +287,6 @@ class ProcessManager:
                         self.current_task = None
                         self.run_id = uuid.uuid4().hex
                         self.exit_result = None
-                        self.program_state = None
                         self._run_started_at = now
                         self._last_heartbeat_at = now
                         self._heartbeat_mode = WorkerHeartbeatMode.ACTIVE
@@ -300,7 +297,6 @@ class ProcessManager:
                         self._queue_lock = threading.Lock()
                     memory_monitor.reset_instance(self.config_name)
                     self._preview_queue = State.manager.Queue(maxsize=2)
-                    self._program_queue = State.manager.Queue(maxsize=2)
                     self._memory_restart_event = (
                         State.manager.Event()
                         if self.started_func == "alas" and hasattr(State.manager, "Event")
@@ -317,7 +313,6 @@ class ProcessManager:
                         self._preview_queue,
                         self.run_id,
                         account_key,
-                        self._program_queue,
                         str(current_directory()),
                         self._memory_restart_event,
                     )
@@ -346,8 +341,6 @@ class ProcessManager:
         """启动后台线程监听并分发工作进程的日志和截图队列。"""
         threading.Thread(target=self._thread_preview_queue_handler,
                          args=(self._preview_queue, self.run_id), daemon=True).start()
-        threading.Thread(target=self._thread_program_queue_handler,
-                         args=(self._program_queue, self.run_id, self._process), daemon=True).start()
         self.thd_log_queue_handler = threading.Thread(
             target=self._thread_log_queue_handler,
             args=(self._renderable_queue, self._process, self.run_id, self._queue_lock),
@@ -690,22 +683,6 @@ class ProcessManager:
         if State.process_registry is not None:
             State.process_registry.pop(self.config_name, None)
         return True
-
-    def _thread_program_queue_handler(self, output, run_id, process):
-        """只消费本轮卡片状态，旧轮消息不能覆盖新的调度轨迹。"""
-        if output is None:
-            return
-        while self.run_id == run_id:
-            try:
-                message = output.get(timeout=0.5)
-                with self._runtime_lock:
-                    if self.run_id == run_id and message.get('runId') == run_id:
-                        self.program_state = message['state']
-            except queue.Empty:
-                if not self._is_process_alive(process):
-                    return
-            except (EOFError, OSError):
-                return
 
     def _thread_preview_queue_handler(self, output, run_id):
         """从子进程接收已编码截图并通知浏览器，不访问设备。
@@ -1239,7 +1216,6 @@ class ProcessManager:
         preview_queue=None,
         run_id: str = None,
         account_key=None,
-        program_queue=None,
         business_directory=None,
         memory_restart_event=None,
     ) -> None:
@@ -1267,9 +1243,7 @@ class ProcessManager:
             except OSError:
                 logger.warning('[%s] 无法写入实例文件日志，继续通过 WebUI 输出', config_name)
             from module.runtime.worker_events import initialize
-            from module.scheduler.state_channel import initialize as initialize_program_channel
             initialize(q.put, run_id)
-            initialize_program_channel(program_queue, run_id)
             if account_key is not None:
                 from module.runtime.account_vault import vault
                 vault.keys[config_name] = account_key

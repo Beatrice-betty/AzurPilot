@@ -3,7 +3,7 @@
  */
 
 import {NumberDraftInput, Select} from '../components/FormControls'
-import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { getSelectedKeysForCategory, getStatisticsPrefs, getStatisticsPrefsVersion, subscribeStatisticsPrefs } from '../app/statisticsPrefs'
 import { useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -197,20 +197,27 @@ export function Statistics() {
   const [customized, setCustomized] = useState(hasStatisticsLayout)
   const [layout, setLayout] = useState(readStatisticsLayout)
   /* 原始记录表的内容由图表计算，这里只给它一张卡片的位置。 */
-  useSyncExternalStore(subscribeStatisticsPrefs, getStatisticsPrefsVersion, getStatisticsPrefsVersion)
-  const prefs = getStatisticsPrefs()
+  const prefsVersion = useSyncExternalStore(subscribeStatisticsPrefs, getStatisticsPrefsVersion, getStatisticsPrefsVersion)
+  const [chainData, setChainData] = useState<Partial<Record<Category, StatisticsReport>>>({})
+  const [chainError, setChainError] = useState<Partial<Record<Category, string>>>({})
 
-  /* 原始记录卡自己算同一份数据：筛选与图表一致，两边读同一份偏好。 */
-  const rawTableOf = (page: Category, report: StatisticsReport | undefined) => {
-    if (!report) return null
-    const view = buildSeriesView(report.series, {selectedKeys: getSelectedKeysForCategory(page, report.series), mode: prefs.chartMode, bucket: prefs.bucket, from: prefs.rangeFrom, to: prefs.rangeTo})
-    return {
-      title: view.isSingle ? ui('stats.rawTitle', {label: view.selectedSeries[0].label}) : ui('stats.multiMetrics'),
-      columns: view.isSingle ? [ui('stats.time'), ui('stats.value'), ui('stats.source')] : [ui('stats.time'), ...view.selectedSeries.map(item => item.label), ui('stats.source')],
-      rows: view.mergedRows,
-      defaultSort: {index: 0, descending: true},
+  /* 原始记录卡自己算同一份数据：筛选与图表一致，两边读同一份偏好；按报表和偏好版本缓存，避免每次渲染重算。 */
+  const rawTables = useMemo(() => {
+    const prefs = getStatisticsPrefs()
+    const result: Partial<Record<Category, StatTable>> = {}
+    for (const [page, report] of Object.entries(chainData) as [Category, StatisticsReport | undefined][]) {
+      if (!report || !report.series.length) continue
+      const view = buildSeriesView(report.series, {selectedKeys: getSelectedKeysForCategory(page, report.series), mode: prefs.chartMode, bucket: prefs.bucket, from: prefs.rangeFrom, to: prefs.rangeTo})
+      result[page] = {
+        title: view.isSingle ? ui('stats.rawTitle', {label: view.selectedSeries[0].label}) : ui('stats.multiMetrics'),
+        columns: view.isSingle ? [ui('stats.time'), ui('stats.value'), ui('stats.source')] : [ui('stats.time'), ...view.selectedSeries.map(item => item.label), ui('stats.source')],
+        rows: view.mergedRows,
+        defaultSort: {index: 0, descending: true},
+      }
     }
-  }
+    return result
+  }, [chainData, prefsVersion, ui])
+  const rawTableOf = (page: Category) => rawTables[page] ?? null
   const [draggingKey, setDraggingKey] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<{key: string, after: boolean} | null>(null)
 
@@ -377,8 +384,6 @@ export function Statistics() {
   }
 
   type PageView = ReturnType<typeof pageView>
-  const [chainData, setChainData] = useState<Partial<Record<Category, StatisticsReport>>>({})
-  const [chainError, setChainError] = useState<Partial<Record<Category, string>>>({})
   /* 分节上报数据：同一份数据复用同一对象。 */
   const reportOf = useCallback((page: Category, report: StatisticsReport | undefined, error = '') => {
     setChainData(prev => (prev[page] === report ? prev : {...prev, [page]: report}))
@@ -557,7 +562,7 @@ export function Statistics() {
       : key === view.chartKey
         ? <Suspense fallback={<Loading/>}><StatisticsChart key={page} category={page} compact={isChartCompact(layout, page)} compactControl={editMode ? <button type="button" className="text-button statistics-compact-toggle" aria-pressed={isChartCompact(layout, page)} aria-label={isChartCompact(layout, page) ? ui('stats.cardMode') : ui('stats.compactHeader')} title={isChartCompact(layout, page) ? ui('stats.cardMode') : ui('stats.compactHeader')} onClick={() => applyLayout(setChartCompact(layout, page, !isChartCompact(layout, page)))}>{isChartCompact(layout, page) ? ui('stats.cardMode') : ui('stats.compactHeader')}</button> : undefined} showPicker={Boolean(editMode) || !isPickerHidden(layout, page)} pickerMuted={isPickerHidden(layout, page)} stackedRise={isStackedRise(layout, page)} stackedControl={editMode ? <button type="button" className="text-button statistics-stacked-rise" aria-pressed={isStackedRise(layout, page)} aria-label={isStackedRise(layout, page) ? ui('stats.plainColor') : ui('stats.stackedRise')} title={isStackedRise(layout, page) ? ui('stats.plainColor') : ui('stats.stackedRise')} onClick={() => applyLayout(setStackedRise(layout, page, !isStackedRise(layout, page)))}>{isStackedRise(layout, page) ? ui('stats.plainColor') : ui('stats.stackedRise')}</button> : undefined} pickerControl={editMode ? <button type="button" className="text-button statistics-picker-toggle" aria-pressed={isPickerHidden(layout, page)} aria-label={isPickerHidden(layout, page) ? ui('stats.showPicker') : ui('stats.hidePicker')} title={isPickerHidden(layout, page) ? ui('stats.showPicker') : ui('stats.hidePicker')} onClick={() => applyLayout(setPickerHidden(layout, page, !isPickerHidden(layout, page)))}>{isPickerHidden(layout, page) ? ui('stats.showPicker') : ui('stats.hidePicker')}</button> : undefined} zeroBase={zeroBase} zeroBaseControl={editMode ? <button type="button" className="text-button statistics-zero-base" aria-pressed={zeroBase} aria-label={zeroBase ? ui('stats.axisAuto') : ui('stats.zeroBase')} title={zeroBase ? ui('stats.axisAuto') : ui('stats.zeroBase')} onClick={() => setZeroBase(!zeroBase)}>{zeroBase ? ui('stats.axisAuto') : ui('stats.zeroBase')}</button> : undefined} filtered={layout.filteredSeries[page] ?? []} onToggleFilter={key => applyLayout(toggleSeriesFilter(layout, page, key))} series={report!.series} heading={!condensed} expanded={expandedChart === page} onToggleExpanded={() => toggleExpanded(page)} title={ui(categories[page])} foldControl={condensed ? undefined : view.foldControl(view.chartKey)} plotFoldControl={view.foldControl(view.plotKey, 'corner', 'stats.foldChart', 'stats.unfoldChart')}/></Suspense>
         : key === view.rawKey
-          ? <section className="panel"><StatisticsTable data={rawTableOf(page, report)!} foldControl={view.foldControl(view.rawKey)} {...tableDisplay(layout, view.rawKey)} editControls={editMode ? tableSettings(view.rawKey, rawTableOf(page, report)!) : undefined}/></section>
+          ? <section className="panel"><StatisticsTable data={rawTableOf(page)!} foldControl={view.foldControl(view.rawKey)} {...tableDisplay(layout, view.rawKey)} editControls={editMode ? tableSettings(view.rawKey, rawTableOf(page)!) : undefined}/></section>
           : <section className="panel"><StatisticsTable data={table!} foldControl={view.foldControl(key)} {...tableDisplay(layout, key)} editControls={editMode ? tableSettings(key, table!) : undefined}/></section>}{hide}</div>{seam}</Fragment>
   }
 

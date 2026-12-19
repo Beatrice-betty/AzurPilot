@@ -156,11 +156,13 @@ const wallClock = (micros: number) => {
 /** 把传输用的紧凑点还原成内部点位。 */
 export function normalizeReport(report: StatisticsReportWire): StatisticsReport {
   const {axis, series, ...rest} = report
+  // 共用时间轴只格式化一次，避免 9 条序列重复执行几十万次 Date/字符串拼接。
+  const times = axis ? axis.map(wallClock) : undefined
   return {
     ...rest,
     series: series.map(item => 'values' in item
       ? {key: item.key, label: item.label, icon: item.icon, points: item.values.map((value, index) => ({
-        time: wallClock(axis![index]), value, source: item.sources?.[index] ?? '',
+        time: times![index], value, source: item.sources?.[index] ?? '',
       }))}
       : {key: item.key, label: item.label, icon: item.icon, points: item.points.map(point => ({
         time: wallClock(point.t), value: point.v, source: point.s ?? '',

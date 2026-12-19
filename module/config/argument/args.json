@@ -570,38 +570,6 @@
           10,
           600
         ]
-      },
-      "LlmAnalysis": {
-        "type": "checkbox",
-        "value": false
-      },
-      "LlmApiKey": {
-        "type": "textarea",
-        "value": ""
-      },
-      "LlmApiBase": {
-        "type": "textarea",
-        "value": "https://api.xiaomimimo.com/v1"
-      },
-      "LlmModel": {
-        "type": "input",
-        "value": "mimo-v2.5-pro",
-        "valuetype": "str"
-      }
-    },
-    "DailySummary": {
-      "Enable": {
-        "type": "checkbox",
-        "value": false,
-        "option": [
-          true,
-          false
-        ]
-      },
-      "TriggerTime": {
-        "type": "input",
-        "value": "20:00",
-        "valuetype": "str"
       }
     },
     "Optimization": {
@@ -1362,6 +1330,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -1845,6 +1818,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -2328,6 +2306,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -2746,10 +2729,6 @@
       }
     },
     "GemsFarming": {
-      "EventFallbackStage": {
-        "type": "input",
-        "value": "2-4"
-      },
       "ChangeFlagship": {
         "type": "select",
         "value": "ship_equip",
@@ -2865,23 +2844,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -2942,6 +2921,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "display"
       }
     },
     "StopCondition": {
@@ -3333,10 +3317,6 @@
       }
     },
     "GemsFarming": {
-      "EventFallbackStage": {
-        "type": "input",
-        "value": "2-4"
-      },
       "ChangeFlagship": {
         "type": "select",
         "value": "ship_equip",
@@ -3452,23 +3432,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -3529,6 +3509,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "display"
       }
     },
     "StopCondition": {
@@ -3920,11 +3905,6 @@
       }
     },
     "GemsFarming": {
-      "EventFallbackStage": {
-        "type": "input",
-        "value": "0",
-        "display": "hide"
-      },
       "ChangeFlagship": {
         "type": "select",
         "value": "ship_equip",
@@ -4105,6 +4085,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -4435,23 +4420,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "PtLimit": {
@@ -4556,23 +4541,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -4630,6 +4615,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -5057,23 +5047,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -5131,6 +5121,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -5558,23 +5553,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -5631,6 +5626,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -6152,6 +6152,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -6485,6 +6490,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -7194,6 +7204,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "Coalition": {
@@ -7536,6 +7551,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "Coalition": {
@@ -8051,6 +8071,87 @@
       }
     }
   },
+  "EventStory": {
+    "Scheduler": {
+      "Enable": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      },
+      "PushNotification": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      },
+      "NextRun": {
+        "type": "datetime",
+        "value": "2020-01-01 00:00:00",
+        "validate": "datetime"
+      },
+      "Command": {
+        "type": "input",
+        "value": "EventStory",
+        "display": "hide"
+      },
+      "SuccessInterval": {
+        "type": "input",
+        "value": 30,
+        "display": "hide"
+      },
+      "FailureInterval": {
+        "type": "input",
+        "value": 30,
+        "display": "hide"
+      },
+      "ServerUpdate": {
+        "type": "input",
+        "value": "00:00",
+        "display": "hide"
+      },
+      "Sensitive": {
+        "type": "checkbox",
+        "value": false,
+        "option": [
+          true,
+          false
+        ]
+      }
+    },
+    "EventStory": {
+      "SkipBattle": {
+        "type": "lock",
+        "value": true,
+        "option": [
+          true
+        ],
+        "option_bold": [
+          true
+        ]
+      },
+      "DisableAfterRun": {
+        "type": "checkbox",
+        "value": true,
+        "option": [
+          true,
+          false
+        ]
+      }
+    },
+    "Storage": {
+      "Storage": {
+        "type": "storage",
+        "value": {},
+        "valuetype": "ignore",
+        "display": "disabled"
+      }
+    }
+  },
   "WarArchives": {
     "Scheduler": {
       "Enable": {
@@ -8486,6 +8587,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -8969,23 +9075,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -9044,6 +9150,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -9488,23 +9599,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -9563,6 +9674,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -10007,23 +10123,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -10082,6 +10198,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -10526,23 +10647,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -10601,6 +10722,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -11034,23 +11160,23 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_cn": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_en": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_jp": [
-          "event_20261203_cn"
+          "event_20261216_cn"
         ],
         "option_tw": [
           "event_20261022_cn"
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn"
+          "event_20261216_cn"
         ]
       },
       "Mode": {
@@ -11109,6 +11235,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -11626,6 +11757,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "StopCondition": {
@@ -11949,6 +12085,11 @@
           "switch_fleet",
           "withdraw_stop"
         ]
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
+        "display": "hide"
       }
     },
     "Coalition": {
@@ -13312,7 +13453,7 @@
         "value": "campaign_main",
         "option": [
           "event_20261022_cn",
-          "event_20261203_cn",
+          "event_20261216_cn",
           "war_archives_20180607_cn",
           "war_archives_20180726_cn",
           "war_archives_20181020_en",
@@ -13366,7 +13507,7 @@
           "war_archives_20251023_cn"
         ],
         "option_cn": [
-          "event_20261203_cn",
+          "event_20261216_cn",
           "war_archives_20230817_cn",
           "war_archives_20251023_cn",
           "war_archives_20241024_cn",
@@ -13420,7 +13561,7 @@
           "war_archives_20181020_en"
         ],
         "option_en": [
-          "event_20261203_cn",
+          "event_20261216_cn",
           "war_archives_20230817_cn",
           "war_archives_20251023_cn",
           "war_archives_20241024_cn",
@@ -13474,7 +13615,7 @@
           "war_archives_20181020_en"
         ],
         "option_jp": [
-          "event_20261203_cn",
+          "event_20261216_cn",
           "war_archives_20230817_cn",
           "war_archives_20251023_cn",
           "war_archives_20241024_cn",
@@ -13583,7 +13724,7 @@
         ],
         "option_bold": [
           "event_20261022_cn",
-          "event_20261203_cn",
+          "event_20261216_cn",
           "war_archives_20180607_cn",
           "war_archives_20180726_cn",
           "war_archives_20181020_en",
@@ -13698,6 +13839,11 @@
           "switch_fleet",
           "withdraw_stop"
         ],
+        "display": "hide"
+      },
+      "EventFallbackStage": {
+        "type": "input",
+        "value": "2-4",
         "display": "hide"
       }
     },
@@ -18436,14 +18582,6 @@
           600
         ]
       },
-      "DailySummaryCheckInterval": {
-        "type": "input",
-        "value": 1,
-        "validate": [
-          1,
-          60
-        ]
-      },
       "WorkerHeartbeatTimeout": {
         "type": "input",
         "value": 300,
@@ -18801,28 +18939,6 @@
       "SelectEnemy": {
         "type": "checkbox",
         "value": true
-      }
-    },
-    "Storage": {
-      "Storage": {
-        "type": "storage",
-        "value": {},
-        "valuetype": "ignore",
-        "display": "disabled"
-      }
-    }
-  },
-  "EventStory": {
-    "EventStory": {
-      "SkipBattle": {
-        "type": "lock",
-        "value": true,
-        "option": [
-          true
-        ],
-        "option_bold": [
-          true
-        ]
       }
     },
     "Storage": {

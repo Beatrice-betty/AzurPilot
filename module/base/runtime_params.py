@@ -21,8 +21,6 @@ tui.py）在依赖尚未就绪的最早期阶段也需要导入其中部分常�
 # 运行监护仅在任务执行阶段（self.run() 期间）激活，空闲等待（wait_until、
 # 服务器维护检查）期间自动暂停，避免误触发。
 WATCHDOG_CHECK_INTERVAL = 30
-# 日报定时线程每 N 秒检查一次触发时刻，只有秒级精度的等待，取小值。
-DAILY_SUMMARY_CHECK_INTERVAL = 1
 # EmulatorManagement.RestartIntervalHours 读取失败时的兜底小时数
 EMULATOR_RESTART_INTERVAL_HOURS_DEFAULT = 4
 # Error.WatchdogTaskTimeout 读取失败时的兜底分钟数（0 表示禁用）

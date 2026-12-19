@@ -319,11 +319,17 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
         campaign_timer = Timer(5)
         map_timer = Timer(5)
         fleet_timer = Timer(5)
+        sp_limit_timer = Timer(0.5)
         campaign_click = 0
         map_click = 0
         fleet_click = 0
         checked_in_map = False
         self.stage_entrance = button
+        entrance_offset = 0
+        if self.config.MAP_HAS_MODE_SWITCH:
+            # 切换难度会改变图标颜色，复用 CampaignOcr 捕获的入口图像并放宽匹配偏移
+            button._match_init = True
+            entrance_offset = (5, 5)  # 避免与等大空白区域在 Button.match() 中误得 1.0 分
         self.map_clear_percentage_prev = -1
         self.map_clear_percentage_timer.reset()
 
@@ -367,6 +373,16 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
                 if self.handover_conflict_appear():
                     self.handle_handover_conflict()
                     continue
+
+                # 活动每日 SP 挑战次数上限提示（点击出击后由游戏弹出 info_bar）
+                if (campaign_click > 0 or fleet_click > 0) \
+                        and getattr(getattr(self.config, 'task', None), 'command', None) == 'EventSp' \
+                        and sp_limit_timer.reached() and self.info_bar_count():
+                    from module.event.campaign_sp import SP_DAILY_LIMIT_REACHED, is_sp_daily_limit_info_bar
+                    sp_limit_timer.reset()
+                    if is_sp_daily_limit_info_bar(self.device.image, server=self.config.SERVER):
+                        logger.info('[地图-操作] 检测到活动每日SP已达今日挑战次数上限')
+                        raise ScriptEnd(SP_DAILY_LIMIT_REACHED)
 
                 if self.__dict__.get('_multiple_sorties_requested', 0) and self.multiple_sorties_panel_appear():
                     if self.handle_multiple_sorties_preparation():
@@ -464,7 +480,7 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
                     continue
 
                 # 进入战役
-                if campaign_timer.reached() and self.appear_then_click(button):
+                if campaign_timer.reached() and self.appear_then_click(button, offset=entrance_offset):
                     campaign_click += 1
                     campaign_timer.reset()
                     continue
@@ -477,9 +493,15 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
                     if hasattr(self, 'is_combat_loading') and self.is_combat_loading():
                         logger.warning('[地图-操作] 进入地图时战斗加载画面出现')
                         break
+                    if hasattr(self, 'is_combat_executing') and self.is_combat_executing():
+                        logger.warning('Entered map with is_combat_executing appeared')
+                        break
                 else:
                     if hasattr(self, 'is_combat_loading') and self.is_combat_loading():
                         logger.warning('[地图-操作] 进入地图时战斗加载画面出现')
+                        break
+                    if hasattr(self, 'is_combat_executing') and self.is_combat_executing():
+                        logger.warning('Entered map with is_combat_executing appeared')
                         break
                     if self.handle_in_map_with_enemy_searching():
                         # self.handle_map_after_combat_story()

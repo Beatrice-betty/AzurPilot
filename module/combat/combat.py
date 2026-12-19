@@ -135,6 +135,9 @@ class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCal
         if self.config.Campaign_UseFleetLock and not self.is_in_map():
             if self.is_combat_loading():
                 return True
+            if self.is_combat_executing():
+                logger.info('is_combat_executing')
+                return True
 
         if self.appear(BATTLE_PREPARATION, offset=(30, 20)):
             return True

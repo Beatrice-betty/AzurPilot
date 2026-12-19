@@ -7,7 +7,6 @@ from module.persistence.database import create_schema, register_instance
 from module.persistence.scheduler import read_persistent, read_program, save_persistent, save_program, read_observations, write_observation
 from module.persistence.snapshots import read_month, read_ship, save_month, save_ship
 from module.persistence.values import read_value, write_value
-from module.scheduler.templates import default_program
 
 
 class NativeStorageTests(unittest.TestCase):
@@ -79,12 +78,20 @@ class NativeStorageTests(unittest.TestCase):
         self.assertHealthy()
 
     def test_draft_duplicate_ids_and_dangling_edges_roundtrip(self):
-        document = default_program().model_dump()
-        document['nodes'].append(dict(document['nodes'][0]))
-        document['nodes'][0]['position'] = {'custom': 2 ** 90}
-        document['nodes'][1]['position'] = {}
-        document['viewport'] = {}
-        document['edges'][0]['target'] = 'missing'
+        document = {
+            'schemaVersion': 1,
+            'name': 'fixture',
+            'entry': 'start',
+            'nodes': [
+                {'id': 'start', 'type': 'entry', 'label': '', 'comment': '', 'params': {}, 'position': {'custom': 2 ** 90}},
+                {'id': 'end', 'type': 'end', 'label': '', 'comment': '', 'params': {}, 'position': {}},
+                {'id': 'start', 'type': 'entry', 'label': '', 'comment': '', 'params': {}, 'position': {'x': 0, 'y': 0}},
+            ],
+            'edges': [{'id': 'e1', 'source': 'start', 'sourcePort': 'next', 'target': 'missing', 'targetPort': 'in', 'kind': 'control'}],
+            'subgraphs': [],
+            'variables': [],
+            'viewport': {},
+        }
         data = {'mode': 'native', 'draft': document, 'active': None, 'generation': 0}
         save_program(self.connection, 'alpha', data, 'revision')
         self.assertEqual(dict(data, revision='revision'), read_program(self.connection, 'alpha'))

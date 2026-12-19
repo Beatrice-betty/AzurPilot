@@ -268,22 +268,13 @@ class Meta(UI, MapEventHandler):
         return True
 
 
-def _server_support():
-    """当前服务器是否支持信标和求援后自行作战。
-
-    Returns:
-        bool: 当前服务器是否支持。
-    """
-    return server.server in ['cn', 'en', 'jp', 'tw']
-
-
 def _server_support_dossier_auto_attack():
     """当前服务器是否支持档案自动攻击。
 
     Returns:
         bool: 当前服务器是否支持。
     """
-    return server.server in ['cn', 'en']
+    return server.server in ['cn', 'en', 'tw']
 
 
 class OpsiAshBeacon(Meta):
@@ -401,7 +392,7 @@ class OpsiAshBeacon(Meta):
                     self._reset_assist_request_state()
                     if self.ash_combat.equipment_handle_before_flag and not self._check_beacon_point():
                         self.handle_ash_equipment_after()
-                if not self._meta_category in self._meta_receive:
+                if self._meta_category not in self._meta_receive:
                     self._meta_receive.append(self._meta_category)
                 # 击杀 META 后检查其他任务是否需要切换
                 try:
@@ -493,7 +484,7 @@ class OpsiAshBeacon(Meta):
         """
         if self.appear(BEACON_LIST, offset=(20, 20)):
             limit = self.config.OpsiAshBeacon_AssistRequestLimit
-            if _server_support() and limit >= 0:
+            if limit >= 0:
                 count, next_request = self._get_assist_request_state()
                 if limit > 0 and count >= limit and current_time() >= next_request:
                     logger.info(f'[META作战] 已求援 {count} 轮仍未完成，开始自行击破')
@@ -730,9 +721,7 @@ class OpsiAshBeacon(Meta):
                     logger.info('[META作战] 选择信标入口进入')
                     return True
             # 档案入口
-
-            if _server_support() \
-                    and attack_mode != 'current' \
+            if attack_mode != 'current' \
                     and self._check_dossier_point():
                 if self.appear_then_click(META_MAIN_DOSSIER_ENTRANCE, offset=(20, 20), interval=2):
                     logger.info('[META作战] 选择档案入口进入')
@@ -754,8 +743,7 @@ class OpsiAshBeacon(Meta):
                 self.appear_then_click(ASH_QUIT, offset=(10, 10), interval=2)
             return True
         # 档案页面
-        elif _server_support() \
-                and self.appear(DOSSIER_LIST, offset=(20, 20), interval=2):
+        elif self.appear(DOSSIER_LIST, offset=(20, 20), interval=2):
             if attack_mode != 'current' \
                     and self._check_dossier_point():
                 if self.appear_then_click(META_BEGIN_ENTRANCE, offset=(20, 20), interval=2):
@@ -884,8 +872,6 @@ class OpsiAshBeacon(Meta):
     def _begin_beacon(self):
         """开始信标攻击流程，确保进入 META 页面后执行攻击。"""
         logger.hr('META作战')
-        if not _server_support():
-            logger.info("当前服务器暂不支持档案信标和一刀模式，请联系开发者")
         self._ensure_meta_page()
         self._attack_meta()
 

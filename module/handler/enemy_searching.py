@@ -212,6 +212,9 @@ class EnemySearchingHandler(InfoHandler):
             if hasattr(self, 'is_combat_loading') and self.is_combat_loading():
                 logger.warning('[处理器-搜索] 进入地图时出现战斗加载画面')
                 break
+            if hasattr(self, 'is_combat_executing') and self.is_combat_executing():
+                logger.warning('Entered map with is_combat_executing appeared')
+                break
             if self.handle_auto_search_exit(drop=drop):
                 timeout.limit = 10
                 timeout.reset()

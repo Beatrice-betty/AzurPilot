@@ -133,11 +133,8 @@ class AutoSearchCombat(MapOperation, Combat, CampaignStatus):
 
         return False
 
-    def map_offensive_auto_search(self, skip_first_screenshot=True):
+    def map_offensive_auto_search(self):
         """在地图中启动自动搜索。
-
-        Args:
-            skip_first_screenshot (bool, optional): 是否跳过首次截图。默认为 True。
 
         Pages:
             in: in_map, MAP_OFFENSIVE
@@ -168,6 +165,9 @@ class AutoSearchCombat(MapOperation, Combat, CampaignStatus):
 
             # 结束判断
             if self.is_combat_loading():
+                break
+            if self.is_combat_executing():
+                logger.info('is_combat_executing')
                 break
 
     def auto_search_watch_fleet(self, checked=False):

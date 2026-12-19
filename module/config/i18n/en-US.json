@@ -126,6 +126,10 @@
       "name": "Event Shop",
       "help": ""
     },
+    "EventStory": {
+      "name": "Event Story",
+      "help": ""
+    },
     "WarArchives": {
       "name": "War Archives",
       "help": "Due to lack of maintenance for War Archives, the clearing function may not work properly. If you find AzurPilot running abnormally, please complete the clearing manually and then use the auto-search function."
@@ -382,10 +386,6 @@
       "name": "OpSi Semi-Auto",
       "help": ""
     },
-    "EventStory": {
-      "name": "Event Story",
-      "help": ""
-    },
     "BoxDisassemble": {
       "name": "Disassemble Gear Box",
       "help": ""
@@ -510,75 +510,75 @@
       "com.YoStarEN.AzurLane": "International server",
       "com.YoStarJP.AzurLane": "Japanese server",
       "com.hkmanjuu.azurlane.gp": "Taiwan server",
-      "com.bilibili.blhx.huawei": "National service com.bilibili.blhx.huawei",
-      "com.bilibili.blhx.honor": "National service com.bilibili.blhx.honor",
-      "com.bilibili.blhx.mi": "National service com.bilibili.blhx.mi",
-      "com.tencent.tmgp.bilibili.blhx": "National service com.tencent.tmgp.bilibili.blhx",
-      "com.bilibili.blhx.baidu": "National service com.bilibili.blhx.baidu",
-      "com.bilibili.blhx.qihoo": "National service com.bilibili.blhx.qihoo",
-      "com.bilibili.blhx.nearme.gamecenter": "National service com.bilibili.blhx.nearme.gamecenter",
-      "com.bilibili.blhx.vivo": "National service com.bilibili.blhx.vivo",
-      "com.bilibili.blhx.mz": "National service com.bilibili.blhx.mz",
-      "com.bilibili.blhx.dl": "National service com.bilibili.blhx.dl",
-      "com.bilibili.blhx.lenovo": "National service com.bilibili.blhx.lenovo",
-      "com.bilibili.blhx.uc": "National service com.bilibili.blhx.uc",
-      "com.bilibili.blhx.mzw": "National service com.bilibili.blhx.mzw",
-      "com.yiwu.blhx.yx15": "National service com.yiwu.blhx.yx15",
-      "com.bilibili.blhx.m4399": "National service com.bilibili.blhx.m4399",
-      "com.bilibili.blhx.bilibiliMove": "National service com.bilibili.blhx.bilibiliMove",
-      "com.hkmanjuu.azurlane.gp.mc": "Taiwan server com.hkmanjuu.azurlane.gp.mc"
+      "com.bilibili.blhx.huawei": "National service 华为渠道服 com.bilibili.blhx.huawei",
+      "com.bilibili.blhx.honor": "National service 荣耀渠道服 com.bilibili.blhx.honor",
+      "com.bilibili.blhx.mi": "National service 小米渠道服 com.bilibili.blhx.mi",
+      "com.tencent.tmgp.bilibili.blhx": "National service 腾讯应用宝渠道服 com.tencent.tmgp.bilibili.blhx",
+      "com.bilibili.blhx.baidu": "National service 百度渠道服 com.bilibili.blhx.baidu",
+      "com.bilibili.blhx.qihoo": "National service 360渠道服 com.bilibili.blhx.qihoo",
+      "com.bilibili.blhx.nearme.gamecenter": "National service oppo渠道服 com.bilibili.blhx.nearme.gamecenter",
+      "com.bilibili.blhx.vivo": "National service vivo渠道服 com.bilibili.blhx.vivo",
+      "com.bilibili.blhx.mz": "National service 魅族渠道服 com.bilibili.blhx.mz",
+      "com.bilibili.blhx.dl": "National service 当乐渠道服 com.bilibili.blhx.dl",
+      "com.bilibili.blhx.lenovo": "National service 联想渠道服 com.bilibili.blhx.lenovo",
+      "com.bilibili.blhx.uc": "National service UC九游渠道服 com.bilibili.blhx.uc",
+      "com.bilibili.blhx.mzw": "National service 拇指玩渠道服 com.bilibili.blhx.mzw",
+      "com.yiwu.blhx.yx15": "National service 一五游戏渠道服 com.yiwu.blhx.yx15",
+      "com.bilibili.blhx.m4399": "National service 4399渠道服 com.bilibili.blhx.m4399",
+      "com.bilibili.blhx.bilibiliMove": "National service 迁移渠道服 com.bilibili.blhx.bilibiliMove",
+      "com.hkmanjuu.azurlane.gp.mc": "Taiwan server MyCard渠道服 com.hkmanjuu.azurlane.gp.mc"
     },
     "ServerName": {
       "name": "In-game server",
       "help": "Select the in-game server to enable server status detection.\nWhen the server is under maintenance or the network is unavailable, the task suspends until it recovers, so AzurPilot will not keep restarting the emulator during maintenance.\n*This field is optional. Disable it if the server status API is unreachable.",
       "disabled": "Don't use detection",
-      "cn_android-0": "[国服] 莱茵演习",
-      "cn_android-1": "[国服] 巴巴罗萨",
-      "cn_android-2": "[国服] 霸王行动",
-      "cn_android-3": "[国服] 冰山行动",
-      "cn_android-4": "[国服] 彩虹计划",
-      "cn_android-5": "[国服] 发电机计划",
-      "cn_android-6": "[国服] 瞭望台行动",
-      "cn_android-7": "[国服] 十字路口行动",
-      "cn_android-8": "[国服] 朱诺行动",
-      "cn_android-9": "[国服] 杜立特空袭",
-      "cn_android-10": "[国服] 地狱犬行动",
-      "cn_android-11": "[国服] 开罗宣言",
-      "cn_android-12": "[国服] 奥林匹克行动",
-      "cn_android-13": "[国服] 小王冠行动",
-      "cn_android-14": "[国服] 波茨坦公告",
-      "cn_android-15": "[国服] 白色方案",
-      "cn_android-16": "[国服] 瓦尔基里行动",
-      "cn_android-17": "[国服] 曼哈顿计划",
-      "cn_android-18": "[国服] 八月风暴",
-      "cn_android-19": "[国服] 秋季旅行",
-      "cn_android-20": "[国服] 水星行动",
-      "cn_android-21": "[国服] 莱茵河卫兵",
-      "cn_android-22": "[国服] 北极光计划",
-      "cn_android-23": "[国服] 长戟计划",
-      "cn_android-24": "[国服] 暴雨行动",
-      "cn_android-25": "[国服] 水仙行动",
-      "cn_android-26": "[国服] 冬月计划",
-      "cn_android-27": "[国服] 长弓计划",
-      "cn_android-28": "[国服] 裁决协议",
-      "cn_android-29": "[国服] 帷幕计划",
-      "cn_ios-0": "[国服] 夏威夷",
-      "cn_ios-1": "[国服] 珊瑚海",
-      "cn_ios-2": "[国服] 中途岛",
-      "cn_ios-3": "[国服] 铁底湾",
-      "cn_ios-4": "[国服] 所罗门",
-      "cn_ios-5": "[国服] 马里亚纳",
-      "cn_ios-6": "[国服] 莱特湾",
-      "cn_ios-7": "[国服] 硫磺岛",
-      "cn_ios-8": "[国服] 冲绳岛",
-      "cn_ios-9": "[国服] 阿留申群岛",
-      "cn_ios-10": "[国服] 马耳他",
-      "cn_channel-0": "[国服] 皇家巡游",
-      "cn_channel-1": "[国服] 大西洋宪章",
-      "cn_channel-2": "[国服] 十字军行动",
-      "cn_channel-3": "[国服] 龙骑兵行动",
-      "cn_channel-4": "[国服] 冥王星行动",
-      "cn_channel-5": "[国服] 群岛计划",
+      "cn_android-0": "[CN Android] 莱茵演习",
+      "cn_android-1": "[CN Android] 巴巴罗萨",
+      "cn_android-2": "[CN Android] 霸王行动",
+      "cn_android-3": "[CN Android] 冰山行动",
+      "cn_android-4": "[CN Android] 彩虹计划",
+      "cn_android-5": "[CN Android] 发电机计划",
+      "cn_android-6": "[CN Android] 瞭望台行动",
+      "cn_android-7": "[CN Android] 十字路口行动",
+      "cn_android-8": "[CN Android] 朱诺行动",
+      "cn_android-9": "[CN Android] 杜立特空袭",
+      "cn_android-10": "[CN Android] 地狱犬行动",
+      "cn_android-11": "[CN Android] 开罗宣言",
+      "cn_android-12": "[CN Android] 奥林匹克行动",
+      "cn_android-13": "[CN Android] 小王冠行动",
+      "cn_android-14": "[CN Android] 波茨坦公告",
+      "cn_android-15": "[CN Android] 白色方案",
+      "cn_android-16": "[CN Android] 瓦尔基里行动",
+      "cn_android-17": "[CN Android] 曼哈顿计划",
+      "cn_android-18": "[CN Android] 八月风暴",
+      "cn_android-19": "[CN Android] 秋季旅行",
+      "cn_android-20": "[CN Android] 水星行动",
+      "cn_android-21": "[CN Android] 莱茵河卫兵",
+      "cn_android-22": "[CN Android] 北极光计划",
+      "cn_android-23": "[CN Android] 长戟计划",
+      "cn_android-24": "[CN Android] 暴雨行动",
+      "cn_android-25": "[CN Android] 水仙行动",
+      "cn_android-26": "[CN Android] 冬月计划",
+      "cn_android-27": "[CN Android] 长弓计划",
+      "cn_android-28": "[CN Android] 裁决协议",
+      "cn_android-29": "[CN Android] 帷幕计划",
+      "cn_ios-0": "[CN iOS] 夏威夷",
+      "cn_ios-1": "[CN iOS] 珊瑚海",
+      "cn_ios-2": "[CN iOS] 中途岛",
+      "cn_ios-3": "[CN iOS] 铁底湾",
+      "cn_ios-4": "[CN iOS] 所罗门",
+      "cn_ios-5": "[CN iOS] 马里亚纳",
+      "cn_ios-6": "[CN iOS] 莱特湾",
+      "cn_ios-7": "[CN iOS] 硫磺岛",
+      "cn_ios-8": "[CN iOS] 冲绳岛",
+      "cn_ios-9": "[CN iOS] 阿留申群岛",
+      "cn_ios-10": "[CN iOS] 马耳他",
+      "cn_channel-0": "[CN Channel] 皇家巡游",
+      "cn_channel-1": "[CN Channel] 大西洋宪章",
+      "cn_channel-2": "[CN Channel] 十字军行动",
+      "cn_channel-3": "[CN Channel] 龙骑兵行动",
+      "cn_channel-4": "[CN Channel] 冥王星行动",
+      "cn_channel-5": "[CN Channel] 群岛计划",
       "en-0": "[EN] Avrora",
       "en-1": "[EN] Lexington",
       "en-2": "[EN] Sandy",
@@ -812,22 +812,6 @@
     "RestartOperationTimeout": {
       "name": "How long before game restart is considered stuck (sec)",
       "help": "During game restart, if stopping or starting the game is stuck for longer than this many seconds, the emulator is considered dead and gets restarted.\nRequires 'Game restart timeout protection' above to be on.\nDefault 120 sec."
-    },
-    "LlmAnalysis": {
-      "name": "Enable LLM error analysis",
-      "help": "Automatically use LLM to analyze errors when they occur."
-    },
-    "LlmApiKey": {
-      "name": "LLM API key",
-      "help": "Purchase model service and get an API key from https://platform.deepseek.com/ or https://platform.xiaomimimo.com/."
-    },
-    "LlmApiBase": {
-      "name": "LLM API base",
-      "help": "Enter the provider's OpenAI-compatible Base URL. Refer to https://platform.deepseek.com/ or https://platform.xiaomimimo.com/ for setup instructions."
-    },
-    "LlmModel": {
-      "name": "LLM model",
-      "help": "Enter a model name supported by your purchased service, as shown on https://platform.deepseek.com/ or https://platform.xiaomimimo.com/."
     }
   },
   "Watchdog": {
@@ -838,10 +822,6 @@
     "CheckInterval": {
       "name": "Watchdog check interval (seconds)",
       "help": "How often the watchdog thread checks task status; determines the detection granularity of task timeouts. Smaller values react faster at slightly higher cost.\nDefault 30."
-    },
-    "DailySummaryCheckInterval": {
-      "name": "Daily summary check interval (seconds)",
-      "help": "How often the daily summary timer thread checks its trigger time. Smaller values trigger more precisely at slightly higher cost.\nDefault 1."
     },
     "WorkerHeartbeatTimeout": {
       "name": "Worker Heartbeat Freeze Timeout (s)",
@@ -1012,22 +992,6 @@
     "ConflictRetryMinutes": {
       "name": "Task conflict retry interval (min)",
       "help": "When the commission end time cannot be read, postpone the conflicting task by this many minutes.\nDefault 15."
-    }
-  },
-  "DailySummary": {
-    "_info": {
-      "name": "Daily summary",
-      "help": "Generate and push a daily automation summary at the configured time. Configure OnePush and LLM settings in Debug Settings first."
-    },
-    "Enable": {
-      "name": "Enable daily summary",
-      "help": "When enabled, AzurPilot generates and pushes the daily automation summary at the configured time.",
-      "True": "Enabled",
-      "False": "Disabled"
-    },
-    "TriggerTime": {
-      "name": "Generation time",
-      "help": "Time to generate the report in the game server time zone. Use HH:MM, for example 20:00."
     }
   },
   "Optimization": {
@@ -1356,7 +1320,7 @@
   },
   "YukikazeTaskManager": {
     "_info": {
-      "name": "Yukikaze-sama's task management",
+      "name": "Task management",
       "help": "Task-related priority and scheduling settings."
     },
     "TaskPriorityAdjustment": {
@@ -1538,6 +1502,7 @@
       "event_20261008_cn": "Capsule Rerun",
       "event_20261022_cn": "Tempesta and the Corridor of Fog",
       "event_20261203_cn": "Capsule Rerun",
+      "event_20261216_cn": "To You My Hero",
       "raid_20200624": "Air Raid Drills with Essex Rerun",
       "raid_20210708": "Cross Wave rerun",
       "raid_20220127": "Mystery Investigation",
@@ -1646,6 +1611,10 @@
       "withdraw_continue": "Withdraw & continue task",
       "switch_fleet": "Switch fleet & continue",
       "withdraw_stop": "Withdraw & stop task"
+    },
+    "EventFallbackStage": {
+      "name": "Stage after event",
+      "help": "When the event PT limit or time limit is reached, or the event is unavailable, continue on this main campaign stage. Default: 2-4. Enter 0 to disable the task and keep the event stage. Only applies to tasks currently farming an event stage."
     }
   },
   "OperationHandover": {
@@ -2145,10 +2114,6 @@
       "name": "Urgent Commission Farming",
       "help": "Warning: This feature allows players to earn a small amount of Gems, but it is not an efficient way to farm Gems.\nPlayers new to Azur Lane tend to overvalue 0 limit break and low oil cost while neglecting ship development.\nRunning this feature only makes you feel productive, while your account actually makes zero progress.\nThe main purpose of this feature is to let players with established fleets farm extra Wisdom Cubes; treat Gems as a by-product rationally.\n\nThis feature replaces the flagship after it reaches level 32.\nFor the urgent commission refresh mechanism, see https://bbs.nga.cn/read.php?tid=27134956\nOil cost per commission: A3 > A1 > 2-4 > 2-1. When an event map is available, choose the event map; 2-1 picks up question mark boxes for more supplies.\nThe first fleet does all the fighting: the vanguard should be a level 100 0-limit-break destroyer with damage equipment, and the back row should be white-rarity 0-limit-break carriers at level 33 or below.\nThe second fleet should provide cross-fleet support (cross-fleet barrage, cross-fleet support).\n\nIf fleet roles cannot be set, the task stops in the following ways to prevent the cross-support fleet from sortying and burning a lot of oil:\nIf error push is configured, a task-stopped message is pushed and the task stops.\nIf error push is not configured, AzurPilot is stopped directly."
     },
-    "EventFallbackStage": {
-      "name": "Stage after event",
-      "help": "When the event PT limit or time limit is reached, or the event is unavailable, continue on this main campaign stage. Default: 2-4. Enter 0 to disable the task and keep the event stage. Only applies to tasks currently farming an event stage."
-    },
     "ChangeFlagship": {
       "name": "Change flagship",
       "help": "Replaces the flagship when its level is >=32 or it has a red face.\nLooks for white-rarity carriers between level 1 and 31, and the replaced flagship is selected for retirement. All white-rarity carriers above level 1 are treated as retirement targets, so make sure to lock ships that are not targets. When swapping ships, the flagship's equipment is replaced, which is done by recording the previous equipment.\n\nEquipment replacement only touches slots that currently have equipment equipped, even if it is white gear. If a flagship is specified, all 5 equipment slots are replaced; if no flagship is specified, only the auxiliaries are replaced.",
@@ -2335,7 +2300,8 @@
       "event_20260908_cn": "Tales of the Paranormal",
       "event_20261008_cn": "Capsule Rerun",
       "event_20261022_cn": "Tempesta and the Corridor of Fog",
-      "event_20261203_cn": "Capsule Rerun"
+      "event_20261203_cn": "Capsule Rerun",
+      "event_20261216_cn": "To You My Hero"
     },
     "PtLimit": {
       "name": "Stop when event PT reaches X",
@@ -4938,6 +4904,12 @@
     "SkipBattle": {
       "name": "Kill the game to skip battle",
       "help": "",
+      "True": "Enabled",
+      "False": "Disabled"
+    },
+    "DisableAfterRun": {
+      "name": "Disable after one run",
+      "help": "Automatically disable Event Story after completing one run. When disabled, reschedule to the next server update.",
       "True": "Enabled",
       "False": "Disabled"
     }
