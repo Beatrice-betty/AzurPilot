@@ -481,6 +481,17 @@ class CampaignRun(CampaignEvent, ShopStatus):
                     self.config.task_delay(server_update=True)
                     break
 
+            # 活动每日 SP 检查剩余次数（已在选关页且定位到入口按钮）
+            if not resume_map and getattr(getattr(self.config, 'task', None), 'command', None) == 'EventSp' \
+                    and self.stage == 'sp':
+                from module.event.campaign_sp import get_sp_daily_remain
+                remain = get_sp_daily_remain(
+                    self.device.image, self.campaign.ENTRANCE, server=self.config.SERVER)
+                if remain == 0:
+                    logger.info('[战役-运行] 活动每日SP剩余次数为0，延迟任务到明天')
+                    self.config.task_delay(server_update=True)
+                    break
+
             # 结束条件
             if self.triggered_stop_condition(oil_check=not resume_map and not self.campaign.is_in_auto_search_menu()):
                 if not resume_map:
@@ -521,9 +532,13 @@ class CampaignRun(CampaignEvent, ShopStatus):
             except ScriptEnd as e:
                 logger.hr('脚本结束')
                 logger.info(str(e))
+                from module.event.campaign_sp import SP_DAILY_LIMIT_REACHED
                 # 撤退后关闭任务：禁用当前任务，调度器将运行后续任务
                 if str(e) == 'DefeatWithdraw=withdraw_stop':
                     self.config.Scheduler_Enable = False
+                elif str(e) == SP_DAILY_LIMIT_REACHED:
+                    logger.info('[战役-运行] 活动每日SP已达今日挑战次数上限，延迟任务到明天')
+                    self.config.task_delay(server_update=True)
                 break
 
             # 更新配置

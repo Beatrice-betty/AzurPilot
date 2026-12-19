@@ -319,6 +319,7 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
         campaign_timer = Timer(5)
         map_timer = Timer(5)
         fleet_timer = Timer(5)
+        sp_limit_timer = Timer(0.5)
         campaign_click = 0
         map_click = 0
         fleet_click = 0
@@ -372,6 +373,16 @@ class MapOperation(MultipleSorties, MysteryHandler, FleetPreparation, Retirement
                 if self.handover_conflict_appear():
                     self.handle_handover_conflict()
                     continue
+
+                # 活动每日 SP 挑战次数上限提示（点击出击后由游戏弹出 info_bar）
+                if (campaign_click > 0 or fleet_click > 0) \
+                        and getattr(getattr(self.config, 'task', None), 'command', None) == 'EventSp' \
+                        and sp_limit_timer.reached() and self.info_bar_count():
+                    from module.event.campaign_sp import SP_DAILY_LIMIT_REACHED, is_sp_daily_limit_info_bar
+                    sp_limit_timer.reset()
+                    if is_sp_daily_limit_info_bar(self.device.image, server=self.config.SERVER):
+                        logger.info('[地图-操作] 检测到活动每日SP已达今日挑战次数上限')
+                        raise ScriptEnd(SP_DAILY_LIMIT_REACHED)
 
                 if self.__dict__.get('_multiple_sorties_requested', 0) and self.multiple_sorties_panel_appear():
                     if self.handle_multiple_sorties_preparation():
