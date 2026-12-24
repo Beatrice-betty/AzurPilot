@@ -332,6 +332,7 @@ class GeneratedConfig:
 
     # 配置组 `Emotion`
     Emotion_Mode = 'calculate'  # calculate, ignore, calculate_ignore
+    Emotion_IgnoreRedFacePopup = False
     Emotion_IgnoreShipwreck = False
     Emotion_MinReserve = 0
     Emotion_RecoveryWait = None

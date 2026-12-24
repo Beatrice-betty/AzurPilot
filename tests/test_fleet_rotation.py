@@ -330,6 +330,20 @@ class RotationIntegrationTests(unittest.TestCase):
         self.assertEqual({}, self.state())
         self.assertFalse(self.runner._fleet_rotation_context['scanned'])
 
+    def test_ignore_red_face_popup_switch_confirms_without_reset_when_selected_only_off(self):
+        emotion = self.morale_policy(selected_only=False, fixed=80)
+        self.config.Emotion_IgnoreRedFacePopup = True
+        before_value = self.config.Emotion_Fleet1Value
+        before_next_run = self.config.Scheduler_NextRun
+        handler = self.popup_handler(emotion)
+        self.assertTrue(InfoHandler.handle_combat_low_emotion(handler))
+        handler.handle_popup_confirm.assert_called_once_with('IGNORE_LOW_EMOTION')
+        handler.handle_popup_cancel.assert_not_called()
+        handler._emotion_emergency_exit.assert_not_called()
+        self.assertEqual(before_value, self.config.Emotion_Fleet1Value)
+        self.assertEqual(before_next_run, self.config.Scheduler_NextRun)
+        self.assertTrue(self.runner._fleet_rotation_context['scanned'])
+
     def test_training_red_or_unknown_popup_cancels_and_rescans_instead_of_confirming(self):
         emotion = self.morale_policy(fixed=0)
         for value in (0, None):

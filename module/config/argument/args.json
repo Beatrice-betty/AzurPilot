@@ -1536,6 +1536,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -2024,6 +2028,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -2511,6 +2519,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -3132,6 +3144,10 @@
         ],
         "display": "hide"
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -3720,6 +3736,10 @@
         ],
         "display": "hide"
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -4294,6 +4314,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -4821,6 +4845,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -5327,6 +5355,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -5832,6 +5864,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -6214,6 +6250,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -6697,6 +6737,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -6935,6 +6979,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -7287,6 +7335,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -7791,6 +7843,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -8837,6 +8893,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -9360,6 +9420,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -9885,6 +9949,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -10408,6 +10476,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -10933,6 +11005,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -11447,6 +11523,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -11821,6 +11901,10 @@
           "calculate_ignore"
         ]
       },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
+      },
       "IgnoreShipwreck": {
         "type": "checkbox",
         "value": false
@@ -12169,6 +12253,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",
@@ -14092,6 +14180,10 @@
           "ignore",
           "calculate_ignore"
         ]
+      },
+      "IgnoreRedFacePopup": {
+        "type": "checkbox",
+        "value": false
       },
       "IgnoreShipwreck": {
         "type": "checkbox",

@@ -308,7 +308,8 @@ class InfoHandler(ModuleBase):
 
         - ignore 模式（含 calculate_ignore）：点击确认继续出击
         - calculate 模式（不含 ignore）：正常不应出现红脸弹窗（已预检），
-          若出现则视为异常，取消弹窗退出关卡、心情清零、延时任务
+          若出现则视为异常，默认取消弹窗退出关卡、心情清零、延时任务；
+          开启 Emotion.IgnoreRedFacePopup 时则不清空心情，直接确认继续红脸出击
 
         作战档案出击后的「消耗档案密钥」弹窗同样由 POPUP_CANCEL /
         POPUP_CONFIRM 这两个通用按钮组成，仅凭按钮判定会把出击被数据密钥
@@ -316,10 +317,11 @@ class InfoHandler(ModuleBase):
         因此先交给 handle_use_data_key() 处理。
 
         Returns:
-            bool: 是否处理了弹窗。calculate 模式下若触发保底会抛出 ScriptEnd。
+            bool: 是否处理了弹窗。calculate 模式默认触发保底时会抛出 ScriptEnd。
 
         Raises:
-            ScriptEnd: calculate 模式下出现红脸弹窗时，心情清零并延时后抛出。
+            ScriptEnd: calculate 模式且未开启 IgnoreRedFacePopup 时出现红脸弹窗，
+                心情清零并延时后抛出。
         """
         # 作战档案强制启用数据密钥，此时的双按钮弹窗优先按数据密钥弹窗处理
         if self.handle_use_data_key():
@@ -345,8 +347,16 @@ class InfoHandler(ModuleBase):
             return False
 
         # calculate 模式保底：正常不应出现红脸弹窗
-        # 若出现则可能是ALAS计算错误或用户手动操作，需异常处理
+        # 若出现则可能是ALAS计算错误或用户手动操作，需异常处理；
+        # 若开启了红脸弹窗不清空心情开关，则保留心情账本并确认继续红脸出击。
         if self.emotion.is_calculate and not self.emotion.is_ignore:
+            if getattr(self.config, 'Emotion_IgnoreRedFacePopup', False):
+                result = self.handle_popup_confirm('IGNORE_LOW_EMOTION')
+                if result:
+                    logger.info('[心情-忽略] 已开启红脸弹窗不清空心情，确认继续红脸出击')
+                    # 避免误点 AUTO_SEARCH_MAP_OPTION_OFF
+                    self.interval_reset(AUTO_SEARCH_MAP_OPTION_OFF)
+                return result
             if self.handle_popup_cancel('IGNORE_LOW_EMOTION'):
                 logger.warning('[心情-保底] 计算模式下出现红脸弹窗，'
                                '可能是AzurPilot计算错误或用户手动操作')
