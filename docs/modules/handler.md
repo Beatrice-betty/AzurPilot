@@ -230,6 +230,7 @@ device.screenshot()
 | `Fleet.FleetOrder` | option | fleet1_mob_fleet2_boss | 自动搜索编队顺序，对应 6 个设置按钮中的 4 个 |
 | `Submarine.AutoSearchMode` / `Submarine.Mode` / `Submarine.Fleet` | option | sub_standby / do_not_use / 0 | 潜艇在自动搜索设置中的同步与呼叫策略 |
 | `Emotion.Mode` | option | calculate | `handle_combat_low_emotion` 的 ignore/计算模式分支 |
+| `Emotion.IgnoreRedFacePopup` | checkbox | false | 计算模式下遇到红脸弹窗时不清空心情，直接确认继续红脸出击 |
 | `StopCondition.MapAchievement` / `StopCondition.StageIncrease` | option/checkbox | non_stop/false | `triggered_map_stop`/`handle_map_stop` 的成就与关卡推进 |
 | `Restart.LoginWaitTimeout` | 数值（1–3600） | 30 | 登录等待阶段卡死检测宽容秒数 |
 | `Restart.Restart.MoveChannelFloat` | checkbox | false | 4399 悬浮球开关（仅渠道服包名+服务器同时匹配才生效） |

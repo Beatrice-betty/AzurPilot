@@ -34,7 +34,8 @@ from module.exercise.assets import EXERCISE_PREPARATION
 from module.handler.assets import (AUTO_SEARCH_MENU_EXIT, BATTLE_PASS_NEW_SEASON, BATTLE_PASS_NOTICE,
                                    BILIBILI_LOGIN_BUTTON, BILIBILI_LOGIN_RECORD, GAME_TIPS,
                                    LOGIN_ANNOUNCE, LOGIN_ANNOUNCE_2, LOGIN_CHECK, LOGIN_RETURN_SIGN,
-                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE, OPENGL_WARNING_POPUP)
+                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE, OPENGL_WARNING_POPUP,
+                                   SKIN_SHOWCASE_CONFIRM, SKIN_SHOWCASE_NO_REMIND)
 from module.handler.info_handler import InfoHandler
 from module.logger import logger
 from module.map.assets import (FLEET_PREPARATION, MAP_PREPARATION,
@@ -586,6 +587,10 @@ class UI(InfoHandler):
                 logger.info('[UI-额外] 退出自选轻量复刻选择页')
                 return True
 
+        # 换装推荐弹窗：识别到「确定」后先勾选「不再提醒」左侧黑框，未识别到黑框则直接点「确定」。
+        if self.handle_skin_showcase_popup():
+            return True
+
         # 每日重置公告
         if self.appear_then_click(LOGIN_ANNOUNCE, offset=(30, 30), interval=3):
             return True
@@ -680,6 +685,33 @@ class UI(InfoHandler):
             self.device.click(GOTO_MAIN)
             return True
 
+        return False
+
+    def handle_skin_showcase_popup(self):
+        """处理进入游戏后概率弹出的换装推荐弹窗。
+
+        识别到右下角「确定」按钮后，若同时识别到「不再提醒」左侧未勾选黑框，
+        先点击黑框；若未识别到黑框或黑框点击处于冷却中，则直接点击「确定」关闭。
+
+        Pages:
+            in: 换装推荐弹窗
+            out: 等待弹窗关闭后的界面（通常为 page_main）
+
+        Returns:
+            bool: 是否点击了弹窗控件。
+        """
+        if not self.match_template_color(SKIN_SHOWCASE_CONFIRM, offset=(10, 10)):
+            return False
+        if self.match_template_color(SKIN_SHOWCASE_NO_REMIND, offset=(5, 5), interval=3):
+            logger.info('[UI-额外] 勾选换装推荐弹窗不再提醒')
+            self.device.click(SKIN_SHOWCASE_NO_REMIND)
+            return True
+        confirm_timer = self.get_interval_timer(SKIN_SHOWCASE_CONFIRM, interval=3)
+        if confirm_timer.reached():
+            logger.info('[UI-额外] 关闭换装推荐弹窗')
+            self.device.click(SKIN_SHOWCASE_CONFIRM)
+            confirm_timer.reset()
+            return True
         return False
 
     def handle_bilibili_login_record(self):

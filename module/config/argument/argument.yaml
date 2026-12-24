@@ -743,6 +743,7 @@ Emotion:
   Mode:
     value: calculate
     option: [calculate, ignore, calculate_ignore]
+  IgnoreRedFacePopup: false
   IgnoreShipwreck: false
   MinReserve:
     value: 0

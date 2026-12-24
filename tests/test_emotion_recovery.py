@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from dev_tools.emotion_simulate import Clock, LuaOracle, MemoryConfig, QuietLogger, ShipSpec, simulate
 import module.combat.emotion as production
@@ -17,6 +17,7 @@ from module.combat.emotion_state import EmotionRecoveryState, PERIOD_US
 from module.config.config import AzurLaneConfig, Function
 from module.config.utils import read_file, write_file
 from module.exception import CampaignEnd, RequestHumanTakeover, ScriptEnd
+from module.handler.assets import AUTO_SEARCH_MAP_OPTION_OFF
 from module.handler.info_handler import InfoHandler
 
 
@@ -438,6 +439,50 @@ class EmotionIntegrationTests(unittest.TestCase):
         reloaded.check_reduce(6)
         self.assertGreaterEqual(reloaded.fleet_1.lower, 52)
 
+    def test_red_popup_ignore_switch_confirms_without_resetting_emotion(self):
+        for public in (False, True):
+            with self.subTest(public=public):
+                _, config, emotion = self.setup_tracker(initial=80, public=public)
+                config.Emotion_IgnoreRedFacePopup = True
+                prefix = 'PublicEmotion_Fleet' if public else 'Emotion_Fleet1'
+                before_value = getattr(config, prefix + 'Value')
+                before_record = getattr(config, prefix + 'Record')
+                before_state = copy.deepcopy(getattr(config, prefix + 'RecoveryState'))
+
+                confirm = Mock(return_value=True)
+                cancel = Mock(return_value=True)
+                exit_fn = Mock()
+                interval_reset = Mock()
+                handler = SimpleNamespace(
+                    emotion=emotion, config=config, _map_battle=6,
+                    handle_use_data_key=lambda: False,
+                    handle_popup_confirm=confirm,
+                    handle_popup_cancel=cancel,
+                    _emotion_emergency_exit=exit_fn,
+                    interval_reset=interval_reset)
+
+                self.assertTrue(InfoHandler.handle_combat_low_emotion(handler))
+                confirm.assert_called_once_with('IGNORE_LOW_EMOTION')
+                interval_reset.assert_called_once_with(AUTO_SEARCH_MAP_OPTION_OFF)
+                cancel.assert_not_called()
+                exit_fn.assert_not_called()
+                self.assertNotIn('Main.Scheduler.NextRun', config.fields)
+                self.assertEqual(before_value, getattr(config, prefix + 'Value'))
+                self.assertEqual(before_record, getattr(config, prefix + 'Record'))
+                self.assertEqual(before_state, getattr(config, prefix + 'RecoveryState'))
+
+                # 开启后仍正常计算并扣减心情。
+                emotion.reduce(1)
+                self.assertEqual(before_value - 2, getattr(config, prefix + 'Value'))
+
+                # 无红脸弹窗时返回 False，不误重置自律按钮间隔。
+                confirm.reset_mock()
+                confirm.return_value = False
+                interval_reset.reset_mock()
+                self.assertFalse(InfoHandler.handle_combat_low_emotion(handler))
+                confirm.assert_called_once_with('IGNORE_LOW_EMOTION')
+                interval_reset.assert_not_called()
+
     def test_clock_rollback_cannot_authorize_sortie(self):
         clock, _, emotion = self.setup_tracker()
         clock.advance(100_000_000)
@@ -633,6 +678,10 @@ class EmotionReserveConfigTests(unittest.TestCase):
                 continue
             with self.subTest(task=task):
                 fields = list(groups['Emotion'])
+                self.assertEqual('IgnoreRedFacePopup', fields[fields.index('Mode') + 1])
+                self.assertEqual('IgnoreShipwreck', fields[fields.index('IgnoreRedFacePopup') + 1])
+                self.assertEqual('checkbox', groups['Emotion']['IgnoreRedFacePopup']['type'])
+                self.assertIs(False, groups['Emotion']['IgnoreRedFacePopup']['value'])
                 self.assertEqual('MinReserve', fields[fields.index('IgnoreShipwreck') + 1])
                 self.assertEqual(0, groups['Emotion']['MinReserve']['value'])
                 self.assertEqual([0, 150], groups['Emotion']['MinReserve']['validate'])
@@ -640,9 +689,11 @@ class EmotionReserveConfigTests(unittest.TestCase):
                 self.assertEqual('hide', groups['Emotion']['RecoveryWait']['display'])
         for language in ('zh-CN', 'en-US', 'ja-JP', 'zh-TW'):
             translations = json.loads(Path(f'module/config/i18n/{language}.json').read_text(encoding='utf-8'))
-            for field in ('MinReserve', 'RecoveryWait'):
+            for field in ('IgnoreRedFacePopup', 'MinReserve', 'RecoveryWait'):
                 self.assertTrue(translations['Emotion'][field]['name'])
                 self.assertNotIn('Emotion.', translations['Emotion'][field]['name'])
+            self.assertTrue(translations['Emotion']['IgnoreRedFacePopup']['help'])
+            self.assertNotIn('Emotion.', translations['Emotion']['IgnoreRedFacePopup']['help'])
             self.assertTrue(translations['Emotion']['MinReserve']['help'])
 
     def test_reserve_api_validates_integer_range_and_persists(self):
@@ -666,17 +717,22 @@ class EmotionReserveConfigTests(unittest.TestCase):
     def test_old_config_fills_disabled_defaults_without_writing_on_read(self):
         path = self.configs.path('testpilot')
         data = self.configs.read_json(path)
-        for field in ('MinReserve', 'RecoveryWait'):
+        for field in ('IgnoreRedFacePopup', 'MinReserve', 'RecoveryWait'):
             data['Main']['Emotion'].pop(field)
         path.write_text(json.dumps(data), encoding='utf-8')
         before = path.read_bytes()
         fields = self.configs.get('testpilot')['values']['Main']['Emotion']
+        self.assertIs(False, fields['IgnoreRedFacePopup'])
         self.assertEqual(0, fields['MinReserve'])
         self.assertIsNone(fields['RecoveryWait'])
         self.assertEqual(before, path.read_bytes())
         migrated = AzurLaneConfig.__new__(AzurLaneConfig).config_update(data)
+        self.assertIs(False, migrated['Main']['Emotion']['IgnoreRedFacePopup'])
         self.assertEqual(0, migrated['Main']['Emotion']['MinReserve'])
         self.assertIsNone(migrated['Main']['Emotion']['RecoveryWait'])
+        from module.api.protocol import ConfigChange
+        self.configs.patch('testpilot', None, [ConfigChange(path='Main.Emotion.IgnoreRedFacePopup', value=True)])
+        self.assertIs(True, self.configs.read_json(path)['Main']['Emotion']['IgnoreRedFacePopup'])
 
     def test_public_reserve_wait_persists_in_real_json_and_is_task_specific(self):
         from module.api.protocol import ConfigChange

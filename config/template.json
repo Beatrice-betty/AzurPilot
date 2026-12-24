@@ -294,6 +294,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -386,6 +387,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -478,6 +480,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -589,6 +592,7 @@
     },
     "Emotion": {
       "Mode": "calculate_ignore",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -690,6 +694,7 @@
     },
     "Emotion": {
       "Mode": "calculate_ignore",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -791,6 +796,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -885,6 +891,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -977,6 +984,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1069,6 +1077,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1146,6 +1155,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1229,6 +1239,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1277,6 +1288,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1341,6 +1353,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1424,6 +1437,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1571,6 +1585,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1667,6 +1682,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1763,6 +1779,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1859,6 +1876,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -1955,6 +1973,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -2047,6 +2066,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -2123,6 +2143,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -2187,6 +2208,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
@@ -2534,6 +2556,7 @@
     },
     "Emotion": {
       "Mode": "calculate",
+      "IgnoreRedFacePopup": false,
       "IgnoreShipwreck": false,
       "MinReserve": 0,
       "RecoveryWait": null,
