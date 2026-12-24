@@ -77,9 +77,8 @@ class SkinShowcasePopupTests(unittest.TestCase):
             ui.device.click.call_args_list,
             [call(SKIN_SHOWCASE_NO_REMIND), call(SKIN_SHOWCASE_CONFIRM)],
         )
-        c_left, c_top, c_right, c_bottom = SKIN_SHOWCASE_CONFIRM.button
-        self.assertTrue(977 <= c_left < c_right <= 1211)
-        self.assertTrue(622 <= c_top < c_bottom <= 673)
+        self.assertEqual(SKIN_SHOWCASE_CONFIRM.area, (1065, 632, 1124, 664))
+        self.assertEqual(SKIN_SHOWCASE_CONFIRM.button, (1065, 632, 1124, 664))
 
         # 冷却期内不再重复点击「确定」。
         self.assertFalse(ui.ui_page_main_popups())
@@ -116,6 +115,9 @@ class SkinShowcasePopupTests(unittest.TestCase):
         image = load_image(str(POPUP_IMAGE))
         image[:615, :] = 0
         image[615:, :785] = 0
+        # 按钮边框与左右装饰被遮挡时，仅凭「确定」二字区域仍可识别。
+        image[618:678, 970:1062] = 0
+        image[618:678, 1127:1220] = 0
         ui = make_ui(image=image)
         self.assertTrue(ui.ui_page_main_popups())
         ui.device.click.assert_called_once_with(SKIN_SHOWCASE_NO_REMIND)
