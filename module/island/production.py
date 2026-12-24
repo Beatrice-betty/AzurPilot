@@ -180,13 +180,19 @@ class IslandProduction(IslandRecipe, IslandDock):
     def _production_popup_shown(self):
         return self.is_enter_window_shown() or self.appear(ISLAND_PRODUCTION_RERUN, offset=(20, 20))
 
+    def _click_production_safe_area(self):
+        # The random click includes both endpoints. Row 720 is outside a 720p frame.
+        target = ISLAND_CLICK_SAFE_AREA
+        self.device.click(Button(area=target.area, color=target.color,
+                                 button=area_pad(target.button, pad=1), name=target.name))
+
     def _dismiss_production_popup(self):
         retry_click = self.get_interval_timer(ISLAND_CLICK_SAFE_AREA, interval=2)
         if not (self._production_popup_shown() or self.is_island_get_items() or self.is_island_level_up()):
             retry_click.clear()
             return False
         if retry_click.reached_and_reset():
-            self.device.click(ISLAND_CLICK_SAFE_AREA)
+            self._click_production_safe_area()
         return True
 
     def handle_production_loading(self, skip_first=True, after_drag=False):
@@ -308,7 +314,7 @@ class IslandProduction(IslandRecipe, IslandDock):
             if self.handle_island_additional():
                 continue
             if self._production_popup_shown():
-                self.device.click(ISLAND_CLICK_SAFE_AREA)
+                self._click_production_safe_area()
                 continue
             if self.match_template_color(page_island_manage.check_button) and not self.is_enter_window_shown() and not self.appear(ISLAND_PRODUCTION_SELECT_CHARACTER, offset=(60, 20)):
                 return True
@@ -495,7 +501,10 @@ class IslandProduction(IslandRecipe, IslandDock):
                 continue
             while 1:
                 try:
-                    self.dispatch_slot(slot_id)
+                    if self.dispatch_slot(slot_id) is False:
+                        # Closing the dock may leave an overlay or a blank list for the next slot.
+                        if self._production_popup_shown() or not self.slot_grids:
+                            self._ensure_production_loaded()
                     break
                 except IslandProductionRestart as e:
                     item = item_name_with_id(e.item_id)

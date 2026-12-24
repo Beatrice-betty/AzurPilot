@@ -1,11 +1,14 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 
 import module.base.timer as timer_module
+from module.base.utils import random_rectangle_point
 from module.config.config import AzurLaneConfig, TaskEnd
+from module.island.assets import ISLAND_CLICK_SAFE_AREA, ISLAND_PRODUCTION_SELECT_CHARACTER
 from module.island.data import DIC_ISLAND_PRODUCTION_PLACE
 from module.island.production import IslandProduction
 from module.island.ui import IslandUI
@@ -230,6 +233,78 @@ def test_persistent_reward_after_release_retries_only_the_popup(monkeypatch):
     assert set(state.clicks) == {'ISLAND_CLICK_SAFE_AREA'}
     # The device stops a sequence of twelve clicks on the same button.
     assert 1 < len(state.clicks) < 12
+
+
+@pytest.mark.parametrize('operation', ['loading', 'claim'])
+def test_production_popup_click_stays_inside_the_frame(monkeypatch, operation):
+    main, _ = production_list(monkeypatch, [frame(popup='entry'), frame()])
+    original = ISLAND_CLICK_SAFE_AREA.button
+    clicks = []
+    main.device.click = clicks.append
+
+    if operation == 'loading':
+        assert main._dismiss_production_popup()
+    else:
+        main.is_slot_finished = lambda button: True
+        main.handle_island_additional = lambda: False
+        main.appear_then_click = lambda *args, **kwargs: False
+        main.appear = lambda button, **kwargs: (
+            button == ISLAND_PRODUCTION_SELECT_CHARACTER and main.is_enter_window_shown()
+        )
+        main.match_template_color = main.ui_page_appear
+        slot = DIC_ISLAND_PRODUCTION_PLACE[201]['slot'][0]
+        assert main.claim_slot_reward(main._get_production_slot_button(slot), slot)
+
+    button, = clicks
+    assert button.name == ISLAND_CLICK_SAFE_AREA.name
+    assert ISLAND_CLICK_SAFE_AREA.button == original
+    # Force the inclusive upper endpoint that used to send a tap to y=720.
+    with patch('module.base.utils.random.randint', side_effect=lambda low, high: high):
+        x, y = random_rectangle_point(button.button)
+    assert original[1] <= y < 720
+    assert original[0] <= x < 1280
+    left, top, right, bottom = button.button
+    assert original[0] <= left < right <= original[2]
+    assert original[1] <= top < bottom <= original[3]
+
+
+def failed_dispatch(monkeypatch, returning_frames):
+    main, state = production_list(monkeypatch, [frame()] + returning_frames)
+    main._production_loaded = True
+    main.config.IslandProduction_UseWorkerjuuByDefault = True
+    main.is_slot_empty = lambda button: True
+    main.is_in_island_dock = lambda: True
+    main.island_dock_select_workerjuu = lambda: None
+    main.island_dock_quit = main.device.screenshot
+    return main, state
+
+
+@pytest.mark.parametrize('first', [frame(names=()), frame(popup='entry')], ids=['empty', 'popup'])
+def test_failed_dispatch_waits_for_the_next_place_to_be_visible(monkeypatch, first):
+    main, state = failed_dispatch(monkeypatch, [first, frame(names=()), frame()])
+    slot = DIC_ISLAND_PRODUCTION_PLACE[201]['slot'][0]
+    main.dispatch_place(201, slots_to_check={slot})
+
+    assert list(main.slot_grids) == [201, 401, 402, 501]
+    assert state.clicks == (['ISLAND_CLICK_SAFE_AREA'] if first.popup else [])
+    assert state.drags == state.delays == []
+
+
+def test_failed_dispatch_reuses_a_readable_list(monkeypatch):
+    main, state = failed_dispatch(monkeypatch, [frame()])
+    main.dispatch_place(201, slots_to_check={DIC_ISLAND_PRODUCTION_PLACE[201]['slot'][0]})
+
+    assert state.index == 1
+    assert state.clicks == state.drags == state.delays == []
+
+
+def test_failed_dispatch_defers_if_the_list_stays_empty(monkeypatch):
+    main, state = failed_dispatch(monkeypatch, [frame(names=())])
+    with pytest.raises(TaskEnd):
+        main.dispatch_place(201, slots_to_check={DIC_ISLAND_PRODUCTION_PLACE[201]['slot'][0]})
+
+    assert state.delays == [{'success': False}]
+    assert state.clicks == state.drags == []
 
 
 def test_dispatch_click_uses_the_slot_position_when_the_overview_returns(monkeypatch):
