@@ -192,15 +192,28 @@ class LoginHandler(UI):
                 continue
             if self.handle_urgent_commission():
                 continue
-            # 主界面弹窗
+            # 主界面弹窗（CN 服优先由本地 handle_skin_showcase_popup 处理换装推荐弹窗）
             if self.ui_page_main_popups():
                 # 关闭弹窗只表示已操作；下一帧仍需确认确实回到了主界面。
+                continue
+            # 2026.12.24 登录后换装赠送弹窗兜底（补齐 EN/JP 多服确认资产与勾选态识别）
+            if self.handle_buy_skin_give_gift_popup():
                 continue
             # 始终尝试返回主界面
             if self.appear_then_click(GOTO_MAIN, offset=(30, 30), interval=5):
                 continue
 
         return True
+
+    def handle_buy_skin_give_gift_popup(self):
+        """处理登录时的换装赠送弹窗：勾选“不再提醒”或已勾选时点击确认。"""
+        offset = (5, 5)
+        if not self.appear(BUY_SKIN_GIVE_GIFT_CONFIRM, offset=offset, similarity=0.9):
+            return False
+        if self.appear(BUY_SKIN_GIVE_GIFT_CHECKED, offset=offset):
+            self.device.click(BUY_SKIN_GIVE_GIFT_CONFIRM)
+            return True
+        return self.appear_then_click(BUY_SKIN_GIVE_GIFT_UNCHECKED, offset=offset)
 
     # 渠道服悬浮窗拖拽计时器：5 秒间隔，每次登录流程最多尝试 4 次
     _channel_float_timer = Timer(5, count=3)

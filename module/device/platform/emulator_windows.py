@@ -13,7 +13,7 @@ from dataclasses import dataclass
 # 会在 Alas Easy Install 中使用，不应导入任何 Alas 模块。
 from module.device.platform.emulator_base import EmulatorBase, EmulatorInstanceBase, EmulatorManagerBase, \
     remove_duplicated_path
-from module.device.platform.utils import cached_property, iter_folder
+from module.device.platform.utils import cached_property, iter_entry, iter_folder
 
 
 @dataclass
@@ -641,19 +641,40 @@ class EmulatorManager(EmulatorManagerBase):
 
         # 卸载注册表
         for uninstall in EmulatorManager.iter_uninstall_registry():
-            # 从卸载程序所在目录查找模拟器可执行文件
-            for file in iter_folder(abspath(os.path.dirname(uninstall)), ext='.exe'):
-                if Emulator.is_emulator(file) and os.path.exists(file):
+            folder = abspath(os.path.dirname(uninstall))
+            has_emulator_shell = False
+            has_shell = False
+            has_nx_main = False
+            # 单次 scandir 同时扫描可执行文件和子目录，避免多余目录 IO
+            for entry in iter_entry(folder):
+                try:
+                    is_dir = entry.is_dir(follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                if is_dir:
+                    if entry.name == 'EmulatorShell':
+                        has_emulator_shell = True
+                    elif entry.name == 'shell':
+                        has_shell = True
+                    elif entry.name == 'nx_main':
+                        has_nx_main = True
+                    continue
+                if not entry.name.endswith('.exe'):
+                    continue
+                # 从卸载程序所在目录查找模拟器可执行文件
+                file = entry.path.replace('\\\\', '/').replace('\\', '/')
+                if Emulator.is_emulator(file):
                     exe.add(file)
             # 从上级目录查找
-            for file in iter_folder(abspath(os.path.join(os.path.dirname(uninstall), '../')), ext='.exe'):
+            for file in iter_folder(abspath(os.path.join(folder, '../')), ext='.exe'):
                 if Emulator.is_emulator(file) and os.path.exists(file):
                     exe.add(file)
-            # MuMu 特定目录
-            for folder in ['EmulatorShell', 'nx_main']:
-                for file in iter_folder(abspath(os.path.join(os.path.dirname(uninstall), folder)), ext='.exe'):
-                    if Emulator.is_emulator(file) and os.path.exists(file):
-                        exe.add(file)
+            # MuMu 特定目录（仅在上面扫描确认存在时遍历，保留本地 nx_main 支持）
+            for sub, exists in (('EmulatorShell', has_emulator_shell), ('shell', has_shell), ('nx_main', has_nx_main)):
+                if exists:
+                    for file in iter_folder(abspath(os.path.join(folder, sub)), ext='.exe'):
+                        if Emulator.is_emulator(file) and os.path.exists(file):
+                            exe.add(file)
 
         # 正在运行的模拟器
         for file in EmulatorManager.iter_running_emulator():
