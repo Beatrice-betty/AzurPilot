@@ -58,42 +58,46 @@ class ShopMigrationTests(unittest.TestCase):
 
 class ShopBehaviorTests(unittest.TestCase):
     @staticmethod
-    def make_event_shop(ended, affordable):
+    def make_event_shop(ended, pt):
         shop = object.__new__(EventShop)
         shop.config = SimpleNamespace(EventShop_BuyURShip=2, EventShop_UnlockSSRShip=True,
                                       EventShop_PresetFilter='custom', EventShop_CustomFilter='Cube > Coin')
         shop.__dict__['is_event_ended'] = ended
-        items = [SimpleNamespace(name=name, group=name.lower(), sub_genre=None, tier=None, count=5)
-                 for name in ('Cube', 'Coin')]
-        shop.event_shop_load_ensure = Mock()
-        shop.scan_all = Mock(return_value=items)
-        shop.get_current_pts = Mock()
-        shop.handle_items_related_with_urpt = Mock(return_value=(items, []))
-        shop.handle_unobtained_items = Mock(return_value=(items, []))
-        shop.calculate_affordable_amount = Mock(side_effect=affordable)
-        shop.event_shop_buy_item = Mock()
+        shop.__dict__['event_shop_has_urpt'] = False
+        shop.pt = pt
+        shop.urpt = 0
+        items = [
+            SimpleNamespace(name='Cube', group='cube', sub_genre=None, tier=None,
+                            count=5, price=300, cost='pt', is_ship=False, is_unobtained_ssr=False, buy_amount=None),
+            SimpleNamespace(name='Coin', group='coin', sub_genre=None, tier=None,
+                            count=5, price=100, cost='pt', is_ship=False, is_unobtained_ssr=False, buy_amount=None),
+        ]
         return shop, items
 
-    def test_active_event_stops_after_partial_priority_purchase(self):
-        shop, items = self.make_event_shop(False, [2])
-        shop._run()
-        shop.event_shop_buy_item.assert_called_once_with(items[0], amount=2)
-        shop.handle_items_related_with_urpt.assert_called_once_with(items, 2)
-        shop.handle_unobtained_items.assert_called_once_with(items, True)
+    def test_active_event_stops_when_top_priority_item_is_unaffordable(self):
+        shop, items = self.make_event_shop(False, pt=200)
+        self.assertIsNone(shop.shop_get_item_to_buy(items))
+
+    def test_active_event_buys_partial_amount_of_top_priority_item(self):
+        shop, items = self.make_event_shop(False, pt=700)
+        selected = shop.shop_get_item_to_buy(items)
+        self.assertIs(selected, items[0])
+        self.assertEqual(selected.buy_amount, 2)
 
     def test_ended_event_skips_unaffordable_item_and_buys_next(self):
-        shop, items = self.make_event_shop(True, [0, 5])
-        shop._run()
-        shop.event_shop_buy_item.assert_called_once_with(items[1])
+        shop, items = self.make_event_shop(True, pt=200)
+        selected = shop.shop_get_item_to_buy(items)
+        self.assertIs(selected, items[1])
+        self.assertEqual(selected.buy_amount, 2)
 
     def test_ur_reserve_and_oil_capacity_still_limit_purchases(self):
         shop = object.__new__(EventShop)
-        shop.pt, shop.pt_preserved, shop.urpt = 1000, 300, 20
+        shop.pt, shop.urpt = 1000, 20
         shop.get_oil = Mock(return_value=24000)
         oil = SimpleNamespace(name='Oil', count=10, price=100, cost='pt')
         ur = SimpleNamespace(name='ShipUR', count=1, price=200, cost='URpt')
-        self.assertEqual(1, shop.calculate_affordable_amount(oil))
-        self.assertEqual(0, shop.calculate_affordable_amount(ur))
+        self.assertEqual(1, shop.calculate_affordable_amount(oil, available_pt=700))
+        self.assertEqual(0, shop.calculate_affordable_amount(ur, available_pt=700))
 
     def test_empty_general_filter_still_runs_overflow_handler(self):
         shop = object.__new__(GeneralShop_250814)

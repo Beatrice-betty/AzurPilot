@@ -33,6 +33,7 @@ from module.combat.level import Level
 from module.combat.result import CombatResult
 from module.combat.submarine import SubmarineCall
 from module.combat_ui.assets import *
+from module.combat_ui.combat_ui import CombatUI
 from module.equipment.equipment_config import EquipmentConfigHandler
 from module.handler.auto_search import AutoSearchHandler
 from module.logger import logger
@@ -43,7 +44,7 @@ from module.template.assets import TEMPLATE_COMBAT_LOADING
 from module.ui.assets import BACK_ARROW, EXERCISE_CHECK, MUNITIONS_CHECK
 
 
-class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCall, CombatAuto, CombatManual, AutoSearchHandler):
+class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCall, CombatAuto, CombatManual, AutoSearchHandler, CombatUI):
     """战斗系统核心处理器。
 
     整合等级检测、血量平衡、退役、潜艇、自动/手动战斗和自动搜索等功能，
@@ -203,68 +204,7 @@ class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCal
             Button | bool: 匹配到的暂停按钮对象；未匹配则返回 False。
         """
         self.device.stuck_record_add(PAUSE)
-        if self.config.SERVER in ['cn', 'en']:
-            if PAUSE.match_luma(self.device.image, offset=(10, 10)):
-                return PAUSE
-        else:
-            color = get_color(self.device.image, PAUSE.area)
-            if color_similar(color, PAUSE.color) or color_similar(color, (238, 244, 248)):
-                if np.max(self.image_crop(PAUSE_DOUBLE_CHECK, copy=False)) < 153:
-                    return PAUSE
-        if PAUSE_New.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_New
-        if PAUSE_Iridescent_Fantasy.match_luma(self.device.image, offset=(10, 10)):
-            return PAUSE_Iridescent_Fantasy
-        if PAUSE_Christmas.match_luma(self.device.image, offset=(10, 10)):
-            return PAUSE_Christmas
-        # PAUSE_New、PAUSE_Cyber、PAUSE_Neon 外观相似，通过颜色区分
-        if PAUSE_Neon.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Neon
-        if PAUSE_Cyber.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Cyber
-        if PAUSE_HolyLight.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_HolyLight
-        # PAUSE_Pharaoh 有随机动画，资源应避开中间区域并使用 match_luma
-        if PAUSE_Pharaoh.match_luma(self.device.image, offset=(10, 10)):
-            return PAUSE_Pharaoh
-        # PAUSE_Star 可能被误判为 PAUSE_Nurse，需优先检测
-        if PAUSE_Star.match_luma(self.device.image, offset=(10, 10)):
-            return PAUSE_Star
-        if PAUSE_Nurse.match_luma(self.device.image, offset=(10, 10)):
-            return PAUSE_Nurse
-        # PAUSE_Devil 为红色主题
-        if PAUSE_Devil.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Devil
-        # PAUSE_Seaside 为浅蓝色主题
-        if PAUSE_Seaside.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Seaside
-        if PAUSE_Ninja.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Ninja
-        if PAUSE_ShadowPuppetry.match_luma(self.device.image, offset=(10, 10)):
-            return PAUSE_ShadowPuppetry
-        if PAUSE_MaidCafe.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_MaidCafe
-        if PAUSE_Ancient.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Ancient
-        if PAUSE_SpringInn.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_SpringInn
-        if PAUSE_ElvenVine.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_ElvenVine
-        if PAUSE_GildedReverie.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_GildedReverie
-        if PAUSE_AzureCore.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_AzureCore
-        if PAUSE_OldeRoyal.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_OldeRoyal
-        if PAUSE_YoRHa.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_YoRHa
-        if PAUSE_Ritual.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Ritual
-        if PAUSE_Bullet.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Bullet
-        if PAUSE_Angel.match_template_color(self.device.image, offset=(10, 10)):
-            return PAUSE_Angel
-        return False
+        return self.combat_get_pause()
 
     def handle_combat_quit(self, offset=(20, 20), interval=3):
         """处理战斗退出按钮（暂停菜单中的退出）。
@@ -281,69 +221,9 @@ class Combat(Level, HPBalancer, Retirement, EquipmentConfigHandler, SubmarineCal
         timer = self.get_interval_timer(QUIT, interval=interval)
         if not timer.reached():
             return False
-        if QUIT.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT)
-            timer.reset()
-            return True
-        if QUIT_New.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_New)
-            timer.reset()
-            return True
-        if QUIT_Iridescent_Fantasy.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Iridescent_Fantasy)
-            timer.reset()
-            return True
-        # PAUSE_Neon 战斗界面使用 QUIT_New
-        # PAUSE_Cyber 战斗界面使用 QUIT_New
-        # [TW] QUIT_New 为粗体，PAUSE_Cyber 为常规字重
-        if QUIT_Cyber.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Cyber)
-            timer.reset()
-            return True
-        if QUIT_Christmas.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Christmas)
-            timer.reset()
-            return True
-        # PAUSE_HolyLight 战斗界面使用 QUIT_New
-        if QUIT_Pharaoh.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Pharaoh)
-            timer.reset()
-            return True
-        if QUIT_Nurse.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Nurse)
-            timer.reset()
-            return True
-        # PAUSE_Devil 战斗界面使用 QUIT_New
-        if QUIT_Seaside.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Seaside)
-            timer.reset()
-            return True
-        if QUIT_Ninja.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Ninja)
-            timer.reset()
-            return True
-        if QUIT_MaidCafe.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_MaidCafe)
-            timer.reset()
-            return True
-        if QUIT_SpringInn.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_SpringInn)
-            timer.reset()
-            return True
-        if QUIT_GildedReverie.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_GildedReverie)
-            timer.reset()
-            return True
-        if QUIT_YoRHa.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_YoRHa)
-            timer.reset()
-            return True
-        if QUIT_Ghost.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Ghost)
-            timer.reset()
-            return True
-        if QUIT_Angel.match_luma(self.device.image, offset=offset):
-            self.device.click(QUIT_Angel)
+        button = self.combat_get_quit(offset=offset)
+        if button:
+            self.device.click(button)
             timer.reset()
             return True
         return False

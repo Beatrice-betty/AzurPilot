@@ -314,7 +314,7 @@ class TestScreenshotBenchmarkCompatibility(unittest.TestCase):
 
     def test_auto_respects_droidcast_sdk_boundaries(self):
         self.bench.benchmark = Mock(return_value=('ADB_nc', 'minitouch'))
-        for sdk, supported in ((22, False), (23, True), (32, True), (33, False), (35, False)):
+        for sdk, supported in ((22, False), (23, True), (32, True), (33, True), (34, False), (35, False)):
             with self.subTest(sdk=sdk):
                 self.bench.device.sdk_ver = sdk
                 self.bench.run_simple_screenshot_benchmark()

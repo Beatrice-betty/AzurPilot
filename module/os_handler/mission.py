@@ -162,7 +162,6 @@ class MissionHandler(GlobeOperation, ZoneManager):
 
         point = fit_points(points, mod=(1000, 1000), encourage=5) + (0, 11)
         # 海域位置
-        # (2570, 1694) 是 os_globe_map.png 的形状
         point *= np.array(GLOBE_MAP_SHAPE) / np.subtract(area[2:], area[:2])
 
         zone = self.camera_to_zone(tuple(point))

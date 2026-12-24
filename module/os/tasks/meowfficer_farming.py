@@ -440,7 +440,7 @@ class OpsiMeowfficerFarming(MeowfficerTargetZoneMixin, CoinTaskMixin, OSMap):
         zones = self.zone_select(hazard_level=hazard_level) \
             .delete(SelectedGrids([self.zone])) \
             .delete(SelectedGrids(self.zones.select(is_port=True))) \
-            .sort_by_clock_degree(center=(1252, 1012), start=self.zone.location)
+            .sort_by_clock_degree(center=self.name_to_zone(154).location, start=self.zone.location)
 
         if not zones:
             message = f'普通搜索模式未找到符合条件的海域 (侵蚀等级 {hazard_level})'

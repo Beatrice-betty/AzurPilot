@@ -71,6 +71,7 @@ class Device(Screenshot, Control, AppControl, Input):
     stuck_timer = Timer(60, count=60).start()
     stuck_timer_long = Timer(195, count=195).start()
     stuck_long_wait_list = ['BATTLE_STATUS_S', 'PAUSE', 'LOGIN_CHECK', 'TEMPLATE_MANJUU']
+    stuck_detection = True
     _prev_fingerprint = None
     _stuck_image_timer = Timer(30, count=0)
 
@@ -281,10 +282,11 @@ class Device(Screenshot, Control, AppControl, Input):
             if not (self.is_emulator and self.is_ldplayer_bluestacks_family):
                 logger.warning('[设备-方法] 截图方式ldopengl仅支持雷电模拟器，回退到auto')
                 self.config.Emulator_ScreenshotMethod = 'auto'
+        # DroidCast 支持 SDK 23 (Android 6.0) 至 SDK 33 (Android 13)
         if self.config.Emulator_ScreenshotMethod in ['DroidCast', 'DroidCast_raw']:
-            if self.sdk_ver < 23 or self.sdk_ver > 32:
+            if self.sdk_ver < 23 or self.sdk_ver > 33:
                 logger.warning(
-                    f'[设备-方法] 截图方式{self.config.Emulator_ScreenshotMethod}仅支持Android 6至12，'
+                    f'[设备-方法] 截图方式{self.config.Emulator_ScreenshotMethod}仅支持Android 6至13，'
                     f'当前sdk_ver={self.sdk_ver}，回退到auto'
                 )
                 self.config.Emulator_ScreenshotMethod = 'auto'
@@ -759,6 +761,9 @@ class Device(Screenshot, Control, AppControl, Input):
             GameStuckError: 游戏卡死。
             GameNotRunningError: 游戏已退出。
         """
+        if not getattr(self, 'stuck_detection', True):
+            return False
+
         reached = self.stuck_timer.reached()
         reached_long = self.stuck_timer_long.reached()
 
@@ -831,6 +836,8 @@ class Device(Screenshot, Control, AppControl, Input):
         Raises:
             GameTooManyClickError: 点击频率异常。
         """
+        if not getattr(self, 'stuck_detection', True):
+            return False
         if len(self.click_record) < 50:
             return
         record = list(self.click_record)[-50:]
@@ -851,12 +858,7 @@ class Device(Screenshot, Control, AppControl, Input):
     def disable_stuck_detection(self):
         """禁用卡死检测，用于半自动模式和调试场景。"""
         logger.info('[设备-检测] 禁用卡死检测')
-
-        def empty_function(*arg, **kwargs):
-            return False
-
-        self.click_record_check = empty_function
-        self.stuck_record_check = empty_function
+        self.stuck_detection = False
 
     def app_start(self):
         """启动游戏应用。
