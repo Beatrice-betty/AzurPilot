@@ -45,6 +45,20 @@ class AutoSearchCombat(MapOperation, Combat, CampaignStatus):
     auto_search_defeat_recovery = True
     auto_search_oil_limit_triggered = False
     auto_search_coin_limit_triggered = False
+    # 主线/活动自律寻敌移动超时（秒）：超时先关再开自律，仍无法进战则重启模拟器
+    AUTO_SEARCH_MOVING_STUCK_TIMEOUT = 30
+    AUTO_SEARCH_MOVING_TOGGLE_TIMEOUT = 10
+
+    def _auto_search_moving_stuck_recovery_enabled(self):
+        """仅在主线图和活动图的常规自律寻敌移动阶段启用超时重开与重启兜底。"""
+        event = str(getattr(self.config, 'Campaign_Event', '') or '')
+        if not (event in ('campaign_main', 'campaign_hard') or event.startswith('event_')):
+            return False
+        if self.__dict__.get('_restart_resume_guard', False):
+            return False
+        if self.__dict__.get('_multiple_sorties_stop_requested', False):
+            return False
+        return True
 
     def auto_search_recovery_state(self):
         """异常重启只识别返回的关卡地图，不接管重启前的战斗或结算。"""
@@ -305,9 +319,15 @@ class AutoSearchCombat(MapOperation, Combat, CampaignStatus):
         checked_fleet = False
         checked_oil = False
         checked_coin = False
+        moving_timer = Timer(self.AUTO_SEARCH_MOVING_STUCK_TIMEOUT, count=5).start()
+        toggle_timer = None
+        stuck_state = 'monitoring'
+        stopped_click_sent = False
+        restarted_click_sent = False
         for _ in self.loop():
+            running = self.is_auto_search_running()
 
-            if self.is_auto_search_running():
+            if running:
                 checked_fleet = self.auto_search_watch_fleet(checked_fleet)
                 if not checked_oil or not checked_coin:
                     checked_oil = self.auto_search_watch_oil(checked_oil)
@@ -318,19 +338,41 @@ class AutoSearchCombat(MapOperation, Combat, CampaignStatus):
                 self.map_offensive_auto_search()
                 # 地图出击在 is_combat_loading 处结束
                 break
-            if self.handle_auto_search_map_option():
+            if stuck_state != 'stopping' and self.handle_auto_search_map_option():
+                if stuck_state == 'restarting':
+                    restarted_click_sent = True
                 continue
             if self.handle_combat_low_emotion():
                 self._auto_search_status_confirm = True
+                moving_timer.reset()
+                if stuck_state == 'monitoring':
+                    toggle_timer = None
+                elif toggle_timer is not None:
+                    toggle_timer.reset()
                 continue
             if self.handle_story_skip():
+                moving_timer.reset()
+                if stuck_state == 'monitoring':
+                    toggle_timer = None
+                elif toggle_timer is not None:
+                    toggle_timer.reset()
                 continue
             if self.handle_map_cat_attack():
+                moving_timer.reset()
+                if stuck_state == 'monitoring':
+                    toggle_timer = None
+                elif toggle_timer is not None:
+                    toggle_timer.reset()
                 continue
             if self.handle_vote_popup():
+                moving_timer.reset()
+                if stuck_state == 'monitoring':
+                    toggle_timer = None
+                elif toggle_timer is not None:
+                    toggle_timer.reset()
                 continue
 
-            # 结束判断
+            # 结束判断（优先于超时重试，避免已进战斗或已结算时误点自律开关）
             if self.is_combat_loading():
                 break
             if self.is_combat_executing():
@@ -338,6 +380,78 @@ class AutoSearchCombat(MapOperation, Combat, CampaignStatus):
                 break
             if self.is_in_auto_search_menu() or self._handle_auto_search_menu_missing():
                 raise CampaignEnd
+
+            if not self._auto_search_moving_stuck_recovery_enabled():
+                continue
+
+            # 主线/活动图自律寻敌卡死恢复：
+            # 超过 30 秒仍未进战 -> 关闭自律 -> 确认关闭后再次开启 -> 仍未进战则重启模拟器。
+            if stuck_state == 'monitoring':
+                if moving_timer.reached():
+                    if running:
+                        logger.warning(
+                            f'[自动搜索-移动] 自律寻敌超过 {self.AUTO_SEARCH_MOVING_STUCK_TIMEOUT} 秒未进入战斗，'
+                            f'尝试关闭后重新开启自律'
+                        )
+                        stuck_state = 'stopping'
+                        stopped_click_sent = False
+                        self.interval_clear(AUTO_SEARCH_MAP_OPTION_ON)
+                        toggle_timer = Timer(self.AUTO_SEARCH_MOVING_TOGGLE_TIMEOUT, count=3).start()
+                        if self.appear_then_click(
+                                AUTO_SEARCH_MAP_OPTION_ON, offset=self._auto_search_offset, interval=3):
+                            stopped_click_sent = True
+                            continue
+                    else:
+                        if toggle_timer is None:
+                            toggle_timer = Timer(self.AUTO_SEARCH_MOVING_TOGGLE_TIMEOUT, count=3).start()
+                        elif toggle_timer.reached():
+                            raise GameStuckError(
+                                f'[自动搜索-移动] 自律寻敌超过 {self.AUTO_SEARCH_MOVING_STUCK_TIMEOUT} 秒未进入战斗'
+                                f'且未处于运行状态，需要重启模拟器',
+                                restart_emulator=True,
+                            )
+            elif stuck_state == 'stopping':
+                if stopped_click_sent and self.match_template_color(
+                        AUTO_SEARCH_MAP_OPTION_OFF, offset=self._auto_search_offset, threshold=30):
+                    logger.info('[自动搜索-移动] 自律寻敌已关闭，准备重新开启')
+                    stuck_state = 'restarting'
+                    restarted_click_sent = False
+                    self._auto_search_off_frame = self.device.image
+                    self.interval_clear(AUTO_SEARCH_MAP_OPTION_OFF, interval=2)
+                    toggle_timer = Timer(self.AUTO_SEARCH_MOVING_TOGGLE_TIMEOUT, count=3).start()
+                    continue
+                if toggle_timer.reached():
+                    raise GameStuckError(
+                        f'[自动搜索-移动] 自律寻敌超过 {self.AUTO_SEARCH_MOVING_STUCK_TIMEOUT} 秒未进入战斗，'
+                        f'关闭自律未生效，需要重启模拟器',
+                        restart_emulator=True,
+                    )
+                if running and self.appear_then_click(
+                        AUTO_SEARCH_MAP_OPTION_ON, offset=self._auto_search_offset, interval=3):
+                    stopped_click_sent = True
+                    continue
+            elif stuck_state == 'restarting':
+                if restarted_click_sent and running:
+                    logger.info('[自动搜索-移动] 自律寻敌已重新开启，继续等待进入战斗')
+                    stuck_state = 'retrying'
+                    moving_timer.reset()
+                    continue
+                if toggle_timer.reached():
+                    raise GameStuckError(
+                        '[自动搜索-移动] 自律寻敌关闭后未能重新开启，需要重启模拟器',
+                        restart_emulator=True,
+                    )
+            elif stuck_state == 'retrying':
+                if moving_timer.reached():
+                    logger.warning(
+                        f'[自动搜索-移动] 关闭并重开自律后仍超过 {self.AUTO_SEARCH_MOVING_STUCK_TIMEOUT} 秒未进入战斗，'
+                        f'准备重启模拟器'
+                    )
+                    raise GameStuckError(
+                        f'[自动搜索-移动] 自律寻敌重开后仍超过 {self.AUTO_SEARCH_MOVING_STUCK_TIMEOUT} 秒未进入战斗，'
+                        f'需要重启模拟器',
+                        restart_emulator=True,
+                    )
 
     def auto_search_combat_execute(self, emotion_reduce, fleet_index, battle=None, expected_end=None,
                                    shipwreck_reduce=None):

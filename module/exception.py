@@ -123,9 +123,13 @@ class GameStuckError(Exception):
     """游戏卡死。
 
     1 分钟内无有效截图操作（战斗/启动期间为 5 分钟）时触发。
-    通常通过重启模拟器恢复。
+    通常先重启游戏恢复；当 ``restart_emulator=True`` 时（如自律寻敌重开仍无响应），
+    调度器直接走模拟器重启恢复。
     """
-    pass
+
+    def __init__(self, *args, restart_emulator=False):
+        super().__init__(*args)
+        self.restart_emulator = bool(restart_emulator)
 
 
 class GameBugError(Exception):
