@@ -398,7 +398,11 @@ class ProcessManager:
         """
         self.cancel_supervisor(manual_stop=True)
         with self._get_lifecycle_lock(self.config_name):
-            stopped, _ = self._stop_worker_locked()
+            stopped, should_run_action = self._stop_worker_locked()
+        if stopped and should_run_action:
+            from module.runtime.supervisor import restore_emulator_window_if_needed
+
+            restore_emulator_window_if_needed(self.config_name)
         if stopped:
             logger.info(f"[{self.config_name}] 已退出")
         else:
@@ -1088,6 +1092,10 @@ class ProcessManager:
                             force_kill_worker=False,
                             force_stop_emulator=False,
                         )
+                    elif not self._manual_stop_requested:
+                        from module.runtime.supervisor import restore_emulator_window_if_needed
+
+                        restore_emulator_window_if_needed(self.config_name)
                     break
                 now = time.monotonic()
                 if (now - last_hb_check) >= self.HEARTBEAT_CHECK_INTERVAL:

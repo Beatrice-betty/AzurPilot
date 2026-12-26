@@ -122,6 +122,16 @@ class PlatformBase(Connection, EmulatorManagerBase):
         logger.info(f'[设备-平台] 当前平台 {sys.platform} 不支持隐藏模拟器窗口 ({emulator})，跳过')
         return False
 
+    def emulator_show_window(self) -> bool:
+        """恢复显示当前模拟器实例的前端窗口。
+
+        Returns:
+            bool: 已恢复显示返回 True，不支持/未运行/跳过/失败返回 False。
+        """
+        emulator = getattr(self.config, 'EmulatorInfo_Emulator', '')
+        logger.info(f'[设备-平台] 当前平台 {sys.platform} 不支持显示模拟器窗口 ({emulator})，跳过')
+        return False
+
     def run_remote_ssh_command(self, command=None):
         """
         通过远程 SSH 执行命令。

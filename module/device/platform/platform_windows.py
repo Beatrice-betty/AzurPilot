@@ -168,8 +168,13 @@ def get_window_process_id(hwnd):
     return pid.value
 
 
-def get_process_window(pid):
-    """按进程定位唯一可见主窗口，多个候选窗口时不猜测目标。"""
+def get_process_window(pid, include_hidden: bool = False):
+    """按进程定位唯一主窗口，多个候选窗口时不猜测目标。
+
+    Args:
+        pid (int): 目标进程 PID。
+        include_hidden (bool): 是否包含已隐藏的带标题顶层主窗口（用于恢复隐藏窗口）。
+    """
     if pid <= 0:
         return 0
 
@@ -179,9 +184,11 @@ def get_process_window(pid):
 
     def enum_callback(hwnd, _):
         handle = wintypes.HWND(hwnd)
-        if (user32.IsWindowVisible(handle)
-                and not user32.GetWindow(handle, 4)  # GW_OWNER，排除附属弹窗。
-                and get_window_process_id(hwnd) == pid):
+        if user32.GetWindow(handle, 4) or get_window_process_id(hwnd) != pid:
+            return True
+        if user32.IsWindowVisible(handle):
+            windows.append(hwnd)
+        elif include_hidden and user32.GetWindowTextLengthW(handle) > 0:
             windows.append(hwnd)
         return True
 
@@ -257,6 +264,16 @@ def minimize_window(hwnd):
 def hide_window(hwnd):
     """隐藏指定窗口（SW_HIDE）。"""
     ctypes.windll.user32.ShowWindow(wintypes.HWND(hwnd), 0)
+
+
+def show_window(hwnd):
+    """显示指定窗口；若处于最小化态则一并还原（SW_RESTORE），否则 SW_SHOW。"""
+    user32 = ctypes.windll.user32
+    handle = wintypes.HWND(hwnd)
+    if user32.IsIconic(handle):
+        user32.ShowWindow(handle, 9)
+    else:
+        user32.ShowWindow(handle, 5)
 
 
 def get_window_title(hwnd):
@@ -418,9 +435,10 @@ class PlatformWindows(PlatformBase, EmulatorManager):
             self.execute(f'"{Emulator.single_to_console(exe)}" api -v {instance.MuMuPlayer12_id} launch_player')
         elif instance == Emulator.LDPlayer14 or instance == Emulator.LDPlayer9:
             # ldconsole.exe launch --index 0 --mini
-            # 雷电9及以上版本支持 `--mini` 启动为最小化窗口，`--hide` 启动为无前端窗口
-            launch_flag = '--hide' if self._hide_emulator_window_enabled() else '--mini'
-            self.execute(f'"{Emulator.single_to_console(exe)}" launch --index {instance.LDPlayer_id} {launch_flag}')
+            # 雷电9及以上版本支持 `--mini` 启动为最小化窗口，`--hide` 启动为无前端窗口。
+            # 开启隐藏窗口时仍以 `--mini` 启动、就绪后再由 Win32 SW_HIDE 隐藏，
+            # 保留顶层窗口句柄以便关闭 ALAS 后能恢复显示模拟器窗口。
+            self.execute(f'"{Emulator.single_to_console(exe)}" launch --index {instance.LDPlayer_id} --mini')
         elif instance == Emulator.LDPlayerFamily:
             # ldconsole.exe launch --index 0
             self.execute(f'"{Emulator.single_to_console(exe)}" launch --index {instance.LDPlayer_id}')
@@ -1055,6 +1073,53 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                 )
         return False
 
+    @staticmethod
+    def _show_mumu12_window(exe: str, index: int, timeout: int = 15) -> bool:
+        """通过 MuMuManager 恢复显示指定 MuMu12 实例的前端窗口。
+
+        优先使用新版 ``control -v <index> show_window``；若返回非 0（如旧版 3.x），
+        自动回退兼容命令 ``api -v <index> show_player_window``。
+        """
+        manager = Emulator.single_to_console(exe).replace('\\', '/')
+        commands = (
+            [manager, 'control', '-v', str(index), 'show_window'],
+            [manager, 'api', '-v', str(index), 'show_player_window'],
+        )
+        for idx, cmd in enumerate(commands):
+            try:
+                result = subprocess.run(
+                    cmd,
+                    timeout=timeout,
+                    close_fds=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                    capture_output=True,
+                    encoding='utf-8',
+                    errors='replace',
+                )
+            except FileNotFoundError as e:
+                logger.warning(f'[设备-Windows] 显示 MuMu12 实例 {index} 窗口失败（未找到 MuMuManager）: {e}')
+                return False
+            except subprocess.TimeoutExpired:
+                logger.warning(f'[设备-Windows] 显示 MuMu12 实例 {index} 窗口命令超时 {timeout} 秒: {cmd}')
+                continue
+            except OSError as e:
+                logger.warning(f'[设备-Windows] 显示 MuMu12 实例 {index} 窗口命令执行失败: {cmd} ({e})')
+                continue
+
+            if result.returncode == 0:
+                logger.info(f'[设备-Windows] 已恢复显示 MuMuPlayer12 实例 {index} 前端窗口')
+                return True
+            if idx == 0:
+                logger.info(
+                    f'[设备-Windows] MuMuManager control show_window 返回码 {result.returncode}，'
+                    f'尝试兼容命令 show_player_window'
+                )
+            else:
+                logger.warning(
+                    f'[设备-Windows] 恢复显示 MuMuPlayer12 实例 {index} 前端窗口失败，返回码 {result.returncode}'
+                )
+        return False
+
     def emulator_hide_window(self, restore_focus_hwnd: int = 0) -> bool:
         """隐藏当前模拟器实例的前端窗口（任务栏不显示）。
 
@@ -1118,7 +1183,61 @@ class PlatformWindows(PlatformBase, EmulatorManager):
         logger.info('[设备-Windows] 未能确认本实例窗口，跳过隐藏')
         return False
 
-    def _get_emulator_window(self):
+    def emulator_show_window(self) -> bool:
+        """恢复显示当前模拟器实例的前端窗口。
+
+        策略：
+        - MuMu12：确认实例已运行（或旧版无 info 时放行）后调用官方 MuMuManager
+          ``control -v <id> show_window``（失败回退 ``api show_player_window``）；
+        - 雷电模拟器：通过 ``ldconsole list2`` 精确定位实例句柄后调用 Win32 ``SW_SHOW``/``SW_RESTORE``；
+        - 其它 Windows 模拟器：仅在能唯一确认归属本实例的主窗口（含已隐藏带标题窗口）时恢复显示。
+        """
+        instance = self.emulator_instance
+        if instance is None or instance.type == 'SSH':
+            logger.info('[设备-Windows] 无本地模拟器实例，跳过显示窗口')
+            return False
+
+        exe = instance.emulator.path
+        if instance == Emulator.MuMuPlayer12:
+            index = instance.MuMuPlayer12_id
+            if index is None:
+                logger.warning(f'[设备-Windows] 无法从名称 {instance.name} 获取 MuMu12 实例索引，跳过显示窗口')
+                return False
+            info = self._mumu12_instances(exe)
+            if isinstance(info, dict):
+                entry = info.get(str(index))
+                if isinstance(entry, dict) and not entry.get('is_process_started'):
+                    logger.info(f'[设备-Windows] MuMuPlayer12 实例 {index} 未在运行，跳过显示窗口')
+                    return False
+            return self._show_mumu12_window(exe, index)
+
+        if instance == Emulator.LDPlayerFamily:
+            if instance.LDPlayer_id is None:
+                logger.warning(f'[设备-Windows] 无法从名称 {instance.name} 获取雷电实例索引，跳过显示窗口')
+                return False
+            hwnd, pid, _ = self._query_ldplayer_window(exe, instance.LDPlayer_id)
+            if hwnd > 0 and pid > 0:
+                logger.info(f'[设备-Windows] 恢复显示雷电模拟器实例 {instance.LDPlayer_id} 前端窗口: {hwnd}')
+                show_window(hwnd)
+                return True
+            if pid > 0:
+                logger.info(
+                    f'[设备-Windows] 雷电模拟器实例 {instance.LDPlayer_id} 无前端窗口句柄（可能以无前端模式启动），跳过显示'
+                )
+                return False
+            logger.info(f'[设备-Windows] 雷电模拟器实例 {instance.LDPlayer_id} 未在运行或无法定位窗口，跳过显示')
+            return False
+
+        hwnd = self._get_emulator_window(include_hidden=True)
+        if hwnd:
+            logger.info(f'[设备-Windows] 恢复显示模拟器前端窗口: {hwnd}')
+            show_window(hwnd)
+            return True
+
+        logger.info('[设备-Windows] 未能确认本实例窗口，跳过显示')
+        return False
+
+    def _get_emulator_window(self, include_hidden: bool = False):
         """定位当前实例的窗口；查询失败或归属不明确时跳过窗口操作。"""
         instance = self.emulator_instance
         exe = instance.emulator.path
@@ -1136,11 +1255,13 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                    and other.get('is_process_started') and str(other.get('pid')) == str(pid)
                    for other in info.values()):
                 return 0
-            return get_process_window(pid)
+            return get_process_window(pid, include_hidden=True) if include_hidden else get_process_window(pid)
 
         if instance == Emulator.LDPlayerFamily:
             hwnd, _, visible = self._query_ldplayer_window(exe, instance.LDPlayer_id)
-            return hwnd if (hwnd > 0 and visible) else 0
+            if hwnd > 0 and (visible or include_hidden):
+                return hwnd
+            return 0
 
         if instance == Emulator.MuMuPlayer:
             marker = []  # MuMu6 只有单实例。
@@ -1171,7 +1292,9 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                     pids.append(proc.pid)
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
-        return get_process_window(pids[0]) if len(pids) == 1 else 0
+        if len(pids) != 1:
+            return 0
+        return get_process_window(pids[0], include_hidden=True) if include_hidden else get_process_window(pids[0])
 
     def emulator_start_watch(self, timeout=None):
         """

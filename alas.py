@@ -189,6 +189,27 @@ class AzurLaneAutoScript:
             self._emulator_window_hidden_on_start = True
         return hidden
 
+    def _restore_emulator_window_on_exit(self) -> bool:
+        """调度器退出时按配置恢复显示已隐藏的模拟器前端窗口。"""
+        cfg = self.__dict__.get('config')
+        if cfg is None or getattr(cfg, 'EmulatorManagement_HideEmulatorWindow', False) is not True:
+            self._emulator_window_hidden_on_start = False
+            return False
+
+        restored = False
+        try:
+            if 'device' in self.__dict__:
+                target = self.device
+            else:
+                from module.device.platform import Platform
+                target = Platform(cfg, connect=False)
+            restored = bool(target.emulator_show_window())
+        except Exception as e:
+            logger.warning(f'[AzurPilot] 退出时恢复显示模拟器窗口失败，已忽略: {e}')
+        finally:
+            self._emulator_window_hidden_on_start = False
+        return restored
+
     def _deep_restart_enabled(self):
         """判断本次模拟器重启是否改用「深度重启」。
 
@@ -2742,6 +2763,12 @@ class AzurLaneAutoScript:
 
         负责任务提取、运行监护生命周期管理、日常维护检查、异常恢复与重试逻辑。
         """
+        try:
+            return self._loop_body()
+        finally:
+            self._restore_emulator_window_on_exit()
+
+    def _loop_body(self):
         logger.set_file_logger(self.config_name)
         logger.info(f'[AzurPilot] 启动调度器循环: {self.config_name}')
 
