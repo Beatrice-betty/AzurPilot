@@ -12,6 +12,7 @@ import numpy as np
 from rich.table import Table
 from rich.text import Text
 
+from module.base.base import ModuleBase
 from module.base.decorator import cached_property
 from module.base.utils import float2str as float2str_
 from module.base.utils import random_rectangle_point
@@ -40,7 +41,7 @@ def float2str(n, decimal=3):
         return float2str_(n, decimal=decimal) + 's'
 
 
-class Benchmark(DaemonBase, CampaignUI):
+class Benchmark(ModuleBase):
     TEST_TOTAL = 15
     TEST_BEST = int(TEST_TOTAL * 0.8)
     U2_PROBE_TIMEOUT = (3, 5)
@@ -381,6 +382,47 @@ class Benchmark(DaemonBase, CampaignUI):
             or self.config.Emulator_ControlMethod == 'azurpilot_android'
         )
 
+    def run_simple_screenshot_benchmark(self):
+        """执行简化版截图基准测试，仅测试 3 次取最优结果。
+
+        用于快速确定当前设备最快的截图方法，测试次数少于完整基准测试。
+
+        Returns:
+            str: 当前设备最快的截图方法名称。
+        """
+        if self.is_virtual_display:
+            logger.info('[守护-基准测试] 运行环境为 Android 虚拟屏，固定使用 azurpilot_android')
+            return 'azurpilot_android'
+
+        screenshot = ['ADB', 'ADB_nc', 'uiautomator2', 'aScreenCap', 'aScreenCap_nc', 'DroidCast', 'DroidCast_raw']
+
+        def remove(*args):
+            return [l for l in screenshot if l not in args]
+
+        sdk = self.device.sdk_ver
+        logger.info(f'sdk_ver: {sdk}')
+        if not (21 <= sdk <= 28):
+            screenshot = remove('aScreenCap', 'aScreenCap_nc')
+        # 同步上游 1f0ea5c29：内置 DroidCast_raw v1.0 支持 Android 6–13（SDK 23–33）
+        if not (23 <= sdk <= 33):
+            screenshot = remove('DroidCast', 'DroidCast_raw')
+        if self.device.is_chinac_phone_cloud:
+            screenshot = remove('ADB_nc', 'aScreenCap_nc')
+        # 注意：nemu_ipc 不参与自动选择（速度虽快但触控有兼容性风险），
+        # 仅在完整基准测试（get_test_methods）中展示成绩，由用户手动决定是否启用
+        if self.device.ldopengl_available():
+            screenshot.append('ldopengl')
+        screenshot = tuple(screenshot)
+
+        self.TEST_TOTAL = 3
+        self.TEST_BEST = 1
+        # 保留 u2 测速候选；探测异常或超时只跳过本次候选，不按系统版本提前排除。
+        method, _ = self.benchmark(screenshot, tuple(), quiet=True)
+
+        return method
+
+
+class BenchmarkTool(Benchmark, DaemonBase, CampaignUI):
     def get_test_methods(self) -> t.Tuple[t.Tuple[str], t.Tuple[str]]:
         """根据设备类型和 SDK 版本，筛选出可用的截图和点击测试方法。
 
@@ -454,44 +496,6 @@ class Benchmark(DaemonBase, CampaignUI):
 
         if self.is_virtual_display:
             self.benchmark_virtual_display()
-
-    def run_simple_screenshot_benchmark(self):
-        """执行简化版截图基准测试，仅测试 3 次取最优结果。
-
-        用于快速确定当前设备最快的截图方法，测试次数少于完整基准测试。
-
-        Returns:
-            str: 当前设备最快的截图方法名称。
-        """
-        if self.is_virtual_display:
-            logger.info('[守护-基准测试] 运行环境为 Android 虚拟屏，固定使用 azurpilot_android')
-            return 'azurpilot_android'
-
-        screenshot = ['ADB', 'ADB_nc', 'uiautomator2', 'aScreenCap', 'aScreenCap_nc', 'DroidCast', 'DroidCast_raw']
-
-        def remove(*args):
-            return [l for l in screenshot if l not in args]
-
-        sdk = self.device.sdk_ver
-        logger.info(f'sdk_ver: {sdk}')
-        if not (21 <= sdk <= 28):
-            screenshot = remove('aScreenCap', 'aScreenCap_nc')
-        if not (23 <= sdk <= 32):
-            screenshot = remove('DroidCast', 'DroidCast_raw')
-        if self.device.is_chinac_phone_cloud:
-            screenshot = remove('ADB_nc', 'aScreenCap_nc')
-        # 注意：nemu_ipc 不参与自动选择（速度虽快但触控有兼容性风险），
-        # 仅在完整基准测试（get_test_methods）中展示成绩，由用户手动决定是否启用
-        if self.device.ldopengl_available():
-            screenshot.append('ldopengl')
-        screenshot = tuple(screenshot)
-
-        self.TEST_TOTAL = 3
-        self.TEST_BEST = 1
-        # 保留 u2 测速候选；探测异常或超时只跳过本次候选，不按系统版本提前排除。
-        method, _ = self.benchmark(screenshot, tuple(), quiet=True)
-
-        return method
 
     def benchmark_virtual_display(self, rounds: int = 15):
         """执行 Android 虚拟屏专用性能基准测试。
@@ -638,7 +642,6 @@ class Benchmark(DaemonBase, CampaignUI):
         logger.print(table, justify='center')
         logger.info('Android 虚拟屏专项基准测试完成')
 
-
 def run_benchmark(config):
     """运行基准测试任务入口函数。
 
@@ -649,7 +652,7 @@ def run_benchmark(config):
         bool: 测试成功返回 True，请求人类接管等异常返回 False。
     """
     try:
-        Benchmark(config, task='Benchmark').run()
+        BenchmarkTool(config, task='Benchmark').run()
         return True
     except RequestHumanTakeover:
         logger.critical('[Daemon] 错误 请求人类接管')

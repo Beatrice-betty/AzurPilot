@@ -21,7 +21,7 @@ import numpy as np
 from module.base.decorator import cached_property
 from module.exception import ScriptError
 from module.map.map_grids import SelectedGrids
-from module.os.globe_detection import GLOBE_MAP_SHAPE
+from module.os.globe_detection import GLOBE_MAP_SCALE, GLOBE_MAP_SHAPE
 from module.os.map_data import DIC_OS_MAP
 
 
@@ -71,6 +71,7 @@ class Zone:
         self.zone_id = zone_id
         self.__dict__.update(data)
         self.location = self.point_convert(self.area_pos)
+        self.tap_location = self.point_convert(data['tap_pos']) if 'tap_pos' in data else self.location
         self.mission = self.point_convert(np.add(self.area_pos, self.offset_pos))
         self.is_port = self.zone_id in [0, 1, 2, 3, 4, 5, 6, 7, 154]
         self.is_azur_port = self.zone_id in [0, 1, 2, 3]
@@ -85,8 +86,8 @@ class Zone:
         Returns:
             np.ndarray: 转换后在全球地图中的坐标数组。
         """
-        point = np.multiply(point, 1.25)
-        point = np.array((point[0], GLOBE_MAP_SHAPE[1] - point[1]))  # 1694 为 os_globe_map.png 的高度
+        point = np.multiply(point, GLOBE_MAP_SCALE)
+        point = np.array((point[0], GLOBE_MAP_SHAPE[1] - point[1]))
         return point
 
     def __str__(self):

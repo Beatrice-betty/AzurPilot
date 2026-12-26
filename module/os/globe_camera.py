@@ -147,8 +147,19 @@ class GlobeCamera(GlobeOperation, ZoneManager):
             distance = self.config.MAP_SWIPE_MULTIPLY
         vector = np.array(distance) * vector
 
-        vector = -vector
-        self.device.swipe_vector(vector, name=name, box=box)
+        if self.is_zone_pinned():
+            # The panel intercepts drags. The pin below it stays on the map.
+            start = random_rectangle_point(ZONE_PINNED.button)
+        else:
+            start, _ = random_rectangle_vector_opted(-vector, box=box)
+            # Only the atlas plane receives drag starts. Its edges can be on screen.
+            origin = self.screen2globe([start])[0]
+            bounds = area_pad((0, 0, *GLOBE_MAP_SHAPE), pad=5)
+            if not point_in_area(origin, bounds, threshold=0):
+                origin = point_limit(origin, bounds)
+                start = point_limit(self.globe2screen([origin])[0], box)
+        end = point_limit(np.subtract(start, vector), box)
+        self.device.swipe(start, end, name=name)
         self.device.sleep(0.3)
 
         self.globe_update()
@@ -203,25 +214,17 @@ class GlobeCamera(GlobeOperation, ZoneManager):
         Returns:
             np.ndarray: 对应的全球地图坐标点数组。
         """
-        points = self.globe.screen2globe(points).round()
-        return points - self.globe.homo_center + self.globe_camera
+        points = self.globe.screen2globe(points)
+        return (points - self.globe.homo_center).round() + self.globe_camera
 
-    def zone_to_button(self, zone):
-        """将海域对象转换为屏幕上的可点击按钮。
+    def zone_to_button(self, zone, point=None):
+        """将海域对象转换为屏幕上的可点击按钮；沿海海域优先使用预设内陆点击点。"""
+        if point is None or not np.array_equal(zone.tap_location, zone.location):
+            point = self.globe2screen([zone.tap_location])[0]
+        area = area_offset((-2, -2, 2, 2), point)
+        return Button(area=area, color=(), button=area, name=f'ZONE_{zone.zone_id}')
 
-        Args:
-            zone (Zone): 海域对象。
-
-        Returns:
-            Button: 对应的屏幕按钮。
-        """
-        pinned = self.globe2screen([zone.location])[0]
-        # pinned 为实际固定位置的左下角
-        area = area_offset((0, -10, 16, 0), offset=pinned)
-        button = Button(area=area, color=(), button=area, name=f'ZONE_{zone.zone_id}')
-        return button
-
-    def globe_in_sight(self, zone, swipe_limit=(620, 340), sight=(20, 220, 980, 620)):
+    def globe_in_sight(self, zone, swipe_limit=(620, 340), sight=(20, 220, 980, 620), *, for_tap=False):
         """将目标海域平移到屏幕视野范围内。
 
         如果目标海域不在指定视野区域内，通过反复平移摄像机直到其可见。
@@ -230,16 +233,17 @@ class GlobeCamera(GlobeOperation, ZoneManager):
             zone (str, int, Zone): 海域名称（CN/EN/JP/TW）、海域 ID 或 Zone 实例。
             swipe_limit (tuple[int, int]): 单次平移的最大像素距离限制。
             sight (tuple[int, int, int, int]): 屏幕上的有效视野区域 (x1, y1, x2, y2)。
+            for_tap (bool): 是否以实际点击坐标（tap_location）而非地图图钉为视野目标。
         """
         zone = self.name_to_zone(zone)
-        # logger.info(f'Globe in_sight: {zone}')
+        target = zone.tap_location if for_tap else zone.location
 
         while 1:
-            if point_in_area(self.globe2screen([zone.location])[0], area=sight):
+            if point_in_area(self.globe2screen([target])[0], area=sight):
                 break
 
             area = (400, 200, GLOBE_MAP_SHAPE[0] - 400, GLOBE_MAP_SHAPE[1] - 250)
-            loca = point_limit(zone.location, area=area)
+            loca = point_limit(target, area=area)
             vector = np.array(loca) - self.globe_camera
             vector = vector / self.config.OS_GLOBE_SWIPE_MULTIPLY
             swipe = tuple(np.min([np.abs(vector), swipe_limit], axis=0) * np.sign(vector))
@@ -251,7 +255,8 @@ class GlobeCamera(GlobeOperation, ZoneManager):
         Returns:
             Zone: 当前固定选中的海域实例。
         """
-        location = self.screen2globe([ZONE_PINNED.button[:2]])[0] + (0, 5)
+        x1, y1, x2, y2 = ZONE_PINNED.button
+        location = self.screen2globe([((x1 + x2) // 2, (y1 + y2) // 2)])[0]
         return self.camera_to_zone(location)
 
     def globe_wait_until_zone_pinned(self, zone, skip_first_screenshot=True):
@@ -301,8 +306,8 @@ class GlobeCamera(GlobeOperation, ZoneManager):
                 self.globe_update()
                 continue
 
-            # 移入视野
-            self.globe_in_sight(zone)
+            # 移入视野（点击前按 tap_location 定位）
+            self.globe_in_sight(zone, for_tap=True)
             # 点击海域
             button = self.zone_to_button(zone)
             self.device.click(button)
@@ -311,33 +316,15 @@ class GlobeCamera(GlobeOperation, ZoneManager):
                 break
 
     def _globe_predict_stronghold(self, zone):
-        """预测指定海域是否存在塞壬要塞。
-
-        调用此方法前必须先调用 self.globe_in_sight(zone)。
-
-        Args:
-            zone (str | int | Zone): 海域名称、ID 或 Zone 实例。
-
-        Returns:
-            bool: 若检测到塞壬要塞红色漩涡特征返回 True，否则返回 False。
-        """
+        """在当前帧预测指定海域的塞壬要塞红漩涡，命中返回可点击按钮，否则返回 None。"""
         zone = self.name_to_zone(zone)
-        # 二维地图上红色漩涡中心
-        location = zone.location + (-9.5, -12.5)
-        # 二维地图上中心周围区域
-        location = [location - (4, 4), location + (4, 4)]
-        # 屏幕上的对应区域
-        screen = self.globe2screen(location).flatten().round()
-        screen = np.round(screen).astype(int).tolist()
-        # 漩涡中心平均颜色
-        center = self.image_crop(screen, copy=False)
-        center = np.array([[cv2.mean(center), ], ]).astype(np.uint8)
-        h, s, v = rgb2hsv(center)[0][0]
-        # hsv 通常为 (338, 74.9, 100)
-        if 285 < h <= 360 and s > 45 and v > 45:
-            return True
-        else:
-            return False
+        point = self.globe.predict_stronghold(self.device.image, zone.location, self.globe_camera)
+        if point is None:
+            return None
+        button = self.zone_to_button(zone, point)
+        if area_in_area(button.area, (20, 220, 980, 620), threshold=0):
+            return button
+        return None
 
     def _find_siren_stronghold(self, zones):
         """在给定的一组海域中搜索塞壬要塞。
@@ -354,7 +341,8 @@ class GlobeCamera(GlobeOperation, ZoneManager):
             in: in_globe
             out: in_globe，若找到要塞则处于固定选中状态 is_zone_pinned()。
         """
-        sight = (20, 220, 980, 620)
+        # Leave room for the template search offset and the ground-plane tap.
+        sight = (50, 245, 950, 595)
         while zones:
             prev = self.camera_to_zone(self.globe_camera)
             zone = zones.sort_by_camera_distance(prev.location)[0]
@@ -362,20 +350,28 @@ class GlobeCamera(GlobeOperation, ZoneManager):
             self.globe_in_sight(zone, sight=sight)
 
             to_check = zones.filter(lambda z: point_in_area(self.globe2screen([z.location])[0], area=sight))
-            for zone in to_check:
-                if self._globe_predict_stronghold(zone):
-                    logger.info(f'[大世界-地球仪] 区域 {zone.zone_id} 是塞壬要塞')
-                    self.globe_focus_to(zone)
-                    if self.get_zone_pinned_name() == 'STRONGHOLD':
-                        logger.info('[大世界-地球仪] 确认为塞壬要塞')
-                        return zone
-                    else:
-                        logger.warning('[大世界-地球仪] 不是塞壬要塞，继续搜索')
-                        self.ensure_no_zone_pinned()
-                else:
-                    logger.info(f'[大世界-地球仪] 区域 {zone.zone_id} 不是塞壬要塞')
+            for index, zone in enumerate(to_check):
+                button = self._globe_predict_stronghold(zone)
+                if button is None:
+                    continue
 
-            zones = zones.delete(to_check)
+                logger.info(f'Check siren stronghold at {zone}')
+                self.device.click(button)
+                if not self.globe_wait_until_zone_pinned(zone):
+                    self.globe_focus_to(zone)
+                if self.get_zone_pinned_name() == 'STRONGHOLD':
+                    logger.info('Confirm it is a siren stronghold')
+                    return zone
+
+                # Selection moves the camera. Rebuild the visible set on the
+                # next frame instead of discarding the remaining candidates.
+                logger.warning('Not a siren stronghold, continue searching')
+                self.ensure_no_zone_pinned()
+                self.globe_update()
+                zones = zones.delete(to_check[:index + 1])
+                break
+            else:
+                zones = zones.delete(to_check)
 
         logger.info('[大世界-地球仪] 查找塞壬要塞完成')
         return None
@@ -391,6 +387,9 @@ class GlobeCamera(GlobeOperation, ZoneManager):
             out: in_globe，找到时处于固定海域状态 is_zone_pinned()。
         """
         logger.hr(f'[大世界-地球仪] 查找塞壬要塞', level=1)
+        if self.is_zone_pinned():
+            self.ensure_no_zone_pinned()
+            self.globe_update()
         region = self.camera_to_zone(self.globe_camera).region
         order = [1, 2, 4, 3]
         if region not in order:

@@ -1414,18 +1414,33 @@ class AzurLaneAutoScript:
             return 'recoverable'
         except (GameStuckError, GameTooManyClickError) as e:
             self._check_error_recovery(command, e)
-            # 游戏卡住或点击过多，尝试重启游戏；连续卡死则重启模拟器
+            # 游戏卡住或点击过多，尝试重启游戏；连续卡死或明确要求时重启模拟器
+            restart_emulator = bool(getattr(e, 'restart_emulator', False))
             logger.error_context(
                 title='游戏状态无法推进',
                 reason='截图状态在限定时间内没有变化，或同一按钮被连续点击过多。',
-                impact='当前任务已中断，将尝试重启游戏；重复发生时会重启模拟器。',
+                impact=('当前任务已中断，将尝试重启模拟器并重启游戏。'
+                        if restart_emulator else
+                        '当前任务已中断，将尝试重启游戏；重复发生时会重启模拟器。'),
                 action='确认模拟器没有被手动操作，检查截图方案、游戏分辨率和资源版本。',
                 exc=e,
             )
             self.save_error_log()
             self._check_sensitive_exit(command, e)
 
-            if self.config.Error_GameStuckRestart:
+            if restart_emulator:
+                logger.warning('[AzurPilot] 检测到重开自律仍无法推进的卡死状态，正在重启模拟器...')
+                if self._restart_emulator_for_task(command):
+                    self.consecutive_game_stuck = 0
+                    self.config.task_call('Restart')
+                    self._notify_recoverable(
+                        title=f"AzurPilot <{self.config_name}> 警告",
+                        content=f"<{self.config_name}> 自律寻敌卡死且重开无效 - 已重启模拟器",
+                        webui_title=f"<{self.config_name}> 发出了警告喵！",
+                        webui_content=f"<{self.config_name}> 自律寻敌卡死且重开无效 正在重启模拟器喵~",
+                    )
+                    return 'recoverable'
+            elif self.config.Error_GameStuckRestart:
                 self.consecutive_game_stuck += 1
                 limit = int(self.config.Error_GameStuckThreshold)
                 logger.warning(f'[AzurPilot] GameStuckError: {self.consecutive_game_stuck}/{limit}')

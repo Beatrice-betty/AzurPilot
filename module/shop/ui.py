@@ -9,7 +9,7 @@ from module.logger import logger
 from module.shop.assets import *
 from module.ui.assets import ACADEMY_GOTO_MUNITIONS, SHOP_BACK_ARROW
 from module.ui.navbar import Navbar
-from module.ui.page import page_academy, page_munitions
+from module.ui.page import page_academy, page_munitions, page_shop
 from module.ui.switch import Switch
 from module.ui.ui import UI
 
@@ -63,6 +63,7 @@ class ShopUI(UI):
         switch = Switch('shop_nav_250814', is_selector=True, offset=(20, 20))
         switch.add_state(NAV_GENERAL, check_button=NAV_GENERAL)
         switch.add_state(NAV_MONTHLY, check_button=NAV_MONTHLY)
+        switch.add_state(NAV_EVENT, check_button=NAV_EVENT)
         return switch
 
     @cached_property
@@ -147,13 +148,15 @@ class ShopUI(UI):
     def ui_goto_shop(self):
         """
         导航到 page_munitions（军需商店）。
-        此路由保证进入时位于通用商店。
+
 
         Pages:
             in: Any
             out: page_munitions
         """
-        if self.ui_get_current_page() == page_munitions:
+        # 商店标题可能早于军需商店检查按钮匹配到。
+        page = self.ui_get_current_page()
+        if page == page_munitions or (page == page_shop and self.shop_nav_250814.appear(main=self)):
             logger.info(f'[商店-UI] 已在 {page_munitions}')
             return
 

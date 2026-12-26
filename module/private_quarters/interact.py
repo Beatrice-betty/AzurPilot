@@ -42,6 +42,7 @@ class PQInteract(UI):
         'aegir': (PRIVATE_QUARTERS_SHIP_AEGIR, PRIVATE_QUARTERS_PAGE_LOCALE_LOFT),
         'nakhimov': (PRIVATE_QUARTERS_SHIP_NAKHIMOV, PRIVATE_QUARTERS_PAGE_LOCALE_VILLA),
         'implacable': (PRIVATE_QUARTERS_SHIP_IMPLACABLE, PRIVATE_QUARTERS_PAGE_LOCALE_VILLA),
+        'yorktown': (PRIVATE_QUARTERS_SHIP_YORKTOWN, PRIVATE_QUARTERS_PAGE_LOCALE_VILLA),
     }
 
     def _pq_handle_dialogue(self):
@@ -217,7 +218,7 @@ class PQInteract(UI):
             break
 
         if (not self.appear(PRIVATE_QUARTERS_ROOM_CHECK, offset=(20, 20)) and
-            not self.appear(PRIVATE_QUARTERS_INTERACT, offset=(-10, 0, 0, 65))):
+            not self.appear(PRIVATE_QUARTERS_INTERACT, offset=(-10, 0, 0, 80))):
                 self._pq_handle_dialogue()
 
         self.interval_clear(PRIVATE_QUARTERS_ROOM_BACK)
@@ -238,7 +239,8 @@ class PQInteract(UI):
         """
         # 点击舰娘进入第 1 阶段
         logger.hr('[宿舍计划-互动] 互动开始', level=2)
-        interact_offset = (-10, 0, 0, 65)
+        # 约克城首次互动按钮位置偏低，底部偏移量从 65 调整为 80
+        interact_offset = (-10, 0, 0, 80)
         target_timer = Timer(2.5, count=1)
 
         # 点舰娘直到出现互动按钮；精力用完后按钮不会出现，必须有超时
