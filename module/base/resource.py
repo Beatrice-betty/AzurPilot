@@ -11,11 +11,37 @@
     - 地图检测缓存图像不定
 """
 
+import ctypes
 import gc
 import re
+import sys
 
 import module.config.server as server
 from module.base.decorator import cached_property, del_cached_property
+
+
+def trim_process_memory() -> bool:
+    """在 Windows 上裁剪当前进程工作集，促使系统回收已释放的闲置内存页。
+
+    仅作为尽力而为的内存回收提示，非 Windows 平台或调用受限时静默返回 False，
+    不影响主流程。
+    """
+    if sys.platform != 'win32':
+        return False
+    try:
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.SetProcessWorkingSetSize.argtypes = (
+            ctypes.c_void_p,
+            ctypes.c_size_t,
+            ctypes.c_size_t,
+        )
+        kernel32.SetProcessWorkingSetSize.restype = ctypes.c_int
+        handle = kernel32.GetCurrentProcess()
+        size_max = ctypes.c_size_t(-1)
+        return bool(kernel32.SetProcessWorkingSetSize(handle, size_max, size_max))
+    except Exception:
+        return False
 
 
 def get_assets_from_file(file, regex):
@@ -202,16 +228,18 @@ def release_resources(next_task=''):
             # OCR 模型即将被使用，不释放
             models = []
         elif next_task:
-            # 释放除 'azur_lane' 以外的 OCR 模型
-            models = ['cnocr', 'jp', 'tw']
+            # 释放除主数字/英文模型（azur_lane / azur_lane_jp）以外的 OCR 模型
+            models = ['cnocr', 'jp', 'tw', 'ppocr_v6']
         else:
-            models = ['azur_lane', 'cnocr', 'jp', 'tw']
+            models = ['azur_lane', 'azur_lane_jp', 'ppocr_v6', 'cnocr', 'jp', 'tw']
         for model in models:
             del_cached_property(OCR_MODEL, model)
 
         if models:
             cache_model_names = {
                 'azur_lane': 'azur_lane',
+                'azur_lane_jp': 'azur_lane_jp',
+                'ppocr_v6': 'ppocr_v6',
                 'cnocr': 'cn',
                 'jp': 'jp',
                 'tw': 'tw',
@@ -252,7 +280,9 @@ def release_resources(next_task=''):
     for attr in attr_list:
         del_cached_property(ASSETS, attr)
 
-    # NumPy/OpenCV 图像的引用计数会立即释放；只在全局 OCR 缓存已实际剔除时
-    # 回收可能存在的 Python 循环引用，避免在截图和战斗循环中引入 GC 停顿。
-    if released_ocr_models:
+    # NumPy/OpenCV 图像的引用计数会立即释放；在释放了 OCR 缓存或进入空闲等待时
+    # 回收 Python 循环引用，并在空闲等待时提示系统裁剪工作集内存。
+    if released_ocr_models or not next_task:
         gc.collect(2)
+    if not next_task:
+        trim_process_memory()

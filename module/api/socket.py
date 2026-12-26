@@ -1,6 +1,7 @@
 """单连接会话、认证、事件订阅及慢客户端背压。"""
 import asyncio
 import contextlib
+import gc
 import json
 import secrets
 import time
@@ -73,6 +74,18 @@ class Gateway:
             await Session(self, ws, self.is_local(ws)).run()
         finally:
             self.connections -= 1
+            if self.connections == 0:
+                await asyncio.to_thread(self._release_idle_frontend_memory)
+
+    @staticmethod
+    def _release_idle_frontend_memory():
+        """所有前端断开（如窗口销毁缩至托盘）后回收临时对象并裁剪工作集。"""
+        try:
+            from module.base.resource import trim_process_memory
+            gc.collect()
+            trim_process_memory()
+        except Exception:
+            pass
 
     @staticmethod
     def is_local(ws: WebSocket) -> bool:
@@ -464,9 +477,28 @@ class Session:
         """预览帧生产者协程。
 
         收到新帧即推送；慢浏览器合并为最新帧，不产生多余的截图请求。
+        仅在已认证且订阅了 ``preview`` 主题时向 ``PreviewHub`` 登记观看需求，
+        断开连接或取消订阅后自动注销，使子进程停止无意义的截图拷贝与编码。
         """
         from module.runtime.preview import hub
         loop = asyncio.get_running_loop()
+        watcher_token = object()
+        watched_instance: str | None = None
+
+        def sync_watch():
+            nonlocal watched_instance
+            sub = self.subscription
+            target = (
+                sub.instance
+                if (self.authorized and 'preview' in sub.topics and sub.instance)
+                else None
+            )
+            if target != watched_instance:
+                if watched_instance is not None:
+                    hub.unwatch(watched_instance, watcher_token)
+                watched_instance = target
+                if watched_instance is not None:
+                    hub.watch(watched_instance, watcher_token)
 
         def changed(instance):
             if instance == self.subscription.instance and not loop.is_closed():
@@ -474,16 +506,20 @@ class Session:
                     loop.call_soon_threadsafe(self.preview_changed.set)
 
         hub.subscribe(changed)
+        sync_watch()
         try:
             while True:
                 await self.preview_changed.wait()
                 self.preview_changed.clear()
+                sync_watch()
                 subscription = self.subscription
                 if not self.authorized or 'preview' not in subscription.topics:
                     continue
                 frame = hub.get(subscription.instance)
                 await self.event('preview', frame)
         finally:
+            if watched_instance is not None:
+                hub.unwatch(watched_instance, watcher_token)
             hub.unsubscribe(changed)
 
     async def notification_producer(self):

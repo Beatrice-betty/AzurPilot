@@ -5115,6 +5115,10 @@
     "MemoryOverLimitDuration": {
       "name": "Sustained Over-Limit Duration (s)",
       "help": "Memory usage must remain above the threshold continuously for this many seconds before triggering a restart, preventing false triggers from brief spikes. Default: 60s."
+    },
+    "HideEmulatorWindow": {
+      "name": "Hide Emulator Window After Start",
+      "help": "Automatically hide the emulator frontend window (and remove it from the taskbar) after ALAS connects to or restarts the emulator, and automatically restore it when ALAS stops or exits (skipped if stop action is Close Emulator).\nSupports MuMu12 (via MuMuManager hide/show) as well as LDPlayer and other Windows emulators (via Win32 window hide/show).\nNote: Disable this if screenshots turn black under your GPU driver. Default: disabled."
     }
   },
   "EmulatorManager": {

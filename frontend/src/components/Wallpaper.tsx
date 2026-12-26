@@ -18,6 +18,7 @@ export function Wallpaper() {
   const [videoReady, setVideoReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const activeRef = useRef<DisplayItem | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   activeRef.current = active
 
   useEffect(() => {
@@ -86,10 +87,27 @@ export function Wallpaper() {
     /* 也依赖 revision：随机图 API 的地址不变、图要变，同一条再应用一次必须重新取图。 */
   }, [background.assetUrl, background.kind, background.revision])
 
+  useEffect(() => {
+    if (active?.kind !== 'video') return
+    const syncPlayback = () => {
+      const video = videoRef.current
+      if (!video) return
+      if (document.hidden) {
+        video.pause()
+      } else {
+        void video.play().catch(() => {})
+      }
+    }
+    syncPlayback()
+    document.addEventListener('visibilitychange', syncPlayback)
+    return () => document.removeEventListener('visibilitychange', syncPlayback)
+  }, [active])
+
   const renderItem = (item: DisplayItem) => {
     if (item.kind === 'video') {
       return (
         <video
+          ref={videoRef}
           key={item.id}
           src={item.url}
           autoPlay

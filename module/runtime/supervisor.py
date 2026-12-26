@@ -111,6 +111,9 @@ def read_instance_supervisor_config(config_name: str) -> dict | None:
                 60.0,
             ),
         ),
+        "hide_emulator_window": bool(
+            _deep_read(data, "Alas", "EmulatorManagement", "HideEmulatorWindow", default=False)
+        ),
         "emulator_type": str(_deep_read(data, "Alas", "EmulatorInfo", "Emulator", default="") or ""),
         "emulator_name": str(_deep_read(data, "Alas", "EmulatorInfo", "name", default="") or ""),
         "emulator_path": str(_deep_read(data, "Alas", "EmulatorInfo", "path", default="") or ""),
@@ -214,6 +217,105 @@ def _extract_mumu12_index(emulator_name: str) -> int | None:
         return int(tail)
     except (ValueError, TypeError):
         return None
+
+
+def _extract_ldplayer_index(emulator_name: str) -> int | None:
+    """从雷电实例名（如 leidian0）提取实例索引。"""
+    if not emulator_name:
+        return None
+    import re
+
+    match = re.search(r"leidian(\d+)", emulator_name)
+    if not match:
+        return None
+    return int(match.group(1))
+
+
+def run_emulator_show_window(config_name: str) -> None:
+    """独立短命子进程入口：为非直连快路径模拟器恢复显示前端窗口。"""
+    try:
+        set_file_logger(name=config_name)
+        from module.config.config import AzurLaneConfig
+        from module.device.platform import Platform
+
+        config = AzurLaneConfig(config_name=config_name)
+        if getattr(config, "EmulatorManagement_HideEmulatorWindow", False) is not True:
+            return
+        Platform(config, connect=False).emulator_show_window()
+    except Exception:
+        logger.exception(f"[监督器] [{config_name}] 独立恢复显示模拟器窗口子进程失败")
+
+
+def restore_emulator_window_if_needed(config_name: str) -> bool:
+    """父进程侧轻量恢复显示已隐藏的模拟器前端窗口。
+
+    仅在 Windows 且实例配置启用了 ``EmulatorManagement.HideEmulatorWindow`` 时生效。
+    MuMu12 与雷电模拟器优先在父进程直接调用对应只读/显示指令，不实例化
+    ``AzurLaneConfig`` 或建立 ADB 连接；其它本地 Windows 模拟器通过独立短命子进程执行。
+    """
+    if os.name != "nt":
+        return False
+    cfg = read_instance_supervisor_config(config_name)
+    if not cfg or not cfg.get("hide_emulator_window"):
+        return False
+
+    emu_type = cfg.get("emulator_type", "")
+    if emu_type == "SSH":
+        return False
+
+    emu_name = cfg.get("emulator_name", "")
+    emu_path = cfg.get("emulator_path", "")
+    emu_serial = cfg.get("emulator_serial", "")
+
+    try:
+        from module.device.platform.platform_base import serial_to_id
+        from module.device.platform.platform_windows import PlatformWindows, show_window
+
+        if emu_type == "MuMuPlayer12" and emu_path:
+            index = _extract_mumu12_index(emu_name)
+            if index is None:
+                index = serial_to_id(emu_serial)
+            if index is not None:
+                info = PlatformWindows._query_mumu12_instances(emu_path, timeout=5)
+                if isinstance(info, dict):
+                    entry = info.get(str(index))
+                    if isinstance(entry, dict) and not entry.get("is_process_started"):
+                        logger.info(
+                            f"[监督器] [{config_name}] MuMu12 实例 {index} 未在运行，跳过恢复显示窗口"
+                        )
+                        return False
+                return bool(PlatformWindows._show_mumu12_window(emu_path, index, timeout=5))
+
+        if emu_type in ("LDPlayer3", "LDPlayer4", "LDPlayer9", "LDPlayer14") and emu_path:
+            index = _extract_ldplayer_index(emu_name)
+            if index is not None:
+                hwnd, pid, _ = PlatformWindows._query_ldplayer_window(emu_path, index)
+                if hwnd > 0 and pid > 0:
+                    logger.info(
+                        f"[监督器] [{config_name}] 恢复显示雷电实例 {index} 前端窗口: {hwnd}"
+                    )
+                    show_window(hwnd)
+                    return True
+                return False
+
+        # 其它本地模拟器或配置尚未写入完整路径时，用短命子进程隔离加载配置与平台层。
+        from multiprocessing import Process
+
+        proc = Process(target=run_emulator_show_window, args=(config_name,))
+        proc.start()
+        proc.join(timeout=8)
+        if proc.is_alive():
+            try:
+                proc.terminate()
+                proc.join(timeout=2)
+            except Exception:
+                pass
+            logger.warning(f"[监督器] [{config_name}] 恢复显示模拟器窗口子进程超时")
+            return False
+        return proc.exitcode == 0
+    except Exception as exc:
+        logger.warning(f"[监督器] [{config_name}] 恢复显示模拟器窗口失败，已忽略: {exc}")
+        return False
 
 
 class MemoryPressureMonitor:

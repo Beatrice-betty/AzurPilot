@@ -661,12 +661,25 @@ class Device(Screenshot, Control, AppControl, Input):
             self.nemu_ipc_release()
 
     def release_during_wait(self):
-        """等待期间释放截图资源，避免后台持续占用。"""
+        """等待期间释放截图资源与历史截图缓存，避免后台持续占用内存。"""
         # Scrcpy 服务端持续发送视频流，等待期间需要停止
         if self.config.Emulator_ScreenshotMethod == 'scrcpy':
             self._scrcpy_server_stop()
         if self.config.Emulator_ScreenshotMethod == 'nemu_ipc':
             self.nemu_ipc_release()
+        # 清空空闲前累积的未压缩截图原图缓存，唤醒后下一轮任务会重新截图。
+        released_frames = False
+        if 'screenshot_deque' in vars(self):
+            deque_obj = vars(self)['screenshot_deque']
+            if deque_obj:
+                deque_obj.clear()
+                released_frames = True
+        if vars(self).get('image') is not None:
+            self.image = None
+            released_frames = True
+        if released_frames:
+            from module.base.resource import trim_process_memory
+            trim_process_memory()
 
     def get_orientation(self):
         """获取屏幕方向，方向变化时触发底层控制回调。

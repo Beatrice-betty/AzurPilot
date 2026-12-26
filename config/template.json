@@ -163,7 +163,8 @@
       "MemoryRestartEnable": false,
       "EmulatorMemoryLimitMB": 0,
       "SystemMemoryLimitPercent": 90,
-      "MemoryOverLimitDuration": 60
+      "MemoryOverLimitDuration": 60,
+      "HideEmulatorWindow": false
     },
     "Storage": {
       "Storage": {}

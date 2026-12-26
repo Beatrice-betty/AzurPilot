@@ -66,6 +66,25 @@ def _close_emulator(config) -> bool:
     return False
 
 
+def _show_emulator_window(config) -> bool:
+    """开启了「启动后隐藏模拟器窗口」时，在停止收尾后恢复显示模拟器窗口。
+
+    仅在配置显式为 True 时触发，避免在未开启或未配置场景加载平台模块；
+    任何异常仅记录告警，不干扰原有停止收尾结果。
+    """
+    if getattr(config, "EmulatorManagement_HideEmulatorWindow", False) is not True:
+        return False
+
+    try:
+        from module.device.platform import Platform
+
+        platform = Platform(config, connect=False)
+        return bool(platform.emulator_show_window())
+    except Exception as exc:
+        logger.warning(f"[WebUI-停止收尾] 恢复显示模拟器窗口失败，已忽略: {exc}")
+        return False
+
+
 def execute_stop_action(config, action: object) -> bool:
     """执行单个停止后动作，所有异常由调用方记录并隔离。
 
@@ -80,28 +99,31 @@ def execute_stop_action(config, action: object) -> bool:
     logger.hr("手动停止收尾", level=1)
     logger.attr("停止后操作", action)
 
-    if action == "stay_there":
-        logger.info("[WebUI-停止收尾] 保持当前游戏状态")
-        return True
-
     if action == "close_emulator":
         return _close_emulator(config)
 
-    device = _get_existing_device(config)
-    if action == "close_game":
-        device.app_stop()
-        logger.info("[WebUI-停止收尾] 游戏已关闭")
+    try:
+        if action == "stay_there":
+            logger.info("[WebUI-停止收尾] 保持当前游戏状态")
+            return True
+
+        device = _get_existing_device(config)
+        if action == "close_game":
+            device.app_stop()
+            logger.info("[WebUI-停止收尾] 游戏已关闭")
+            return True
+
+        if not device.app_is_running():
+            logger.info("[WebUI-停止收尾] 游戏未运行，跳过返回主页面")
+            return True
+
+        from module.ui.ui import UI
+
+        UI(config=config, device=device).ui_goto_main(recover_unknown=False)
+        logger.info("[WebUI-停止收尾] 已返回主页面")
         return True
-
-    if not device.app_is_running():
-        logger.info("[WebUI-停止收尾] 游戏未运行，跳过返回主页面")
-        return True
-
-    from module.ui.ui import UI
-
-    UI(config=config, device=device).ui_goto_main(recover_unknown=False)
-    logger.info("[WebUI-停止收尾] 已返回主页面")
-    return True
+    finally:
+        _show_emulator_window(config)
 
 
 def run_stop_action(config_name: str) -> None:

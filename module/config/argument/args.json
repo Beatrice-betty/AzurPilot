@@ -928,6 +928,10 @@
           10,
           600
         ]
+      },
+      "HideEmulatorWindow": {
+        "type": "checkbox",
+        "value": false
       }
     },
     "Storage": {

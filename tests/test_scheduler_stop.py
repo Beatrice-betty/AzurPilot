@@ -102,6 +102,44 @@ class TestSchedulerStopAction(unittest.TestCase):
         cls.assert_called_once_with(config, connect=False)
         platform.emulator_stop.assert_called_once_with()
 
+    def test_stay_there_restores_hidden_emulator_window_when_enabled(self):
+        config = Mock(EmulatorManagement_HideEmulatorWindow=True)
+        platform = Mock()
+        platform.emulator_show_window.return_value = True
+
+        with patch('module.device.platform.Platform', return_value=platform) as cls:
+            self.assertTrue(execute_stop_action(config, 'stay_there'))
+
+        cls.assert_called_once_with(config, connect=False)
+        platform.emulator_show_window.assert_called_once_with()
+
+    def test_close_game_restores_window_even_on_exception(self):
+        config = Mock(EmulatorManagement_HideEmulatorWindow=True)
+        device = Mock()
+        device.app_stop.side_effect = RequestHumanTakeover
+        platform = Mock()
+
+        with (
+            patch('module.runtime.scheduler_stop._get_existing_device', return_value=device),
+            patch('module.device.platform.Platform', return_value=platform),
+        ):
+            with self.assertRaises(RequestHumanTakeover):
+                execute_stop_action(config, 'close_game')
+
+        platform.emulator_show_window.assert_called_once_with()
+
+    def test_close_emulator_does_not_restore_window_when_enabled(self):
+        config = Mock(EmulatorManagement_HideEmulatorWindow=True)
+        platform = Mock()
+        platform.emulator_instance = Mock()
+        platform.emulator_stop.return_value = True
+
+        with patch('module.device.platform.Platform', return_value=platform):
+            self.assertTrue(execute_stop_action(config, 'close_emulator'))
+
+        platform.emulator_stop.assert_called_once_with()
+        platform.emulator_show_window.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

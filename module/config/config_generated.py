@@ -1022,6 +1022,7 @@ class GeneratedConfig:
     EmulatorManagement_EmulatorMemoryLimitMB = 0
     EmulatorManagement_SystemMemoryLimitPercent = 90
     EmulatorManagement_MemoryOverLimitDuration = 60
+    EmulatorManagement_HideEmulatorWindow = False
 
     # 配置组 `EmulatorManager`
     EmulatorManager_EnableRemoteSSH = False  # True, False

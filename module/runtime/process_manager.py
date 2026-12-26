@@ -110,6 +110,7 @@ class ProcessManager:
     """
     _processes: Dict[str, "ProcessManager"] = {}
     _managers_lock = threading.RLock()
+    _preview_demand_registered = False
     _lifecycle_locks: Dict[str, threading.RLock] = {}
     _lifecycle_locks_lock = threading.Lock()
     MANUAL_STOP_ACTION_TIMEOUT = 30
@@ -130,6 +131,7 @@ class ProcessManager:
             ConsoleRenderable | TaskEvent | HeartbeatEvent | ExitEvent
         ] = State.manager.Queue()
         self._preview_queue = None
+        self._preview_enabled_event = None
         self.current_task = None
         self.started_func = None
         self.run_id = None
@@ -296,7 +298,13 @@ class ProcessManager:
                         self._renderable_queue = State.manager.Queue()
                         self._queue_lock = threading.Lock()
                     memory_monitor.reset_instance(self.config_name)
+                    self._ensure_preview_demand_hook()
                     self._preview_queue = State.manager.Queue(maxsize=2)
+                    self._preview_enabled_event = (
+                        State.manager.Event()
+                        if hasattr(State.manager, "Event")
+                        else None
+                    )
                     self._memory_restart_event = (
                         State.manager.Event()
                         if self.started_func == "alas" and hasattr(State.manager, "Event")
@@ -304,7 +312,12 @@ class ProcessManager:
                     )
                     from module.runtime.preview import hub
                     from module.persistence.database import current_directory
-                    hub.publish(self.config_name, {"instance": self.config_name, "image": None, "capturedAt": None})
+                    if self._preview_enabled_event is not None and hub.has_watchers(self.config_name):
+                        self._set_preview_enabled(True)
+                    if hub.has_watchers(self.config_name):
+                        hub.publish(self.config_name, {"instance": self.config_name, "image": None, "capturedAt": None})
+                    else:
+                        hub.discard(self.config_name)
                     args = (
                         self.config_name,
                         func,
@@ -315,6 +328,7 @@ class ProcessManager:
                         account_key,
                         str(current_directory()),
                         self._memory_restart_event,
+                        self._preview_enabled_event,
                     )
                     process = Process(
                         target=ProcessManager.run_process,
@@ -398,7 +412,11 @@ class ProcessManager:
         """
         self.cancel_supervisor(manual_stop=True)
         with self._get_lifecycle_lock(self.config_name):
-            stopped, _ = self._stop_worker_locked()
+            stopped, should_run_action = self._stop_worker_locked()
+        if stopped and should_run_action:
+            from module.runtime.supervisor import restore_emulator_window_if_needed
+
+            restore_emulator_window_if_needed(self.config_name)
         if stopped:
             logger.info(f"[{self.config_name}] 已退出")
         else:
@@ -684,6 +702,38 @@ class ProcessManager:
             State.process_registry.pop(self.config_name, None)
         return True
 
+    @classmethod
+    def _ensure_preview_demand_hook(cls) -> None:
+        """在全局 PreviewHub 上注册一次按需编码回调，将观看需求同步给各实例 worker。"""
+        if cls._preview_demand_registered:
+            return
+        from module.runtime.preview import hub
+        with cls._managers_lock:
+            if cls._preview_demand_registered:
+                return
+            hub.subscribe_demand(cls._on_preview_demand_changed)
+            cls._preview_demand_registered = True
+
+    @classmethod
+    def _on_preview_demand_changed(cls, instance: str, active: bool) -> None:
+        with cls._managers_lock:
+            manager = cls._processes.get(instance)
+        if manager is not None:
+            manager._set_preview_enabled(active)
+
+    def _set_preview_enabled(self, active: bool) -> None:
+        """同步指定实例子进程的预览编码开关，托盘或无人观看时关闭以节省内存。"""
+        event = self._preview_enabled_event
+        if event is None:
+            return
+        try:
+            if active:
+                event.set()
+            else:
+                event.clear()
+        except (OSError, EOFError, BrokenPipeError):
+            pass
+
     def _thread_preview_queue_handler(self, output, run_id):
         """从子进程接收已编码截图并通知浏览器，不访问设备。
 
@@ -692,17 +742,21 @@ class ProcessManager:
             run_id: 运行轮次 ID。
         """
         from module.runtime.preview import hub
-        while self.run_id == run_id:
-            try:
-                frame = output.get(timeout=0.5)
-                with self._get_lifecycle_lock(self.config_name):
-                    if frame.pop('runId', None) == self.run_id:
-                        hub.publish(self.config_name, frame)
-            except queue.Empty:
-                if not self.alive:
+        try:
+            while self.run_id == run_id:
+                try:
+                    frame = output.get(timeout=0.5)
+                    with self._get_lifecycle_lock(self.config_name):
+                        if frame.pop('runId', None) == self.run_id and hub.has_watchers(self.config_name):
+                            hub.publish(self.config_name, frame)
+                except queue.Empty:
+                    if not self.alive:
+                        return
+                except (EOFError, OSError):
                     return
-            except (EOFError, OSError):
-                return
+        finally:
+            if self.run_id == run_id:
+                hub.discard(self.config_name)
 
     def _consume_worker_message(self, message, run_id) -> None:
         """解析并消费子进程发送的事件消息。
@@ -1088,6 +1142,10 @@ class ProcessManager:
                             force_kill_worker=False,
                             force_stop_emulator=False,
                         )
+                    elif not self._manual_stop_requested:
+                        from module.runtime.supervisor import restore_emulator_window_if_needed
+
+                        restore_emulator_window_if_needed(self.config_name)
                     break
                 now = time.monotonic()
                 if (now - last_hb_check) >= self.HEARTBEAT_CHECK_INTERVAL:
@@ -1218,6 +1276,7 @@ class ProcessManager:
         account_key=None,
         business_directory=None,
         memory_restart_event=None,
+        preview_enabled_event=None,
     ) -> None:
         """工作子进程的主入口点函数。
 
@@ -1264,6 +1323,7 @@ class ProcessManager:
                 preview_queue,
                 run_id,
                 memory_restart_event,
+                preview_enabled_event,
             )
         except SystemExit as exc:
             if exc.code in (None, 0):
@@ -1285,6 +1345,7 @@ class ProcessManager:
         preview_queue,
         run_id,
         memory_restart_event=None,
+        preview_enabled_event=None,
     ) -> WorkerResult:
         """子进程执行具体业务的核心流程。
 
@@ -1327,7 +1388,7 @@ class ProcessManager:
             set_console_logger(False)
         if preview_queue is not None:
             from module.runtime.preview import initialize
-            initialize(config_name, preview_queue, q.put, run_id)
+            initialize(config_name, preview_queue, q.put, run_id, enabled_event=preview_enabled_event)
 
         if os.environ.get("DEMO") == "1":
             logger.info("[WebUI-进程] 日志3")
