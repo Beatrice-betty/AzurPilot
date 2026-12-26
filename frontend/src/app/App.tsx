@@ -41,6 +41,15 @@ import { INSTANCE_NAME_PATTERN } from './instanceName'
 /* 旧版外壳下也要显示居中页名的顶层路由。 */
 const PRIMARY_NAV_PATHS = ['/announcement', '/updater', '/interface', '/remote', '/configs', '/settings', '/dev']
 
+function subscribePageVisible(callback: () => void) {
+  document.addEventListener('visibilitychange', callback)
+  return () => document.removeEventListener('visibilitychange', callback)
+}
+
+function getPageVisible() {
+  return typeof document === 'undefined' ? true : !document.hidden
+}
+
 export function CreateInstance({onClose, startWithImport = false}: {onClose: () => void; startWithImport?: boolean}) {
   const [name, setName] = useState('')
   const [source, setSource] = useState('')
@@ -140,6 +149,7 @@ export function App() {
   const [railOpen, setRailOpen] = useState(false)
   const topbarMode = useSyncExternalStore(subscribeTopbarMode, readTopbarMode, readTopbarMode)
   const tabSize = useSyncExternalStore(subscribeTabSize, readTabSize, readTabSize)
+  const pageVisible = useSyncExternalStore(subscribePageVisible, getPageVisible, () => true)
   /* 只区分「全新打开」与「刷新 / 后退前进」：前者才回上次选中的实例。
      刷新时地址栏已经是用户要停留的页面，写进去就不再改。 */
   const freshOpen = useRef((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate')
@@ -193,10 +203,16 @@ export function App() {
   useEffect(() => { setMobileOpen(false); setRailOpen(false) }, [location.pathname])
   useEffect(() => {
     if (connection !== 'ready') return
+    /* 页面不可见（最小化、隐藏至托盘或后台页签）时仅保留 notifications，
+       暂停总览/日志/预览推送并释放后端预览编码开销。 */
+    if (!pageVisible) {
+      void api.request('events.subscribe', {instance: null, topics: ['notifications']}).catch(() => {})
+      return
+    }
     /* notifications 与当前实例无关：任何工作区都要订，任务出错时才能弹系统通知。 */
     const launcherTopics = ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname) ? ['launcher'] as const : []
     void api.request('events.subscribe', {instance: instance ?? null, topics: instance ? previewEnabled ? ['notifications', 'instances', ...launcherTopics, 'overview', 'logs', 'preview'] : ['notifications', 'instances', ...launcherTopics, 'overview', 'logs'] : ['notifications', 'instances', ...launcherTopics]}).catch(error => notify(error.message, true))
-  }, [instance, connection, notify, previewEnabled])
+  }, [instance, connection, notify, previewEnabled, pageVisible])
   // 旧版主题下点进实例后，外壳回到「顶栏跨全宽 + 单列侧栏」；主页视图一律沿用新版外壳。
   const legacyShell = usesLegacyShell(theme, instance)
   /* 主页与五个二级菜单也走旧版外壳：它们没有实例内容，顶栏只写居中的页名。 */

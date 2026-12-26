@@ -226,7 +226,75 @@ class RuntimeTests(unittest.TestCase):
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
                 self.assertEqual(set(), hub.listeners)
+                self.assertFalse(hub.has_watchers('pilot'))
+                self.assertIsNone(hub.get('pilot')['image'])
         asyncio.run(check())
+
+    def test_preview_publish_skips_copy_when_enabled_event_is_unset(self):
+        import threading
+        from module.runtime import preview
+
+        class GuardedFrame(np.ndarray):
+            def copy(self, *args, **kwargs):
+                raise AssertionError('无人观看预览时不应复制截图')
+
+        frame = np.zeros((16, 16, 3), dtype=np.uint8).view(GuardedFrame)
+        pending = queue.Queue(maxsize=1)
+        gate = threading.Event()
+        with patch.object(preview, '_images', pending), patch.object(preview, '_enabled_event', gate):
+            preview.publish(frame)
+            self.assertTrue(pending.empty())
+            gate.set()
+            normal = np.ones((16, 16, 3), dtype=np.uint8)
+            preview.publish(normal)
+            copied, _ = pending.get_nowait()
+            self.assertIsNot(copied, normal)
+            np.testing.assert_array_equal(copied, normal)
+
+    def test_preview_hub_demand_callbacks_and_frame_eviction(self):
+        hub = PreviewHub()
+        events = []
+        hub.subscribe_demand(lambda instance, active: events.append((instance, active)))
+        token_a, token_b = object(), object()
+        hub.watch('pilot', token_a)
+        hub.watch('pilot', token_b)
+        self.assertEqual(events, [('pilot', True)])
+        hub.publish('pilot', {'instance': 'pilot', 'image': 'frame-data', 'capturedAt': 'now'})
+        hub.unwatch('pilot', token_a)
+        self.assertTrue(hub.has_watchers('pilot'))
+        self.assertEqual(hub.get('pilot')['image'], 'frame-data')
+        hub.unwatch('pilot', token_b)
+        self.assertFalse(hub.has_watchers('pilot'))
+        self.assertIsNone(hub.get('pilot')['image'])
+        self.assertEqual(events, [('pilot', True), ('pilot', False)])
+
+    def test_release_resources_idle_releases_all_ocr_models_and_trims_memory(self):
+        from module.base import resource
+
+        fake_state = SimpleNamespace(deploy_config=SimpleNamespace(UseOcrServer=False))
+        with patch('module.runtime.setting.State', fake_state), \
+                patch('module.ocr.al_ocr.release_ocr_models', return_value=0) as release_ocr, \
+                patch('module.base.resource.trim_process_memory') as trim_mem, \
+                patch('module.base.resource.gc.collect') as gc_collect:
+            resource.release_resources('')
+        called_names = set(release_ocr.call_args.kwargs['names'])
+        self.assertEqual(called_names, {'azur_lane', 'azur_lane_jp', 'ppocr_v6', 'cn', 'jp', 'tw', 'det'})
+        gc_collect.assert_called_once_with(2)
+        trim_mem.assert_called_once_with()
+
+    def test_device_release_during_wait_clears_cached_screenshots(self):
+        from collections import deque
+        from module.device.device import Device
+
+        device = Device.__new__(Device)
+        device.config = SimpleNamespace(Emulator_ScreenshotMethod='ADB')
+        device.__dict__['screenshot_deque'] = deque([{'image': np.zeros((4, 4, 3), dtype=np.uint8)}])
+        device.image = np.zeros((4, 4, 3), dtype=np.uint8)
+        with patch('module.base.resource.trim_process_memory') as trim_mem:
+            device.release_during_wait()
+        self.assertEqual(len(device.__dict__['screenshot_deque']), 0)
+        self.assertIsNone(device.image)
+        trim_mem.assert_called_once_with()
 
 
 class StatisticsTests(unittest.TestCase):
