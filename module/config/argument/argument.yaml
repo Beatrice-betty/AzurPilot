@@ -2036,6 +2036,7 @@ EmulatorManagement:
   MemoryOverLimitDuration:
     value: 60
     validate: [10, 600]
+  HideEmulatorWindow: false
 EmulatorManager:
   EnableRemoteSSH:
     type: checkbox

@@ -156,6 +156,38 @@ class AzurLaneAutoScript:
         self._config_loaded_once = False
         self._emulator_op_busy_since = None
         self._emulator_op_busy_count = 0
+        # 调度器启动后按配置隐藏模拟器前端窗口的会话标志：
+        # 同一开启周期内仅自动隐藏一次，避免运行期间反复干扰用户手动恢复查看窗口。
+        self._emulator_window_hidden_on_start = False
+
+    def _hide_emulator_window_on_start(self, *, use_device: bool = False) -> bool:
+        """启动 ALAS 后按配置隐藏当前模拟器前端窗口。
+
+        - 配置关闭时重置标记并跳过；
+        - 同一开启周期内仅在首次确认隐藏或已连上设备尝试后标记完成，避免每个任务都把用户手动点开的窗口再藏掉；
+        - 尚未建立设备连接时（如进入等待队列前）以 ``connect=False`` 轻量方式尝试，
+          若此时未定位到实例（如 ``Serial=auto`` 尚未解析端口或模拟器未运行），留待连上 ``self.device`` 后再执行一次。
+        """
+        if not getattr(self.config, 'EmulatorManagement_HideEmulatorWindow', False):
+            self._emulator_window_hidden_on_start = False
+            return False
+        if self._emulator_window_hidden_on_start:
+            return False
+
+        hidden = False
+        try:
+            if use_device or 'device' in self.__dict__:
+                target = self.device
+            else:
+                from module.device.platform import Platform
+                target = Platform(self.config, connect=False)
+            hidden = bool(target.emulator_hide_window())
+        except Exception as e:
+            logger.warning(f'[AzurPilot] 启动后隐藏模拟器窗口失败，已忽略: {e}')
+
+        if hidden or use_device:
+            self._emulator_window_hidden_on_start = True
+        return hidden
 
     def _deep_restart_enabled(self):
         """判断本次模拟器重启是否改用「深度重启」。
@@ -2761,6 +2793,9 @@ class AzurLaneAutoScript:
             except Exception as e:
                 logger.warning(f'调试服务启动失败：{e}')
 
+        # 启动后如已开启「启动后隐藏模拟器窗口」，在进入等待队列前先轻量尝试隐藏已运行的模拟器窗口。
+        self._hide_emulator_window_on_start(use_device=False)
+
         # 全局异常连续失败计数（仅用于日志展示和退避策略，不再触发退出）
         consecutive_global_failures = 0
         RESTART_DELAY = 20
@@ -2853,6 +2888,8 @@ class AzurLaneAutoScript:
                 # 初始化设备并更改服务器
                 _ = self.device
                 self.device.config = self.config
+                # 首次连上设备（或运行中热开启开关）后隐藏模拟器前端窗口
+                self._hide_emulator_window_on_start(use_device=True)
                 # 跳过第一次重启
                 runtime = self.__dict__.get('_program_runtime')
                 if self.is_first_task and task == 'Restart' and (runtime is None or runtime.mode == 'native'):

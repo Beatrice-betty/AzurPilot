@@ -254,6 +254,11 @@ def minimize_window(hwnd):
     ctypes.windll.user32.ShowWindow(wintypes.HWND(hwnd), 6)
 
 
+def hide_window(hwnd):
+    """隐藏指定窗口（SW_HIDE）。"""
+    ctypes.windll.user32.ShowWindow(wintypes.HWND(hwnd), 0)
+
+
 def get_window_title(hwnd):
     """
     获取指定窗口的标题文本。
@@ -414,7 +419,8 @@ class PlatformWindows(PlatformBase, EmulatorManager):
         elif instance == Emulator.LDPlayer14 or instance == Emulator.LDPlayer9:
             # ldconsole.exe launch --index 0 --mini
             # 雷电9及以上版本支持 `--mini` 启动为最小化窗口，`--hide` 启动为无前端窗口
-            self.execute(f'"{Emulator.single_to_console(exe)}" launch --index {instance.LDPlayer_id} --mini')
+            launch_flag = '--hide' if self._hide_emulator_window_enabled() else '--mini'
+            self.execute(f'"{Emulator.single_to_console(exe)}" launch --index {instance.LDPlayer_id} {launch_flag}')
         elif instance == Emulator.LDPlayerFamily:
             # ldconsole.exe launch --index 0
             self.execute(f'"{Emulator.single_to_console(exe)}" launch --index {instance.LDPlayer_id}')
@@ -956,6 +962,162 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                 return False
             time.sleep(poll_interval)
 
+    def _hide_emulator_window_enabled(self) -> bool:
+        """判断配置是否启用「启动后隐藏模拟器窗口」。"""
+        return bool(getattr(self.config, 'EmulatorManagement_HideEmulatorWindow', False))
+
+    @staticmethod
+    def _query_ldplayer_window(exe: str, ld_id) -> tuple[int, int, bool]:
+        """查询指定雷电模拟器实例的窗口句柄、进程 PID 与可见性。
+
+        Returns:
+            tuple[int, int, bool]: (hwnd, pid, visible)。
+                查询失败、实例未启动或句柄归属校验失败时返回 (0, 0, False)；
+                若进程已运行且无可见前端窗口（如 --hide 启动或已被隐藏），返回 (0 或 hwnd, pid, False)。
+        """
+        try:
+            result = subprocess.run(
+                [Emulator.single_to_console(exe), 'list2'],
+                timeout=5,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+                capture_output=True,
+                text=True,
+                errors='replace',
+            )
+        except (OSError, subprocess.TimeoutExpired) as e:
+            logger.warning(f'[设备-Windows] 无法查询雷电实例窗口: {e}')
+            return 0, 0, False
+        if result.returncode:
+            return 0, 0, False
+        for line in result.stdout.splitlines():
+            fields = line.split(',')
+            if len(fields) < 7 or fields[0] != str(ld_id):
+                continue
+            try:
+                hwnd, pid = int(fields[2]), int(fields[5])
+            except ValueError:
+                return 0, 0, False
+            if pid <= 0:
+                return 0, 0, False
+            if hwnd == 0:
+                # 雷电 9/14 使用 --hide 启动时可能没有前端顶层句柄
+                return 0, pid, False
+            if hwnd > 0 and get_window_process_id(hwnd) == pid:
+                visible = bool(ctypes.windll.user32.IsWindowVisible(wintypes.HWND(hwnd)))
+                return hwnd, pid, visible
+            return 0, 0, False
+        return 0, 0, False
+
+    @staticmethod
+    def _hide_mumu12_window(exe: str, index: int, timeout: int = 15) -> bool:
+        """通过 MuMuManager 隐藏指定 MuMu12 实例的前端窗口。
+
+        优先使用新版 ``control -v <index> hide_window``；若返回非 0（如旧版 3.x），
+        自动回退兼容命令 ``api -v <index> hide_player_window``。
+        """
+        manager = Emulator.single_to_console(exe).replace('\\', '/')
+        commands = (
+            [manager, 'control', '-v', str(index), 'hide_window'],
+            [manager, 'api', '-v', str(index), 'hide_player_window'],
+        )
+        for idx, cmd in enumerate(commands):
+            try:
+                result = subprocess.run(
+                    cmd,
+                    timeout=timeout,
+                    close_fds=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                    capture_output=True,
+                    encoding='utf-8',
+                    errors='replace',
+                )
+            except FileNotFoundError as e:
+                logger.warning(f'[设备-Windows] 隐藏 MuMu12 实例 {index} 窗口失败（未找到 MuMuManager）: {e}')
+                return False
+            except subprocess.TimeoutExpired:
+                logger.warning(f'[设备-Windows] 隐藏 MuMu12 实例 {index} 窗口命令超时 {timeout} 秒: {cmd}')
+                continue
+            except OSError as e:
+                logger.warning(f'[设备-Windows] 隐藏 MuMu12 实例 {index} 窗口命令执行失败: {cmd} ({e})')
+                continue
+
+            if result.returncode == 0:
+                logger.info(f'[设备-Windows] 已隐藏 MuMuPlayer12 实例 {index} 前端窗口')
+                return True
+            if idx == 0:
+                logger.info(
+                    f'[设备-Windows] MuMuManager control hide_window 返回码 {result.returncode}，'
+                    f'尝试兼容命令 hide_player_window'
+                )
+            else:
+                logger.warning(
+                    f'[设备-Windows] 隐藏 MuMuPlayer12 实例 {index} 前端窗口失败，返回码 {result.returncode}'
+                )
+        return False
+
+    def emulator_hide_window(self, restore_focus_hwnd: int = 0) -> bool:
+        """隐藏当前模拟器实例的前端窗口（任务栏不显示）。
+
+        策略：
+        - MuMu12：调用官方 MuMuManager ``control -v <id> hide_window``（失败回退 ``api hide_player_window``）；
+        - 雷电模拟器：通过 ``ldconsole list2`` 精确定位实例句柄后调用 Win32 ``SW_HIDE``，
+          若已以 ``--hide`` 无前端运行或本就不可见则视为成功；
+        - 其它 Windows 模拟器：仅在能唯一确认归属本实例的可见窗口时调用 Win32 ``SW_HIDE``。
+        """
+        instance = self.emulator_instance
+        if instance is None or instance.type == 'SSH':
+            logger.info('[设备-Windows] 无本地模拟器实例，跳过隐藏窗口')
+            return False
+
+        exe = instance.emulator.path
+        if instance == Emulator.MuMuPlayer12:
+            index = instance.MuMuPlayer12_id
+            if index is None:
+                logger.warning(f'[设备-Windows] 无法从名称 {instance.name} 获取 MuMu12 实例索引，跳过隐藏窗口')
+                return False
+            info = self._mumu12_instances(exe)
+            if isinstance(info, dict):
+                entry = info.get(str(index))
+                if isinstance(entry, dict) and not entry.get('is_process_started'):
+                    logger.info(f'[设备-Windows] MuMuPlayer12 实例 {index} 尚未启动，跳过隐藏窗口')
+                    return False
+            if restore_focus_hwnd:
+                hwnd = self._get_emulator_window()
+                if hwnd and restore_focus_hwnd != hwnd and get_focused_window() == hwnd:
+                    logger.info(f'[设备-Windows] 模拟器窗口获得焦点，返回原窗口: {restore_focus_hwnd}')
+                    set_focus_window(restore_focus_hwnd)
+            return self._hide_mumu12_window(exe, index)
+
+        if instance == Emulator.LDPlayerFamily:
+            if instance.LDPlayer_id is None:
+                logger.warning(f'[设备-Windows] 无法从名称 {instance.name} 获取雷电实例索引，跳过隐藏窗口')
+                return False
+            hwnd, pid, visible = self._query_ldplayer_window(exe, instance.LDPlayer_id)
+            if hwnd > 0 and visible:
+                if restore_focus_hwnd and restore_focus_hwnd != hwnd and get_focused_window() == hwnd:
+                    logger.info(f'[设备-Windows] 模拟器窗口获得焦点，返回原窗口: {restore_focus_hwnd}')
+                    set_focus_window(restore_focus_hwnd)
+                logger.info(f'[设备-Windows] 隐藏雷电模拟器实例 {instance.LDPlayer_id} 前端窗口: {hwnd}')
+                hide_window(hwnd)
+                return True
+            if pid > 0 and not visible:
+                logger.info(f'[设备-Windows] 雷电模拟器实例 {instance.LDPlayer_id} 前端窗口已处于隐藏状态')
+                return True
+            logger.info(f'[设备-Windows] 未能确认雷电模拟器实例 {instance.LDPlayer_id} 窗口，跳过隐藏')
+            return False
+
+        hwnd = self._get_emulator_window()
+        if hwnd:
+            if restore_focus_hwnd and restore_focus_hwnd != hwnd and get_focused_window() == hwnd:
+                logger.info(f'[设备-Windows] 模拟器窗口获得焦点，返回原窗口: {restore_focus_hwnd}')
+                set_focus_window(restore_focus_hwnd)
+            logger.info(f'[设备-Windows] 隐藏模拟器前端窗口: {hwnd}')
+            hide_window(hwnd)
+            return True
+
+        logger.info('[设备-Windows] 未能确认本实例窗口，跳过隐藏')
+        return False
+
     def _get_emulator_window(self):
         """定位当前实例的窗口；查询失败或归属不明确时跳过窗口操作。"""
         instance = self.emulator_instance
@@ -977,32 +1139,8 @@ class PlatformWindows(PlatformBase, EmulatorManager):
             return get_process_window(pid)
 
         if instance == Emulator.LDPlayerFamily:
-            try:
-                result = subprocess.run(
-                    [Emulator.single_to_console(exe), 'list2'],
-                    timeout=5,
-                    creationflags=subprocess.CREATE_NO_WINDOW,
-                    capture_output=True,
-                    text=True,
-                    errors='replace',
-                )
-            except (OSError, subprocess.TimeoutExpired) as e:
-                logger.warning(f'[设备-Windows] 无法查询雷电实例窗口: {e}')
-                return 0
-            if result.returncode:
-                return 0
-            for line in result.stdout.splitlines():
-                fields = line.split(',')
-                if len(fields) < 7 or fields[0] != str(instance.LDPlayer_id):
-                    continue
-                try:
-                    hwnd, pid = int(fields[2]), int(fields[5])
-                except ValueError:
-                    return 0
-                if (hwnd > 0 and pid > 0 and get_window_process_id(hwnd) == pid
-                        and ctypes.windll.user32.IsWindowVisible(wintypes.HWND(hwnd))):
-                    return hwnd
-            return 0
+            hwnd, _, visible = self._query_ldplayer_window(exe, instance.LDPlayer_id)
+            return hwnd if (hwnd > 0 and visible) else 0
 
         if instance == Emulator.MuMuPlayer:
             marker = []  # MuMu6 只有单实例。
@@ -1158,18 +1296,22 @@ class PlatformWindows(PlatformBase, EmulatorManager):
                 logger.exception(e)
                 continue
 
-        # 按实例重新定位窗口，不把用户启动期间切换到的应用当作模拟器。
-        new_window = self._get_emulator_window()
-        if new_window:
-            if current_window and current_window != new_window and get_focused_window() == new_window:
-                logger.info(f'[设备-Windows] 模拟器窗口获得焦点，返回原窗口: {current_window}')
-                set_focus_window(current_window)
-            logger.info(f'[设备-Windows] 最小化模拟器窗口: {new_window}')
-            minimize_window(new_window)
-            logger.info(f'[设备-Windows] 闪烁新窗口: {new_window}')
-            flash_window(new_window, flash=True)
+        if self._hide_emulator_window_enabled():
+            # 开启启动后隐藏模拟器窗口时，由平台隐藏逻辑替代最小化与任务栏闪烁。
+            self.emulator_hide_window(restore_focus_hwnd=current_window)
         else:
-            logger.info('[设备-Windows] 未能确认本实例窗口，跳过最小化')
+            # 按实例重新定位窗口，不把用户启动期间切换到的应用当作模拟器。
+            new_window = self._get_emulator_window()
+            if new_window:
+                if current_window and current_window != new_window and get_focused_window() == new_window:
+                    logger.info(f'[设备-Windows] 模拟器窗口获得焦点，返回原窗口: {current_window}')
+                    set_focus_window(current_window)
+                logger.info(f'[设备-Windows] 最小化模拟器窗口: {new_window}')
+                minimize_window(new_window)
+                logger.info(f'[设备-Windows] 闪烁新窗口: {new_window}')
+                flash_window(new_window, flash=True)
+            else:
+                logger.info('[设备-Windows] 未能确认本实例窗口，跳过最小化')
         logger.info('[设备-Windows] 模拟器启动完成')
         return True
 

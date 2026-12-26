@@ -68,6 +68,10 @@ class TestProcessWindow(unittest.TestCase):
         self.assertEqual(self.user32.ShowWindow.call_args.args[0].value, target)
         self.assertEqual(self.user32.ShowWindow.call_args.args[1], 6)
 
+        platform_windows.hide_window(target)
+        self.assertEqual(self.user32.ShowWindow.call_args.args[0].value, target)
+        self.assertEqual(self.user32.ShowWindow.call_args.args[1], 0)
+
 
 @unittest.skipUnless(IS_WINDOWS, 'Windows 模拟器实例定位测试')
 class TestEmulatorWindow(unittest.TestCase):
@@ -239,3 +243,225 @@ class TestEmulatorStartWindow(unittest.TestCase):
 
         self.minimize.assert_called_once_with(100)
         self.set_focus.assert_not_called()
+
+    def test_hide_option_replaces_minimize_and_flash(self):
+        self.platform.config = SimpleNamespace(EmulatorManagement_HideEmulatorWindow=True)
+        self.focus.return_value = 1
+        with patch.object(self.platform, 'emulator_hide_window', return_value=True) as hide_emu:
+            self.assertTrue(self.platform.emulator_start_watch())
+
+        hide_emu.assert_called_once_with(restore_focus_hwnd=1)
+        self.minimize.assert_not_called()
+        self.flash.assert_not_called()
+
+
+@unittest.skipUnless(IS_WINDOWS, 'Windows 模拟器隐藏窗口测试')
+class TestEmulatorHideWindow(unittest.TestCase):
+    def setUp(self):
+        self.platform = PlatformWindows.__new__(PlatformWindows)
+        self.platform.config = SimpleNamespace(EmulatorManagement_HideEmulatorWindow=True)
+        self.enterContext(patch.object(platform_windows, 'logger'))
+
+    def set_instance(self, path, name, serial='127.0.0.1:16416'):
+        self.platform.emulator_instance = EmulatorInstance(serial=serial, name=name, path=path)
+
+    def test_mumu12_uses_control_hide_window_and_restores_focus(self):
+        self.set_instance('F:/mumu/shell/MuMuPlayer.exe', 'MuMuPlayer-12.0-1')
+        ok = SimpleNamespace(returncode=0, stdout='', stderr='')
+        info = {'1': {'is_process_started': True, 'pid': 20}}
+        with (
+            patch.object(self.platform, '_mumu12_instances', return_value=info),
+            patch.object(platform_windows.subprocess, 'run', return_value=ok) as run,
+            patch.object(self.platform, '_get_emulator_window', return_value=200),
+            patch.object(platform_windows, 'get_focused_window', return_value=200),
+            patch.object(platform_windows, 'set_focus_window') as set_focus,
+        ):
+            self.assertTrue(self.platform.emulator_hide_window(restore_focus_hwnd=100))
+
+        run.assert_called_once()
+        self.assertEqual(
+            run.call_args.args[0],
+            ['F:/mumu/shell/MuMuManager.exe', 'control', '-v', '1', 'hide_window'],
+        )
+        set_focus.assert_called_once_with(100)
+
+    def test_mumu12_not_started_skips_hide_command(self):
+        self.set_instance('F:/mumu/shell/MuMuPlayer.exe', 'MuMuPlayer-12.0-0')
+        info = {'0': {'is_process_started': False}}
+        with (
+            patch.object(self.platform, '_mumu12_instances', return_value=info),
+            patch.object(platform_windows.subprocess, 'run') as run,
+        ):
+            self.assertFalse(self.platform.emulator_hide_window())
+        run.assert_not_called()
+
+    def test_mumu12_falls_back_to_api_hide_player_window(self):
+        self.set_instance('F:/mumu/nx_main/MuMuNxMain.exe', 'MuMuPlayer-15.0-2')
+        fail = SimpleNamespace(returncode=1, stdout='', stderr='unknown')
+        ok = SimpleNamespace(returncode=0, stdout='', stderr='')
+        with (
+            patch.object(self.platform, '_mumu12_instances', return_value=None),
+            patch.object(platform_windows.subprocess, 'run', side_effect=[fail, ok]) as run,
+        ):
+            self.assertTrue(self.platform.emulator_hide_window())
+
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(
+            run.call_args_list[0].args[0],
+            ['F:/mumu/nx_main/MuMuManager.exe', 'control', '-v', '2', 'hide_window'],
+        )
+        self.assertEqual(
+            run.call_args_list[1].args[0],
+            ['F:/mumu/nx_main/MuMuManager.exe', 'api', '-v', '2', 'hide_player_window'],
+        )
+
+    def test_mumu12_missing_manager_stops_immediately(self):
+        self.set_instance('F:/mumu/shell/MuMuPlayer.exe', 'MuMuPlayer-12.0-0')
+        with (
+            patch.object(self.platform, '_mumu12_instances', return_value=None),
+            patch.object(platform_windows.subprocess, 'run', side_effect=FileNotFoundError('missing')) as run,
+        ):
+            self.assertFalse(self.platform.emulator_hide_window())
+        run.assert_called_once()
+
+    def test_ldplayer_hides_visible_window(self):
+        self.set_instance('D:/LDPlayer9/dnplayer.exe', 'leidian1', serial='127.0.0.1:5557')
+        stdout = '0,雷电0,101,201,1,11,21\n1,雷电1,102,202,1,12,22,1280,720,160\n'
+        result = SimpleNamespace(returncode=0, stdout=stdout)
+        with (
+            patch.object(platform_windows.subprocess, 'run', return_value=result),
+            patch.object(platform_windows, 'get_window_process_id', return_value=12),
+            patch.object(platform_windows.ctypes.windll.user32, 'IsWindowVisible', return_value=1),
+            patch.object(platform_windows, 'get_focused_window', return_value=102),
+            patch.object(platform_windows, 'set_focus_window') as set_focus,
+            patch.object(platform_windows, 'hide_window') as hide,
+        ):
+            self.assertTrue(self.platform.emulator_hide_window(restore_focus_hwnd=50))
+
+        set_focus.assert_called_once_with(50)
+        hide.assert_called_once_with(102)
+
+    def test_ldplayer_already_hidden_or_headless_returns_true(self):
+        self.set_instance('D:/LDPlayer9/dnplayer.exe', 'leidian1', serial='127.0.0.1:5557')
+        cases = [
+            ('1,雷电1,0,202,1,12,22\n', 0),
+            ('1,雷电1,102,202,1,12,22\n', 0),
+        ]
+        for stdout, visible in cases:
+            with (
+                self.subTest(stdout=stdout),
+                patch.object(platform_windows.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout=stdout)),
+                patch.object(platform_windows, 'get_window_process_id', return_value=12),
+                patch.object(platform_windows.ctypes.windll.user32, 'IsWindowVisible', return_value=visible),
+                patch.object(platform_windows, 'hide_window') as hide,
+            ):
+                self.assertTrue(self.platform.emulator_hide_window())
+                hide.assert_not_called()
+
+    def test_ldplayer_reused_handle_or_stopped_returns_false(self):
+        self.set_instance('D:/LDPlayer9/dnplayer.exe', 'leidian1', serial='127.0.0.1:5557')
+        cases = [
+            ('1,雷电1,0,0,0,-1,-1\n', 12),
+            ('1,雷电1,102,202,1,12,22\n', 99),
+        ]
+        for stdout, actual_pid in cases:
+            with (
+                self.subTest(stdout=stdout, actual_pid=actual_pid),
+                patch.object(platform_windows.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout=stdout)),
+                patch.object(platform_windows, 'get_window_process_id', return_value=actual_pid),
+                patch.object(platform_windows, 'hide_window') as hide,
+            ):
+                self.assertFalse(self.platform.emulator_hide_window())
+                hide.assert_not_called()
+
+    def test_ldplayer9_launch_flag_follows_hide_config(self):
+        instance = EmulatorInstance(serial='127.0.0.1:5555', name='leidian0', path='D:/LDPlayer9/dnplayer.exe')
+        with patch.object(self.platform, 'execute') as execute:
+            self.platform.config = SimpleNamespace(EmulatorManagement_HideEmulatorWindow=False)
+            self.platform._emulator_start(instance)
+            self.assertIn('--mini', execute.call_args.args[0])
+            self.assertNotIn('--hide', execute.call_args.args[0])
+
+            self.platform.config = SimpleNamespace(EmulatorManagement_HideEmulatorWindow=True)
+            self.platform._emulator_start(instance)
+            self.assertIn('--hide', execute.call_args.args[0])
+            self.assertNotIn('--mini', execute.call_args.args[0])
+
+    def test_other_emulator_and_ssh_behavior(self):
+        self.set_instance('D:/Nox/bin/Nox.exe', 'Nox_1', serial='127.0.0.1:62001')
+        with (
+            patch.object(self.platform, '_get_emulator_window', return_value=300),
+            patch.object(platform_windows, 'hide_window') as hide,
+        ):
+            self.assertTrue(self.platform.emulator_hide_window())
+        hide.assert_called_once_with(300)
+
+        self.platform.emulator_instance = None
+        self.assertFalse(self.platform.emulator_hide_window())
+
+        ssh_instance = SimpleNamespace(type='SSH', name='', path='', emulator=SimpleNamespace(path=''))
+        self.platform.emulator_instance = ssh_instance
+        self.assertFalse(self.platform.emulator_hide_window())
+
+
+class TestAlasHideEmulatorWindowOnStart(unittest.TestCase):
+    def _make_alas(self, enabled: bool):
+        import alas as alas_module
+
+        instance = alas_module.AzurLaneAutoScript.__new__(alas_module.AzurLaneAutoScript)
+        instance.config = SimpleNamespace(EmulatorManagement_HideEmulatorWindow=enabled)
+        instance._emulator_window_hidden_on_start = False
+        return instance
+
+    def test_disabled_config_skips_hide(self):
+        instance = self._make_alas(enabled=False)
+        instance.__dict__['device'] = Mock()
+        self.assertFalse(instance._hide_emulator_window_on_start(use_device=True))
+        instance.device.emulator_hide_window.assert_not_called()
+
+    def test_pre_connect_success_marks_done_once(self):
+        instance = self._make_alas(enabled=True)
+        fake_platform = Mock()
+        fake_platform.emulator_hide_window.return_value = True
+        with patch('module.device.platform.Platform', return_value=fake_platform) as plat_cls:
+            self.assertTrue(instance._hide_emulator_window_on_start(use_device=False))
+            self.assertTrue(instance._emulator_window_hidden_on_start)
+            # 后续连上 device 后不重复隐藏
+            instance.__dict__['device'] = Mock()
+            self.assertFalse(instance._hide_emulator_window_on_start(use_device=True))
+
+        plat_cls.assert_called_once_with(instance.config, connect=False)
+        fake_platform.emulator_hide_window.assert_called_once_with()
+        instance.device.emulator_hide_window.assert_not_called()
+
+    def test_pre_connect_miss_retries_after_device_ready_and_supports_toggle(self):
+        instance = self._make_alas(enabled=True)
+        fake_platform = Mock()
+        fake_platform.emulator_hide_window.return_value = False
+        with patch('module.device.platform.Platform', return_value=fake_platform):
+            self.assertFalse(instance._hide_emulator_window_on_start(use_device=False))
+            self.assertFalse(instance._emulator_window_hidden_on_start)
+
+        fake_device = Mock()
+        fake_device.emulator_hide_window.return_value = True
+        instance.__dict__['device'] = fake_device
+        self.assertTrue(instance._hide_emulator_window_on_start(use_device=True))
+        self.assertTrue(instance._emulator_window_hidden_on_start)
+        fake_device.emulator_hide_window.assert_called_once_with()
+
+        # 关闭再重开后允许再次触发隐藏
+        instance.config.EmulatorManagement_HideEmulatorWindow = False
+        self.assertFalse(instance._hide_emulator_window_on_start(use_device=True))
+        self.assertFalse(instance._emulator_window_hidden_on_start)
+        instance.config.EmulatorManagement_HideEmulatorWindow = True
+        self.assertTrue(instance._hide_emulator_window_on_start(use_device=True))
+        self.assertEqual(fake_device.emulator_hide_window.call_count, 2)
+
+    def test_hide_exception_is_swallowed(self):
+        instance = self._make_alas(enabled=True)
+        fake_device = Mock()
+        fake_device.emulator_hide_window.side_effect = RuntimeError('boom')
+        instance.__dict__['device'] = fake_device
+        with patch('alas.logger'):
+            self.assertFalse(instance._hide_emulator_window_on_start(use_device=True))
+        self.assertTrue(instance._emulator_window_hidden_on_start)

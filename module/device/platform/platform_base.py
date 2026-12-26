@@ -109,6 +109,19 @@ class PlatformBase(Connection, EmulatorManagerBase):
         else:
             logger.info(f'[设备-平台] 当前平台 {sys.platform} 不支持停止模拟器 ({emulator})，跳过')
 
+    def emulator_hide_window(self, restore_focus_hwnd: int = 0) -> bool:
+        """隐藏当前模拟器实例的前端窗口。
+
+        Args:
+            restore_focus_hwnd (int): 可选的待恢复前台窗口句柄（仅 Windows 使用）。
+
+        Returns:
+            bool: 已隐藏或确认处于隐藏态返回 True，不支持/跳过/失败返回 False。
+        """
+        emulator = getattr(self.config, 'EmulatorInfo_Emulator', '')
+        logger.info(f'[设备-平台] 当前平台 {sys.platform} 不支持隐藏模拟器窗口 ({emulator})，跳过')
+        return False
+
     def run_remote_ssh_command(self, command=None):
         """
         通过远程 SSH 执行命令。
