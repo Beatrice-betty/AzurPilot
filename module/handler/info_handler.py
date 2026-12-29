@@ -270,7 +270,8 @@ class InfoHandler(ModuleBase):
         # 两种弹窗共用同位置的「确定」；先核对换队正文，避免委托处理器抢走战败信号。
         if self.appear(FLEET_UNAVAILABLE, offset=(160, 30)):
             return False
-        appear = self.appear(GET_MISSION, offset=True, interval=2)
+        # 排除建造提醒弹窗（BuildShipRemindLayer）在 y 偏移 +27~+30 处的确认按钮，避免被误判为紧急委托
+        appear = self.appear(GET_MISSION, offset=(-3, -30, 3, 25), interval=2)
         if appear:
             if self._guard_get_mission_against_logged_in_elsewhere():
                 return False
