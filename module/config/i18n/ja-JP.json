@@ -500,7 +500,7 @@
     },
     "Serial": {
       "name": "エミュレータのシリアル",
-      "help": "*AzurPilot が接続するエミュレータのポートです。必須。\nよく使われるエミュレータのシリアルは下のリストにあります。分からない場合は \"auto\" と入力すると自動検出します。複数のエミュレータが起動している場合や、自動検出に対応していないエミュレータでは \"auto\" は使えないため、手動で入力してください。\n\nエミュレータの既定シリアル：\n- BlueStacks 127.0.0.1:5555\n- BlueStacks 4 Hyper-V版：\"bluestacks4-hyperv\" で自動接続。複数起動は \"bluestacks4-hyperv-2\" のように入力\n- BlueStacks 5 Hyper-v版：\"bluestacks5-hyperv\" で自動接続。複数起動は \"bluestacks5-hyperv-1\" のように入力\n- Nox 127.0.0.1:62001\n- Nox 64bit 127.0.0.1:59865\n- MuMu / MuMu X 127.0.0.1:7555\n- MuMu 12 127.0.0.1:16384\n- MuMu Pro (macOS) 127.0.0.1:16384、複数起動は 127.0.0.1:16416, 127.0.0.1:16448 ...\n- MEmu 127.0.0.1:21503\n- LDPlayer emulator-5554 または 127.0.0.1:5555\n複数起動を使っている場合、シリアルは既定値ではありません。console.bat で `adb devices` を実行して確認するか、エミュレータ公式の手順に従って入力してください。"
+      "help": "*AzurPilot が接続するエミュレータのポートです。必須。\nよく使われるエミュレータのシリアルは下のリストにあります。分からない場合は \"auto\" と入力すると自動検出します。複数のエミュレータが起動している場合や、自動検出に対応していないエミュレータでは \"auto\" は使えないため、手動で入力してください。\n\nエミュレータの既定シリアル：\n- BlueStacks 127.0.0.1:5555\n- BlueStacks 4 Hyper-V版：\"bluestacks4-hyperv\" で自動接続。複数起動は \"bluestacks4-hyperv-2\" のように入力\n- BlueStacks 5 Hyper-v版：\"bluestacks5-hyperv\" で自動接続。複数起動は \"bluestacks5-hyperv-1\" のように入力\n- Nox 127.0.0.1:62001\n- Nox 64bit 127.0.0.1:59865\n- MuMu / MuMu X 127.0.0.1:7555\n- MuMu 12 127.0.0.1:16384\n- MuMu Pro (macOS) 127.0.0.1:16384、複数起動は 127.0.0.1:16416, 127.0.0.1:16448 ...\n- TapTap Emulator 127.0.0.1:16416\n- MEmu 127.0.0.1:21503\n- LDPlayer emulator-5554 または 127.0.0.1:5555\n複数起動を使っている場合、シリアルは既定値ではありません。console.bat で `adb devices` を実行して確認するか、エミュレータ公式の手順に従って入力してください。"
     },
     "PackageName": {
       "name": "ゲームサーバー",

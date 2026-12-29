@@ -377,7 +377,7 @@ class Connection(ConnectionAttr):
         if not self.is_mumu_family:
             if not self.serial.startswith('emulator-'):
                 return False
-            if 'MACPRO' not in self.nemud_player_engine.upper():
+            if 'MACPRO' not in self.nemud_player_engine.upper() and not self.has_nemuinit:
                 return False
         logger.attr('是否MuMu Pro', True)
         return True
@@ -404,6 +404,19 @@ class Connection(ConnectionAttr):
         res = self.adb_getprop('nemud.player_engine')
         logger.attr('MuMu播放器引擎', res)
         return res
+
+    @cached_property
+    @retry
+    def has_nemuinit(self) -> bool:
+        # 部分 macOS 版 MuMu 构建缺失 nemud.* 系统属性，改用 /system/bin/nemuinit 兜底识别
+        res = self.adb_shell(['ls', '/system/bin/nemuinit'])
+        # 无需 root，已在 uid=2000(shell) 下验证：
+        # 存在:       '/system/bin/nemuinit'
+        # 不存在:     'ls: /system/bin/nemuinit: No such file or directory'
+        # 无权限:     'ls: /system/bin/nemuinit: Permission denied'
+        # 仅第一种情况返回 True
+        logger.attr('nemuinit', res)
+        return res.strip() == '/system/bin/nemuinit'
 
     def check_mumu_app_keep_alive(self):
         if not (self.is_mumu_family or self.is_mumu_pro):
