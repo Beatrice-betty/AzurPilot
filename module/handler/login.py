@@ -136,14 +136,10 @@ class LoginHandler(UI):
                 if self.handle_channel_float_hide() or self._channel_float_hide_tries > 300:
                     self._channel_float_hide_pending = False
 
-            # 结束条件
-            if self.is_in_main():
-                if confirm_timer.reached():
-                    logger.info('[登录] 登录到主界面确认')
-                    mark = getattr(self.device, 'mark_logged_in', None)
-                    if callable(mark):
-                        mark()
-                    break
+            # 主界面状态采样（实际退出确认延后到主界面弹窗检查之后，防止底图露出时提前结束登录）
+            in_main = self.is_in_main()
+            if in_main:
+                login_success = True
             else:
                 confirm_timer.reset()
 
@@ -155,65 +151,51 @@ class LoginHandler(UI):
                 if not login_success:
                     logger.info('[登录] 登录成功')
                     login_success = True
+                continue
             if self.appear(ANDROID_NO_RESPOND, offset=(30, 30), interval=5):
                 logger.warning('[登录] 模拟器无响应')
                 self.device.click_record_add(ANDROID_NO_RESPOND)
                 self.device.click_record_check()
                 self.device.click(ANDROID_NO_RESPOND, control_check=False)
                 continue
-            if self.appear_then_click(LOGIN_ANNOUNCE, offset=(30, 30), interval=5):
-                continue
-            if self.appear_then_click(LOGIN_ANNOUNCE_2, offset=(30, 30), interval=5):
-                continue
-            if self.appear(EVENT_LIST_CHECK, offset=(30, 30), interval=5) \
-                    or self.appear(RERUN_SELECT_CHECK, offset=(30, 30), interval=5):
-                self.device.click(BACK_ARROW)
-                continue
             # MuMu 模拟器广告会盖住下面的更新/维护弹窗，先关掉
             if self.handle_emulator_ad():
                 continue
             # 更新和维护
-            if self.appear_then_click(MAINTENANCE_ANNOUNCE, offset=(30, 30), interval=5):
+            if self.appear_then_click(MAINTENANCE_ANNOUNCE, offset=(30, 15), interval=5):
                 continue
             if self.appear_then_click(LOGIN_GAME_UPDATE, offset=(30, 30), interval=5):
                 continue
             if server.server == 'cn' and not login_success:
                 if self.handle_cn_user_agreement():
                     continue
-            # 回归玩家
-            if self.appear_then_click(LOGIN_RETURN_SIGN, offset=(30, 30), interval=5):
-                continue
-            if self.appear_then_click(LOGIN_RETURN_INFO, offset=(30, 30), interval=5):
-                continue
-            if self.appear_then_click(AVATAR_EXPIRED, offset=(30, 30), interval=5):
-                continue
             # 弹窗处理
             if self.handle_popup_confirm('LOGIN'):
                 continue
             if self.handle_urgent_commission():
                 continue
-            # 主界面弹窗（CN 服优先由本地 handle_skin_showcase_popup 处理换装推荐弹窗）
+            # 主界面弹窗（含回归引导：引导期间主界面底图可见，必须先清理弹窗再确认退出）
             if self.ui_page_main_popups():
-                # 关闭弹窗只表示已操作；下一帧仍需确认确实回到了主界面。
+                confirm_timer.reset()
                 continue
-            # 2026.12.24 登录后换装赠送弹窗兜底（补齐 EN/JP 多服确认资产与勾选态识别）
-            if self.handle_buy_skin_give_gift_popup():
+            # 复刻活动选择页（放在 ui_page_main_popups 之后并排除自选轻量复刻选择页，避免冷却期抢点）
+            if not self.appear(CAPSULE_RERUN_CHECK, offset=(5, 5)) \
+                    and self.appear(RERUN_SELECT_CHECK, offset=(30, 30), interval=3):
+                logger.info(f'[登录] {RERUN_SELECT_CHECK} -> {SHOP_BACK_ARROW}')
+                self.device.click(SHOP_BACK_ARROW)
+                confirm_timer.reset()
                 continue
+            if in_main and confirm_timer.reached():
+                logger.info('[登录] 登录到主界面确认')
+                mark = getattr(self.device, 'mark_logged_in', None)
+                if callable(mark):
+                    mark()
+                break
             # 始终尝试返回主界面
             if self.appear_then_click(GOTO_MAIN, offset=(30, 30), interval=5):
                 continue
 
         return True
-
-    def handle_buy_skin_give_gift_popup(self):
-        """处理登录时的换装赠送弹窗：勾选“不再提醒”或已勾选时点击确认。"""
-        offset = (5, 5)
-        if not self.appear(BUY_SKIN_GIVE_GIFT_CONFIRM, offset=offset, similarity=0.9):
-            return False
-        if self.appear(BUY_SKIN_GIVE_GIFT_CHECKED, offset=offset):
-            self.device.click(BUY_SKIN_GIVE_GIFT_CONFIRM)
-            return True
-        return self.appear_then_click(BUY_SKIN_GIVE_GIFT_UNCHECKED, offset=offset)
 
     # 渠道服悬浮窗拖拽计时器：5 秒间隔，每次登录流程最多尝试 4 次
     _channel_float_timer = Timer(5, count=3)

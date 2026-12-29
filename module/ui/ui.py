@@ -31,11 +31,15 @@ from module.config.deep import deep_get
 from module.exception import (GameNotRunningError, GamePageUnknownError,
                               RequestHumanTakeover, ScriptError)
 from module.exercise.assets import EXERCISE_PREPARATION
-from module.handler.assets import (AUTO_SEARCH_MENU_EXIT, BATTLE_PASS_NEW_SEASON, BATTLE_PASS_NOTICE,
-                                   BILIBILI_LOGIN_BUTTON, BILIBILI_LOGIN_RECORD, GAME_TIPS,
-                                   LOGIN_ANNOUNCE, LOGIN_ANNOUNCE_2, LOGIN_CHECK, LOGIN_RETURN_SIGN,
-                                   MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE, OPENGL_WARNING_POPUP,
-                                   SKIN_SHOWCASE_CONFIRM, SKIN_SHOWCASE_NO_REMIND)
+from module.handler.assets import (AUTO_SEARCH_MENU_EXIT, AVATAR_EXPIRED, BATTLE_PASS_NEW_SEASON,
+                                   BATTLE_PASS_NOTICE, BILIBILI_LOGIN_BUTTON, BILIBILI_LOGIN_RECORD,
+                                   BUY_SKIN_GIVE_GIFT_CONFIRM, BUY_SKIN_GIVE_GIFT_UNCHECKED, GAME_TIPS,
+                                   LOGIN_ANNOUNCE, LOGIN_ANNOUNCE_2, LOGIN_ANNOUNCE_UNCHECKED, LOGIN_CHECK,
+                                   LOGIN_RETURN_ENVELOPE, LOGIN_RETURN_INFO, LOGIN_RETURN_SIGN,
+                                   LOGIN_RETURN_SIGN_UNCHECKED, MAINTENANCE_ANNOUNCE, MONTHLY_PASS_NOTICE,
+                                   OPENGL_WARNING_POPUP, POPUP_CONFIRM, REFLUX_GUIDE_1, REFLUX_GUIDE_2,
+                                   REFLUX_GUIDE_3, REFLUX_LETTER, SKIN_SHOWCASE_CONFIRM,
+                                   SKIN_SHOWCASE_NO_REMIND)
 from module.handler.info_handler import InfoHandler
 from module.logger import logger
 from module.map.assets import (FLEET_PREPARATION, MAP_PREPARATION,
@@ -588,13 +592,16 @@ class UI(InfoHandler):
                 return True
 
         # 换装推荐弹窗：识别到「确定」后先勾选「不再提醒」左侧黑框，未识别到黑框则直接点「确定」。
-        if self.handle_skin_showcase_popup():
-            return True
+        # 记录命中状态，冷却期内不再落入下方 BUY_SKIN_GIVE_GIFT 兜底，避免重复点击。
+        skin_showcase_present = self.match_template_color(SKIN_SHOWCASE_CONFIRM, offset=(10, 10))
+        if skin_showcase_present:
+            if self.handle_skin_showcase_popup():
+                return True
 
         # 每日重置公告
         if self.appear_then_click(LOGIN_ANNOUNCE, offset=(30, 30), interval=3):
             return True
-        if self.appear_then_click(LOGIN_ANNOUNCE_2, offset=(30, 30), interval=3):
+        if self.handle_reminder(LOGIN_ANNOUNCE_2, LOGIN_ANNOUNCE_UNCHECKED):
             return True
         if self.appear_then_click(GET_ITEMS_1, offset=True, interval=3):
             return True
@@ -603,11 +610,11 @@ class UI(InfoHandler):
         if get_ship and not is_island_page:
             if self.appear_then_click(GET_SHIP, offset=(20, 20), interval=5):
                 return True
-        if self.appear_then_click(LOGIN_RETURN_SIGN, offset=(30, 30), interval=3):
+        if self.handle_reflux():
             return True
         if self.appear(EVENT_LIST_CHECK, offset=(30, 30), interval=5):
             logger.info(f'[UI-额外] {EVENT_LIST_CHECK} -> {GOTO_MAIN}')
-            if self.appear_then_click(GOTO_MAIN, offset=(30, 30)):
+            if self.appear_then_click(GOTO_MAIN, offset=(30, 30), interval=5):
                 return True
         # 月卡即将到期
         if self.appear_then_click(MONTHLY_PASS_NOTICE, offset=(30, 30), interval=3):
@@ -624,10 +631,32 @@ class UI(InfoHandler):
             logger.info(f'[UI-额外] {BATTLE_PASS_NEW_SEASON} -> {BACK_ARROW}')
             self.device.click(BACK_ARROW)
             return True
-        # 物品过期 offset=(37, 72)，皮肤过期 offset=(24, 68)
+        # 2026.12.24 主界面换装赠送弹窗（补齐 EN/JP/TW 多服支持；CN 已命中本地换装推荐弹窗时跳过）
+        if not skin_showcase_present \
+                and self.handle_reminder(BUY_SKIN_GIVE_GIFT_CONFIRM, BUY_SKIN_GIVE_GIFT_UNCHECKED):
+            return True
+        # 头像框过期（AttireOverDueUI）与皮肤过期（SkinOverDueUI）可能连续弹出；
+        # SkinOverDueUI 的确认按钮相对头像框过期偏左 13px、偏上 4px，分独立计时防止互相阻塞。
+        for name, offset in (('AVATAR_EXPIRED', (5, 5)), ('SKIN_EXPIRED', (-18, -9, -8, 1))):
+            if self.appear(AVATAR_EXPIRED, offset=offset):
+                if not self.get_interval_timer(name, interval=3).reached_and_reset():
+                    return False
+                logger.info(f'[UI-额外] {name}')
+                self.device.click(AVATAR_EXPIRED)
+                return True
+        # 建造完成提醒弹窗（BuildShipRemindLayer）
+        if self.appear_then_click(POPUP_CONFIRM, offset=(-155, 2, -144, 35), interval=2):
+            return True
+        # 其他物品过期单按钮弹窗兜底
         if self.handle_popup_single(offset=(-6, 48, 54, 88), name='ITEM_EXPIRED'):
             return True
-        # 邮箱已满弹窗
+        # 邮箱已满弹窗（MailTipsLayer 点击确定会直接打开邮箱，优先点击右上角 X 关闭；
+        # 冷却期内直接返回，避免落入下方白色单按钮兜底误点确定）
+        if self.appear(MAIL_FULL, offset=(10, 10)):
+            if not self.get_interval_timer(MAIL_FULL, interval=2).reached_and_reset():
+                return False
+            self.device.click(MAIL_FULL)
+            return True
         if self.handle_popup_single_white():
             return True
         # OpenGL 渲染警告弹窗
@@ -652,6 +681,60 @@ class UI(InfoHandler):
                 return True
 
         return False
+
+    def handle_reflux(self):
+        """处理回归活动弹窗并在继续导航前完成其主界面引导。
+
+        Returns:
+            bool: 是否处理了回归活动弹窗或引导步骤。
+        """
+        # 信封缩放到位后才接受点击
+        if self.appear_then_click(LOGIN_RETURN_ENVELOPE, offset=(1, 1), similarity=0.95, interval=3):
+            # 回归信封展开动画结束后才注册关闭动作，重置回归说明冷却
+            self.interval_reset(LOGIN_RETURN_INFO)
+            return True
+        if self.appear_then_click(LOGIN_RETURN_INFO, offset=(30, 30), interval=3):
+            return True
+        handled = self.handle_reminder(LOGIN_RETURN_SIGN, LOGIN_RETURN_SIGN_UNCHECKED)
+        if handled:
+            # ManualsScene 复用同一个返回按钮，只有 RefluxScene 左下角存在回归信件图标
+            if not self.appear(REFLUX_LETTER, offset=(5, 5)):
+                return True
+            if self.appear(LOGIN_RETURN_SIGN_UNCHECKED, offset=(5, 5)):
+                return True
+
+        # 引导开始前与再次响应点击前，主界面底图已经可见；等待并点完所有回归引导气泡
+        confirm = Timer(2).start() if handled else None
+        for _ in self.loop(skip_first=not handled):
+            for guide in (REFLUX_GUIDE_1, REFLUX_GUIDE_2, REFLUX_GUIDE_3):
+                if self.appear(guide, offset=(5, 5)):
+                    if self.get_interval_timer(guide, interval=3).reached_and_reset():
+                        self.device.click(guide)
+                    confirm = Timer(0.8).start()
+                    break
+            else:
+                if confirm is None:
+                    return False
+                if confirm.reached():
+                    return True
+
+    def handle_reminder(self, close, unchecked):
+        """勾选未选中的“今日不再提醒”复选框，或已勾选/无复选框时关闭弹窗。
+
+        Args:
+            close (Button): 关闭/确认按钮。
+            unchecked (Button): 未勾选状态的复选框按钮。
+
+        Returns:
+            bool: 是否点击了复选框或关闭按钮。
+        """
+        if not self.appear(close, offset=(30, 30)):
+            return False
+        button = unchecked if self.appear(unchecked, offset=(5, 5)) else close
+        if not self.get_interval_timer(button, interval=3).reached_and_reset():
+            return False
+        self.device.click(button)
+        return True
 
     def ui_page_os_popups(self):
         """处理大世界页面出现的弹窗。
@@ -832,11 +915,12 @@ class UI(InfoHandler):
         )
         if not block_relogin and self.appear_then_click(LOGIN_CHECK, offset=(30, 30), interval=3):
             return True
-        if self.appear_then_click(MAINTENANCE_ANNOUNCE, offset=(30, 30), interval=3):
+        if self.appear_then_click(MAINTENANCE_ANNOUNCE, offset=(30, 15), interval=3):
             return True
-        # rerun event select page
-        if self.appear(RERUN_SELECT_CHECK, offset=(30, 30), interval=3):
-            logger.info(f'UI additional: {RERUN_SELECT_CHECK} -> {SHOP_BACK_ARROW}')
+        # 复刻活动选择页（显式排除本地自选轻量复刻选择页，防止冷却期抢点 SHOP_BACK_ARROW）
+        if not self.appear(CAPSULE_RERUN_CHECK, offset=(5, 5)) \
+                and self.appear(RERUN_SELECT_CHECK, offset=(30, 30), interval=3):
+            logger.info(f'[UI-额外] {RERUN_SELECT_CHECK} -> {SHOP_BACK_ARROW}')
             self.device.click(SHOP_BACK_ARROW)
             return True
 
